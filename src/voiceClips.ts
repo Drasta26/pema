@@ -2,15 +2,21 @@
 // Kept apart from claudeService.ts so the session player can play clips without loading the AI code up front.
 export const SESSION_RELAY: string = import.meta.env?.VITE_SESSION_RELAY ?? "https://pema-relay.rentuk.workers.dev/";
 
-// Each clip is fetched once per visit and kept as a local blob: address, which the security policy allows for audio
-const clipUrls = new Map<string, Promise<string | null>>();
-export function clipUrl(id: string): Promise<string | null> {
-  if (!clipUrls.has(id)) {
-    clipUrls.set(id, fetch(`${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
+// Each clip is fetched once per visit and kept on the device for the rest of it
+const clipBlobs = new Map<string, Promise<Blob | null>>();
+export function clipBlob(id: string): Promise<Blob | null> {
+  if (!clipBlobs.has(id)) {
+    clipBlobs.set(id, fetch(`${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
       .then(r => (r.ok ? r.blob() : null))
-      .then(b => (b ? URL.createObjectURL(b) : null))
       .catch(() => null));
   }
+  return clipBlobs.get(id)!;
+}
+
+// The same clip as a local blob: address, which the security policy allows for audio
+const clipUrls = new Map<string, Promise<string | null>>();
+export function clipUrl(id: string): Promise<string | null> {
+  if (!clipUrls.has(id)) clipUrls.set(id, clipBlob(id).then(b => (b ? URL.createObjectURL(b) : null)));
   return clipUrls.get(id)!;
 }
 
@@ -20,7 +26,7 @@ export function clipUrl(id: string): Promise<string | null> {
 export const VOICE_ID = "DxSQekDdcCdMtjip36sF";
 export const VOICE_MODEL = "eleven_multilingual_v2";
 // The recording style (pace and steadiness): must match VOICE_STYLE in relay/worker.ts.
-export const VOICE_STYLE = "calm1";
+export const VOICE_STYLE = "calm2";
 
 /** The saved-clip id for a library line: must match lineId() in relay/worker.ts. */
 export async function lineClipId(text: string): Promise<string> {
