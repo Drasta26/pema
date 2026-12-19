@@ -43,6 +43,11 @@ Home = src/components/CheckIn.tsx (moods from src/moods.ts), Preparing.tsx while
 - Support (crisis) screen is the one screen allowed to scroll, so its buttons are reachable on small phones.
 - Build adds a meta Content-Security-Policy (GitHub Pages ignores public/_headers); videos use youtube-nocookie; link-preview tags and sitemap added.
 - Relay: system prompt cached, max_tokens 4096. Needs the owner to redeploy the relay (npm run relay:build, paste into Cloudflare).
+- Support privately uses the owner's Ko-fi (https://ko-fi.com/drasta_uk), owner's choice 19 Dec (no Stripe for now).
+- In-app privacy notice (src/components/PrivacyNotice.tsx, from Your data) and docs/DPIA-draft.md: both need a qualified review before promotion.
+- Your data: Restore from file (src/backup.ts, tested). Delete-all also clears pema.* settings.
+- Removed with owner approval (19 Dec): security_spec.md, metadata.json, src/prompts.ts; unused packages @anthropic-ai/sdk, dotenv.
+- Owner (19 Dec): fix everything without asking; ask first only for major safety issues or major/structural changes; keep colours, looks and design.
 
 ## Design rules from the owner (17 Nov 2026)
 - No vertical scrolling: one page at a time. More content goes on another page via the bottom menu or a Next step, never below the fold. Sideways swipe rows are fine.

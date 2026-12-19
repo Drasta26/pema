@@ -54,7 +54,8 @@ NODE_ENV=production npm start
 - Support messages: if a check-in suggests someone may need urgent help, PeMA pauses the session, shows UK contact details for people who can help, and does not send that text to the AI.
 - The offline cache stores only PeMA's own files, never check-in text or session content.
 - No analytics or trackers. PeMA contacts only its own relay (for personalised sessions and Drasta's voice lines) and, only when you tap play on a guided video, YouTube's privacy-enhanced (no-cookie) player.
-- Export or delete: open **More**, then **Your data**, to download your history as a file or delete all your data (history and streak) from the device.
+- Export, restore or delete: open **More**, then **Your data**, to download your history as a file, restore it from that file on any device, or delete all your data from the device. The full privacy notice is there too.
+- Support: the optional **Support privately** button goes to Ko-fi, which handles payment; PeMA never sees card details.
 - The repository contains no real user data.
 
 ## History

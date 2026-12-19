@@ -71,7 +71,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
           {isLoading ? 'Preparing your session…' : <>Begin your 5 minutes <ChevronRight className="w-5 h-5" /></>}
         </button>
 
-        <p className="text-center text-[12px] text-stone-500">For relaxation and wellness only. This is NOT a health service.</p>
+        <p className="text-center text-[12px] text-stone-500">For relaxation and wellness only. This is <strong className="font-semibold">not</strong> a health service.</p>
       </form>
 
       <button

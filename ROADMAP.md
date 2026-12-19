@@ -34,7 +34,7 @@ Planned work, in priority order. Hours are rough estimates (about 60-80 hours in
 - [x] Rename the package from `react-example`.
 - [ ] Remove leftover AI Studio settings and comments.
 - [ ] Rename the misleading "CDN cache" (it is an in-memory map) and add a size limit.
-- [ ] Code-split the large JavaScript bundle.
+- [x] Code-split: the AI session code loads only when a session starts.
 
 ## 6. Tests (6-8 h)
 - [x] Unit tests for the safety checks.
@@ -43,9 +43,9 @@ Planned work, in priority order. Hours are rough estimates (about 60-80 hours in
 - [ ] Run tests automatically on every push.
 
 ## 7. Your data, your control (4-6 h)
-- [ ] Export session history as a file.
-- [ ] Delete all history in one step, with confirmation.
-- [ ] Plain-English privacy page describing what stays on the device and what is sent to the AI.
+- [x] Export session history as a file, and restore it.
+- [x] Delete all history in one step, with confirmation.
+- [x] Plain-English privacy page describing what stays on the device and what is sent to the AI (needs a qualified review; draft DPIA in docs/).
 
 ## 8. Content review (2-3 h)
 - [ ] Review support messages and contact details before each release.
@@ -74,7 +74,7 @@ Planned work, in priority order. Hours are rough estimates (about 60-80 hours in
 - [x] Name shown as द्रष्टा (Drasta) everywhere; Devanagari font bundled.
 - [x] Claude code loads only when a session starts (first screen faster) and is still cached for offline use.
 - [x] One page at a time, no scrolling (17 Nov): bottom menu (Check-in, Practise, Guided, History); session player, end-of-session (two pages) and support screens fit on one screen; settings open over the page; two-line footer.
-- [ ] Remove AI Studio leftovers `security_spec.md` (Firebase) and `metadata.json` (Gemini), with owner approval.
+- [x] Removed AI Studio leftovers `security_spec.md` (Firebase), `metadata.json` (Gemini) and the unused `src/prompts.ts` (owner approved 19 Dec 2026).
 
 ## 10. Accessibility and hosting (6-8 h)
 - [ ] Keyboard use, screen-reader labels, reduced-motion support for the breathing animation, colour contrast.
