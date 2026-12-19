@@ -4,7 +4,7 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // the owner's Anthropic key as a secret. Users need no key or setup; the relay never logs or stores
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
 import { SESSION_RELAY } from "./voiceClips";
-import { OFFLINE_PLANS, offlineSession, offlineAdapt } from "./offlineSessions";
+import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
 
@@ -104,7 +104,7 @@ export async function generateInitialSession(input: { description?: string; expl
 
   // Check if Claude API key exists, otherwise switch to local high-fidelity generator directly
   if (!hasRelay()) {
-    const fallbackSess = generateRuleBasedSession(targetState);
+    const fallbackSess = await generateRuleBasedSession(targetState);
     if (cacheKey) {
       sessionCache.set(cacheKey, fallbackSess);
     }
@@ -154,7 +154,7 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
   } catch (err: any) {
     // Log the error type only, never the check-in text
     console.error("Claude request failed; using an on-device session", err?.message);
-    const fallbackSess = generateRuleBasedSession(targetState);
+    const fallbackSess = await generateRuleBasedSession(targetState);
     if (cacheKey) {
       sessionCache.set(cacheKey, fallbackSess);
     }
@@ -169,7 +169,7 @@ export async function generateAdaptiveFeedback(
 ): Promise<MeditationSession> {
   // Graceful redirection helper if key is absent
   if (!hasRelay()) {
-    return offlineAdapt(currentSession, feedbackType, userText);
+    return withOfflineVoice(offlineAdapt(currentSession, feedbackType, userText), adaptTarget(feedbackType, userText), ["r01"]);
   }
 
 
@@ -206,11 +206,16 @@ Return a full, revised session object, adjusting steps so the user can continue 
     };
   } catch (err: any) {
     console.error("Claude request failed; adapting on the device", err?.message);
-    return offlineAdapt(currentSession, feedbackType, userText);
+    return withOfflineVoice(offlineAdapt(currentSession, feedbackType, userText), adaptTarget(feedbackType, userText), ["r01"]);
   }
 }
 
 // On-device session made only from the approved library lines
-function generateRuleBasedSession(state: EmotionalState): MeditationSession {
-  return offlineSession(state);
+async function generateRuleBasedSession(state: EmotionalState): Promise<MeditationSession> {
+  return withOfflineVoice(offlineSession(state), state);
+}
+
+async function withOfflineVoice(session: MeditationSession, practice: EmotionalState, reflection?: string[]): Promise<MeditationSession> {
+  const voice = await offlineVoice(practice, reflection);
+  return voice ? { ...session, voice } : session;
 }

@@ -1,8 +1,9 @@
 // Sessions built on the device when the relay can't be reached (offline, or the AI is unavailable).
 // They use ONLY the approved lines in library.ts, the same words Drasta recorded, so offline sessions follow
 // the same wording rules as personalised ones: plain, calm, secular, no health claims.
-import { assemble } from "./library";
-import { BreathPacing, EmotionalState, FeedbackType, MeditationSession } from "./types";
+import { assemble, LINES } from "./library";
+import { lineClipId } from "./voiceClips";
+import { BreathPacing, EmotionalState, FeedbackType, MeditationSession, SessionVoice, VoiceClip } from "./types";
 
 interface Plan { name: string; reflection: string[]; purpose: string; steps: string[][]; exit: string[]; pacing: BreathPacing }
 
@@ -10,9 +11,10 @@ const CLOSE = ["c03", "c05", "c04"];
 const gentle: BreathPacing = { inhale: 4, hold1: 0, exhale: 4, hold2: 0, type: "gentle" };
 
 export const OFFLINE_PLANS: Record<EmotionalState, Plan> = {
-  "Anxious / Overthinking": { name: "Box breathing and grounding", reflection: ["r03"], purpose: "p13",
-    steps: [["s01", "s03"], ["x01", "x02", "x03"], ["x04", "x05"], ["g01", "g02", "g03"], ["g04", "g08"], ["b07"]], exit: CLOSE,
-    pacing: { inhale: 4, hold1: 4, exhale: 4, hold2: 4, type: "box" } },
+  // Exhale-focused breathing first: in a randomised trial it lifted mood more than box breathing (Balban 2023)
+  "Anxious / Overthinking": { name: "Long breath out and grounding", reflection: ["r03"], purpose: "p13",
+    steps: [["s01", "s03"], ["e01", "e02"], ["e03", "b04"], ["g01", "g02", "g03"], ["g04", "g08"], ["b07"]], exit: CLOSE,
+    pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "extended" } },
   "Stressed / Overwhelmed": { name: "Body scan and long breath out", reflection: ["r06"], purpose: "p02",
     steps: [["s01", "s04", "s05"], ["e01", "e02", "e03"], ["y01", "y02", "y03"], ["y05", "y08"], ["y09", "b07"]], exit: CLOSE,
     pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "extended" } },
@@ -90,15 +92,37 @@ export function offlineSession(state: EmotionalState): MeditationSession {
 
 // Mid-session change on the device: a different approved practice that suits the feedback
 export function offlineAdapt(current: MeditationSession, feedback: FeedbackType, text?: string): MeditationSession {
+  const target = adaptTarget(feedback, text);
+  // "I hear you." opens every change, so the person knows their tap was heard
+  const s = build(target, OFFLINE_PLANS[target], ["r01"]);
+  return { ...s, state: current.state, durationText: current.durationText };
+}
+
+// Drasta's recorded voice for an on-device session: the same lines, found by their saved-clip ids.
+// Works whenever the relay can serve clips (for example when only the AI is unavailable); fully offline it stays silent.
+async function clipsFor(ids: string[]): Promise<VoiceClip[]> {
+  return Promise.all(ids.filter(id => LINES[id]).map(async id => ({ id: await lineClipId(LINES[id].t), pause: LINES[id].p })));
+}
+export async function offlineVoice(state: EmotionalState, reflection?: string[]): Promise<SessionVoice | undefined> {
+  const plan = OFFLINE_PLANS[state] ?? OFFLINE_PLANS["Neutral / Balanced"];
+  try {
+    return {
+      intro: await clipsFor([...(reflection ?? plan.reflection), plan.purpose]),
+      steps: await Promise.all(plan.steps.map(clipsFor)),
+      exit: await clipsFor(plan.exit),
+    };
+  } catch {
+    return undefined; // no secure hashing on this page (e.g. plain http on another device)
+  }
+}
+
+/** Which practice an on-device change uses for a given piece of feedback. */
+export function adaptTarget(feedback: FeedbackType, text?: string): EmotionalState {
   const t = (text || "").toLowerCase();
-  const target: EmotionalState =
-    feedback === "distracted" ? "Restless / Distracted"
+  return feedback === "distracted" ? "Restless / Distracted"
     : feedback === "anxiety_increased" ? "Anxious / Overthinking"
     : feedback === "feeling_better" ? "Calm / Content"
     : /sleep|tired|bed|exhaust/.test(t) ? "Tired / Burnout"
     : /tense|tension|pain|hurt|ache|stress/.test(t) ? "Stressed / Overwhelmed"
     : "Neutral / Balanced";
-  // "I hear you." opens every change, so the person knows their tap was heard
-  const s = build(target, OFFLINE_PLANS[target], ["r01"]);
-  return { ...s, state: current.state, durationText: current.durationText };
 }

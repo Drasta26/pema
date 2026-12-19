@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MeditationSession, FeedbackType, BreathPacing, VoiceClip } from '../types';
-import { clipUrl } from '../voiceClips';
+import { clipUrl, lineClipId } from '../voiceClips';
 import { unlockAudio, voiceElement } from '../audioUnlock';
 import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, HelpCircle, Activity, Smile, MessageCircle } from 'lucide-react';
 import { MeditationAudioEngine } from './AudioHelper';
@@ -270,7 +270,7 @@ export default function SessionPlayer({
     }
   };
 
-  const playPart = (clips: VoiceClip[] | undefined, part: 'intro' | 'step' | 'exit') => {
+  const playPart = (clips: VoiceClip[] | undefined, part: 'intro' | 'step' | 'exit' | 'reminder') => {
     stopVoice();
     const run = runId.current;
     if (part === 'intro') setVoiceDoneStep(-1);
@@ -336,6 +336,33 @@ export default function SessionPlayer({
     if (!isPlaying || finished || lastStep || !stepReady || stepElapsed < stepSlot) return;
     setCurrentStepIndex(i => Math.min(session.steps.length - 1, i + 1));
   }, [isPlaying, finished, lastStep, stepReady, stepElapsed, stepSlot, session.steps.length]);
+
+  // In a longer silence after a step's words, one quiet reminder in Drasta's voice ("If your mind wanders…"),
+  // so the voice keeps guiding through the whole session. Never in the last few seconds of a step.
+  const [reminders, setReminders] = useState<VoiceClip[]>([]);
+  useEffect(() => {
+    // The library loads with the session code, not on the first screen
+    import('../library')
+      .then(({ LINES, REMINDER_IDS }) => Promise.all(REMINDER_IDS.map(async id => ({ id: await lineClipId(LINES[id].t), pause: 0 }))))
+      .then(setReminders).catch(() => setReminders([]));
+  }, []);
+  const quietSince = useRef<{ step: number; at: number } | null>(null);
+  const reminded = useRef(new Set<string>());
+  const reminderTurn = useRef(0);
+  useEffect(() => {
+    if (!voice || !reminders.length || !voiceLive || !isPlaying || finished || !stepVoiceDone) return;
+    const key = `${currentStepIndex}`;
+    if (quietSince.current?.step !== currentStepIndex) quietSince.current = { step: currentStepIndex, at: stepElapsed };
+    if (reminded.current.has(key)) return;
+    const quiet = stepElapsed - quietSince.current.at;
+    const left = stepSlot - stepElapsed;
+    if (quiet >= 15 && left >= 12) {
+      reminded.current.add(key);
+      playPart([reminders[reminderTurn.current++ % reminders.length]], 'reminder');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice, reminders, voiceLive, isPlaying, finished, stepVoiceDone, currentStepIndex, stepElapsed, stepSlot]);
+  useEffect(() => { reminded.current.clear(); quietSince.current = null; }, [session]);
 
   // The closing words come once the last step has been spoken, close to the end of the session
   useEffect(() => {

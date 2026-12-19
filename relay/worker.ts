@@ -2,7 +2,7 @@
 // users need no key. It never logs or stores check-ins or sessions. It only accepts requests from
 // the PeMA app, runs only PeMA's own prompts, caps sizes, and rate-limits each visitor.
 // Plain fetch (no SDK) keeps the file small enough to paste into the Cloudflare dashboard.
-import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble } from "../src/library";
+import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, LINES, REMINDER_IDS } from "../src/library";
 import { detectCrisis } from "../src/safety";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
@@ -87,6 +87,8 @@ async function voiceSession(env: Env, session: any) {
   const made = new Map<string, Promise<boolean>>();
   const clips = (text: string) => Promise.all(toLines(text).map(async l => ({ id: await ensureLine(env, l.text, made), pause: l.pause })));
   const [intro, exit, ...steps] = await Promise.all([clips(p.intro), clips(p.exit), ...p.steps.map(clips)]);
+  // The quiet reminders the app plays in longer silences: recorded once, like every other line
+  await Promise.all(REMINDER_IDS.map(id => ensureLine(env, LINES[id].t, made)));
   return { intro, steps, exit };
 }
 
