@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { EmotionalState, MeditationSession, FeedbackType } from './types';
 import CheckIn from './components/CheckIn';
 import SessionPlayer from './components/SessionPlayer';
+import ReminderPanel from './components/ReminderPanel';
 import SessionExit from './components/SessionExit';
 import CrisisSupport from './components/CrisisSupport';
 import Practise from './components/GuidedLibrary';
@@ -27,7 +28,7 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, PenLine } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, Bell } from 'lucide-react';
 
 interface LocalSessionLog {
   id: string;
@@ -53,7 +54,7 @@ export default function App() {
   const [history, setHistory] = useState<LocalSessionLog[]>([]);
   const [streak, setStreak] = useState(0);
   const [showDataPanel, setShowDataPanel] = useState(false);
-  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | null>(null);
+  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
   const [tab, setTab] = useState<'checkin' | 'practise' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
@@ -322,6 +323,7 @@ export default function App() {
             <div className="absolute inset-0 z-20 pt-1 pb-2 overflow-y-auto overscroll-contain bg-[#ffe3c2]/70 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) { setShowDataPanel(false); setMorePanel(null); } }}>
           {morePanel === 'feedback' && <FeedbackPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
+          {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
           {showDataPanel && (
             <YourDataPanel
               historyCount={history.length}
@@ -344,6 +346,7 @@ export default function App() {
             <div className="px-4 pt-3 space-y-3 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
               <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
               {([
+                [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
                 ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, and a few words', () => setMorePanel('feedback')] as const] : []),
                 [Lock, 'Your data', 'Private on this device. Export, restore or delete', () => setShowDataPanel(true)],
@@ -364,16 +367,6 @@ export default function App() {
                   <ChevronRight className="w-5 h-5 text-orange-500" />
                 </button>
               ))}
-              <div className="w-full flex items-center gap-3 rounded-2xl p-3.5 [@media(max-height:640px)]:py-2 glass-panel text-left" aria-label="Some thoughts, coming soon">
-                <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
-                  <PenLine className="w-5 h-5 text-white" />
-                </span>
-                <span className="flex-1">
-                  <span className="block font-display text-base text-stone-900">Some thoughts</span>
-                  <span className="block text-[13px] text-stone-500">Blogs and writings</span>
-                </span>
-                <span className="shrink-0 text-[12px] text-orange-700 bg-orange-50 border border-orange-200 rounded-full px-2.5 py-0.5">Coming soon</span>
-              </div>
               <InstallHelp />
             </div>
           )}

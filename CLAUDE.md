@@ -51,6 +51,7 @@ Home = src/components/CheckIn.tsx (moods from src/moods.ts), Preparing.tsx while
 - Voice for the whole session: quiet reminder lines (library REMINDER_IDS) fill longer silences; on-device sessions carry recorded clips found by id (src/voiceClips.ts lineClipId must match relay lineId; tested).
 - Voice style (19 Dec, owner: "warm, soft, slow, a friendly companion guiding in the background, like a quiet monk, naturalistic"): session lines are recorded at speed 0.78, stability 0.5 (VOICE_SETTINGS in relay/worker.ts). VOICE_STYLE ("calm2") is part of each clip id in both relay/worker.ts and src/voiceClips.ts; change both to re-record. The relay records two lines at a time and retries when ElevenLabs says wait.
 - Voice starts by itself (owner, 19 Dec: no manual input from start to end): src/voicePlayer.ts plays lines through Web Audio (woken by the Begin tap; slightly quieter with the top end softened), falling back to the shared audio element; "Hear Drasta" shows only if both are refused.
+- Daily reminder (19 Dec, owner approved): More > Daily reminder makes a repeating calendar event on the device (src/reminder.ts, src/components/ReminderPanel.tsx; share sheet on phones, file download elsewhere). No server and no notifications from PeMA; the time is kept as pema.reminderTime. The "Some thoughts, coming soon" card was removed: do not show unfinished features.
 - Owner (19 Dec): fix everything without asking; ask first only for major safety issues or major/structural changes; keep colours, looks and design.
 
 ## Design rules from the owner (17 Nov 2026)
