@@ -50,9 +50,14 @@ export function toLines(text: string): Line[] {
   return out.slice(0, 20);
 }
 
+// How Drasta's voice is recorded: slower and steadier, for a calm, unhurried guide (owner's request, 19 Dec 2026).
+// VOICE_STYLE is part of every clip's name, so changing it here (and in src/voiceClips.ts) re-records each line once.
+export const VOICE_STYLE = "calm1";
+const VOICE_SETTINGS = { speed: 0.85, stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true };
+
 // The same words always map to the same saved clip, whoever the session is for
 export async function lineId(env: Env, text: string): Promise<string> {
-  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -68,7 +73,7 @@ async function ensureLine(env: Env, text: string, made: Map<string, Promise<bool
         const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${env.VOICE_ID}?output_format=mp3_44100_64`, {
           method: "POST",
           headers: { "content-type": "application/json", "xi-api-key": env.ELEVENLABS_API_KEY as string },
-          body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2" }),
+          body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2", voice_settings: VOICE_SETTINGS }),
         });
         if (!r.ok) return false;
         await env.VOICE_CACHE!.put(id, await r.arrayBuffer());
