@@ -50,11 +50,31 @@ export function toLines(text: string): Line[] {
   return out.slice(0, 20);
 }
 
+// How Drasta's voice is recorded: slower and steadier, for a calm, unhurried guide (owner's request, 19 Dec 2026).
+// VOICE_STYLE is part of every clip's name, so changing it here (and in src/voiceClips.ts) re-records each line once.
+export const VOICE_STYLE = "calm1";
+const VOICE_SETTINGS = { speed: 0.85, stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true };
+
 // The same words always map to the same saved clip, whoever the session is for
 export async function lineId(env: Env, text: string): Promise<string> {
-  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// At most two recordings run at the same time; the rest wait their turn
+const RECORDINGS_AT_ONCE = 2;
+let recording = 0;
+const waiting: (() => void)[] = [];
+async function recordingTurn<T>(job: () => Promise<T>): Promise<T> {
+  if (recording >= RECORDINGS_AT_ONCE) await new Promise<void>(go => waiting.push(go));
+  recording++;
+  try {
+    return await job();
+  } finally {
+    recording--;
+    waiting.shift()?.();
+  }
 }
 
 // Returns the saved clip id, recording the line in Drasta's voice only if it has never been recorded before.
@@ -65,14 +85,21 @@ async function ensureLine(env: Env, text: string, made: Map<string, Promise<bool
     made.set(id, (async () => {
       if (await env.VOICE_CACHE!.get(id, "arrayBuffer")) return true;
       try {
-        const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${env.VOICE_ID}?output_format=mp3_44100_64`, {
-          method: "POST",
-          headers: { "content-type": "application/json", "xi-api-key": env.ELEVENLABS_API_KEY as string },
-          body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2" }),
-        });
-        if (!r.ok) return false;
-        await env.VOICE_CACHE!.put(id, await r.arrayBuffer());
-        return true;
+        // ElevenLabs allows only a few recordings at once: take turns, and try again if told to wait
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const r = await recordingTurn(() => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${env.VOICE_ID}?output_format=mp3_44100_64`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "xi-api-key": env.ELEVENLABS_API_KEY as string },
+            body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2", voice_settings: VOICE_SETTINGS }),
+          }));
+          if (r.ok) {
+            await env.VOICE_CACHE!.put(id, await r.arrayBuffer());
+            return true;
+          }
+          if (r.status !== 429) return false;
+          await new Promise(done => setTimeout(done, 700 * (attempt + 1)));
+        }
+        return false;
       } catch {
         return false;
       }

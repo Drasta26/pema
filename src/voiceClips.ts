@@ -19,10 +19,12 @@ export function clipUrl(id: string): Promise<string | null> {
 // that has already been recorded without asking the AI. If a line was never recorded, it is skipped.
 export const VOICE_ID = "DxSQekDdcCdMtjip36sF";
 export const VOICE_MODEL = "eleven_multilingual_v2";
+// The recording style (pace and steadiness): must match VOICE_STYLE in relay/worker.ts.
+export const VOICE_STYLE = "calm1";
 
 /** The saved-clip id for a library line: must match lineId() in relay/worker.ts. */
 export async function lineClipId(text: string): Promise<string> {
-  const key = `${VOICE_ID}|${VOICE_MODEL}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const key = `${VOICE_ID}|${VOICE_MODEL}|${VOICE_STYLE}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
