@@ -12,5 +12,5 @@ export const APP_URL = 'https://pema.bimuti.com';
 
 // Owner's channels
 export const SOCIALS: { label: string; url: string }[] = [
-  { label: 'YouTube: The Mental SPA', url: 'https://www.youtube.com/@BeWithBreath' },
+  { label: 'YouTube: The Mental SPA', url: 'https://www.youtube.com/channel/UCbLa2XhoMqmEwrzOhIhz-cg' },
 ];
