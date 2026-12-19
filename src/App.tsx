@@ -25,6 +25,8 @@ try { localStorage.removeItem('pema.anthropicKey'); } catch { /* storage unavail
 const loadClaude = () => import('./claudeService');
 import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
+import { unlockAudio } from './audioUnlock';
+import { parseBackup, mergeHistory } from './backup';
 import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, PenLine } from 'lucide-react';
 
 interface LocalSessionLog {
@@ -128,6 +130,8 @@ export default function App() {
   };
 
   const handleStartSession = async (data: { description: string; explicitState?: EmotionalState }) => {
+    // Still inside the Begin tap: let the session's voice and hum play later on phones
+    unlockAudio();
     // Checked on the device, so crisis text is never sent to the AI
     if (detectCrisis(data.description)) {
       showCrisisSupport('checkin');
@@ -222,9 +226,23 @@ export default function App() {
     URL.revokeObjectURL(link.href);
   };
 
+  // Adds the sessions from an exported history file; returns a message for the person
+  const handleRestoreHistory = (fileText: string): string => {
+    const restored = parseBackup(fileText);
+    if (!restored) return "That isn't a PeMA history file. Choose a file made with Export history.";
+    const merged = mergeHistory(history, restored);
+    const added = merged.length - history.length;
+    setHistory(merged);
+    try { localStorage.setItem('ai_meditation_logs', JSON.stringify(merged)); } catch { /* storage full or unavailable */ }
+    calculateStreak(merged);
+    return added === 1 ? 'Restored 1 session.' : `Restored ${added} sessions.`;
+  };
+
   // Removes everything PeMA keeps on this device
   const handleDeleteAll = () => {
     localStorage.removeItem('ai_meditation_logs');
+    // Settings too, so nothing of PeMA's is left on the device
+    try { Object.keys(localStorage).filter(k => k.startsWith('pema')).forEach(k => localStorage.removeItem(k)); } catch { /* storage unavailable */ }
     setHistory([]);
     setStreak(0);
     setShowDataPanel(false);
@@ -271,7 +289,8 @@ export default function App() {
         </header>
 
         {/* Primary Interactive Viewport */}
-        <div className={`flex-1 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden pb-9' : 'overflow-hidden'}`}>
+        {/* One page at a time; the support screen alone may scroll, so its buttons are always reachable on small phones */}
+        <div className={`flex-1 min-h-0 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden pb-9' : currentScreen === 'crisis' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}>
           
           {/* Internal Error System */}
           {errorMessage && (
@@ -300,13 +319,14 @@ export default function App() {
 
           {/* Settings panels open over the page, so the page never grows or scrolls */}
           {currentScreen === 'checkin' && (showDataPanel || morePanel) && (
-            <div className="absolute inset-0 z-20 pt-1 bg-[#ffe3c2]/70 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) { setShowDataPanel(false); setMorePanel(null); } }}>
+            <div className="absolute inset-0 z-20 pt-1 pb-2 overflow-y-auto overscroll-contain bg-[#ffe3c2]/70 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) { setShowDataPanel(false); setMorePanel(null); } }}>
           {morePanel === 'feedback' && <FeedbackPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {showDataPanel && (
             <YourDataPanel
               historyCount={history.length}
               onExport={handleExportHistory}
+              onRestore={handleRestoreHistory}
               onDeleteAll={handleDeleteAll}
               onClose={() => setShowDataPanel(false)}
             />
@@ -321,18 +341,18 @@ export default function App() {
             <Practise onStartSpa={() => setCurrentScreen('spa')} onStartReset={() => setCurrentScreen('reset')} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
-            <div className="px-4 pt-3 space-y-3 animate-fade-in">
+            <div className="px-4 pt-3 space-y-3 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
               <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
               {([
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
                 ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, and a few words', () => setMorePanel('feedback')] as const] : []),
-                [Lock, 'Your data', 'Private on this device. Export or delete', () => setShowDataPanel(true)],
+                [Lock, 'Your data', 'Private on this device. Export, restore or delete', () => setShowDataPanel(true)],
               ] as const).map(([Icon, title, detail, open]) => (
                 <button
                   key={title}
                   type="button"
                   onClick={open}
-                  className="w-full flex items-center gap-3 rounded-2xl p-3.5 glass-panel cursor-pointer text-left"
+                  className="w-full flex items-center gap-3 rounded-2xl p-3.5 [@media(max-height:640px)]:py-2 glass-panel cursor-pointer text-left"
                 >
                   <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
                     <Icon className="w-5 h-5 text-white" />
@@ -344,7 +364,7 @@ export default function App() {
                   <ChevronRight className="w-5 h-5 text-orange-500" />
                 </button>
               ))}
-              <div className="w-full flex items-center gap-3 rounded-2xl p-3.5 glass-panel text-left" aria-label="Some thoughts, coming soon">
+              <div className="w-full flex items-center gap-3 rounded-2xl p-3.5 [@media(max-height:640px)]:py-2 glass-panel text-left" aria-label="Some thoughts, coming soon">
                 <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
                   <PenLine className="w-5 h-5 text-white" />
                 </span>
@@ -463,7 +483,7 @@ export default function App() {
 
         {/* Tagline as a floating glass pill above the menu, on the home pages */}
         {currentScreen === 'checkin' && tab !== 'practise' && (
-          <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none">
+          <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none [@media(max-height:640px)]:hidden">
             <p className="tagline-pill text-[12px] text-amber-900 px-4 py-1 rounded-full">Your app. Your data. Your choice.</p>
           </div>
         )}

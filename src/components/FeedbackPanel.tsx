@@ -9,7 +9,7 @@ export default function FeedbackPanel({ onClose }: { onClose: () => void }) {
 
   const send = () => {
     if (liked === null || !FEEDBACK_EMAIL) return;
-    window.location.href = feedbackMailto(FEEDBACK_EMAIL, liked, text, 'v3.1');
+    window.location.href = feedbackMailto(FEEDBACK_EMAIL, liked, text, 'v3.2');
   };
 
   const thumb = (value: boolean) =>

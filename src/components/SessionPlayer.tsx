@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MeditationSession, FeedbackType, BreathPacing, VoiceClip } from '../types';
-import { clipUrl } from '../claudeService';
+import { clipUrl, lineClipId } from '../voiceClips';
+import { unlockAudio, voiceElement } from '../audioUnlock';
 import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, HelpCircle, Activity, Smile, MessageCircle } from 'lucide-react';
 import { MeditationAudioEngine } from './AudioHelper';
 
@@ -18,6 +19,12 @@ export default function SessionPlayer({
   onExitSession
 }: SessionPlayerProps) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  // An adapted session keeps its id but has new steps: start again at step 1
+  const [shownSession, setShownSession] = useState(session);
+  if (shownSession !== session) {
+    setShownSession(session);
+    setCurrentStepIndex(0);
+  }
   const [isPlaying, setIsPlaying] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [customFeedbackText, setCustomFeedbackText] = useState('');
@@ -228,19 +235,27 @@ export default function SessionPlayer({
     return '';
   };
 
-  // Drasta's voice: opening, then each step as it appears, then the closing after the last step.
-  // Each part is a list of saved lines played in order, with silence between them.
+  // Drasta's voice: the opening, then each step, then the closing near the end of the session.
+  // Each part is a list of saved lines played in order, with silence between them. All lines play through
+  // ONE shared audio element that was unlocked by the user's tap (see audioUnlock.ts); a new element for each
+  // line is what phones blocked, so only the first sentence was heard.
   const voice = session.voice;
   const voiceRef = useRef<HTMLAudioElement | null>(null);
   const gapTimer = useRef<number | null>(null);
   const runId = useRef(0);
   const stepRef = useRef(currentStepIndex);
   stepRef.current = currentStepIndex;
-  const skipStepVoice = useRef(false);
   const [voiceBlocked, setVoiceBlocked] = useState(false);
-  const liveRef = useRef(audioEnabled && isPlaying);
-  liveRef.current = audioEnabled && isPlaying;
+  // The session has ended on the clock: the closing words may still finish
+  const finished = sessionTimeRemaining <= 0;
+  const voiceLive = audioEnabled && (isPlaying || finished);
+  const liveRef = useRef(voiceLive);
+  liveRef.current = voiceLive;
   const pendingLine = useRef<(() => void) | null>(null);
+  // Which step's spoken lines have finished (-1: none yet). Without a voice every step counts as done.
+  const [voiceDoneStep, setVoiceDoneStep] = useState(-1);
+  const stepVoiceDone = !voice || voiceDoneStep === currentStepIndex;
+  const exitPlayed = useRef(false);
 
   const stopVoice = () => {
     runId.current++;
@@ -249,18 +264,20 @@ export default function SessionPlayer({
     gapTimer.current = null;
     if (voiceRef.current) {
       voiceRef.current.onended = null;
+      voiceRef.current.onerror = null;
       voiceRef.current.pause();
       voiceRef.current = null;
     }
   };
 
-  const playPart = (clips: VoiceClip[] | undefined, part: 'intro' | 'step' | 'exit') => {
+  const playPart = (clips: VoiceClip[] | undefined, part: 'intro' | 'step' | 'exit' | 'reminder') => {
     stopVoice();
     const run = runId.current;
+    if (part === 'intro') setVoiceDoneStep(-1);
     const after = () => {
       if (run !== runId.current) return;
       if (part === 'intro') playPart(voice?.steps[stepRef.current], 'step');
-      else if (part === 'step' && stepRef.current === session.steps.length - 1) playPart(voice?.exit, 'exit');
+      else if (part === 'step') setVoiceDoneStep(stepRef.current);
     };
     const playLine = async (i: number) => {
       if (run !== runId.current) return;
@@ -271,35 +288,95 @@ export default function SessionPlayer({
       const url = clips[i].id ? await clipUrl(clips[i].id as string) : null;
       if (run !== runId.current) return;
       if (!url) return next();
-      const a = new Audio(url);
+      const a = voiceElement();
       voiceRef.current = a;
       a.onended = next;
-      // Phones may block sound that starts after a wait; then a tap button appears
+      a.onerror = next;
+      a.src = url;
+      // If the phone still blocks sound, a "Hear Drasta" button appears; tapping it carries on from this line
       a.play().then(() => setVoiceBlocked(false)).catch(() => setVoiceBlocked(true));
     };
     playLine(0);
   };
 
-  // New or adapted session: start with the opening
+  // A new or adapted session (a new session object) starts with the opening; moving step plays that step
+  const lastSession = useRef<MeditationSession | null>(null);
   useEffect(() => {
-    if (!voice) return;
-    skipStepVoice.current = true;
-    if (audioEnabled && isPlaying) playPart(voice.intro, 'intro');
-    return stopVoice;
+    if (!voice) { stopVoice(); lastSession.current = session; return; }
+    if (lastSession.current !== session) {
+      lastSession.current = session;
+      exitPlayed.current = false;
+      playPart(voice.intro, 'intro');
+    } else {
+      playPart(voice.steps[currentStepIndex], 'step');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session.id]);
+  }, [session, currentStepIndex]);
 
-  // Moving to another step plays that step
+  useEffect(() => stopVoice, []);
+
+  // Steps move on by themselves: each step gets an equal share of the session, and never ends mid-sentence
+  // Seconds spent on the current step, tied to that step so a new step always starts from 0
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const [elapsed, setElapsed] = useState({ step: -1, of: session, secs: 0 });
   useEffect(() => {
-    if (!voice) return;
-    if (skipStepVoice.current) { skipStepVoice.current = false; return; }
-    if (audioEnabled && isPlaying) playPart(voice.steps[currentStepIndex], 'step');
+    if (!isPlaying || finished) return;
+    const id = window.setInterval(() => setElapsed(e =>
+      e.step === stepRef.current && e.of === sessionRef.current
+        ? { ...e, secs: e.secs + 1 }
+        : { step: stepRef.current, of: sessionRef.current, secs: 1 }), 1000);
+    return () => window.clearInterval(id);
+  }, [isPlaying, finished]);
+  const stepElapsed = elapsed.step === currentStepIndex && elapsed.of === session ? elapsed.secs : 0;
+  const stepSlot = Math.max(5, Math.floor(initialDurationRef.current / Math.max(1, session.steps.length)));
+  const lastStep = currentStepIndex >= session.steps.length - 1;
+  const stepReady = stepVoiceDone || voiceBlocked || !audioEnabled;
+  useEffect(() => {
+    if (!isPlaying || finished || lastStep || !stepReady || stepElapsed < stepSlot) return;
+    setCurrentStepIndex(i => Math.min(session.steps.length - 1, i + 1));
+  }, [isPlaying, finished, lastStep, stepReady, stepElapsed, stepSlot, session.steps.length]);
+
+  // In a longer silence after a step's words, one quiet reminder in Drasta's voice ("If your mind wanders…"),
+  // so the voice keeps guiding through the whole session. Never in the last few seconds of a step.
+  const [reminders, setReminders] = useState<VoiceClip[]>([]);
+  useEffect(() => {
+    // The library loads with the session code, not on the first screen
+    import('../library')
+      .then(({ LINES, REMINDER_IDS }) => Promise.all(REMINDER_IDS.map(async id => ({ id: await lineClipId(LINES[id].t), pause: 0 }))))
+      .then(setReminders).catch(() => setReminders([]));
+  }, []);
+  const quietSince = useRef<{ step: number; at: number } | null>(null);
+  const reminded = useRef(new Set<string>());
+  const reminderTurn = useRef(0);
+  useEffect(() => {
+    if (!voice || !reminders.length || !voiceLive || !isPlaying || finished || !stepVoiceDone) return;
+    const key = `${currentStepIndex}`;
+    if (quietSince.current?.step !== currentStepIndex) quietSince.current = { step: currentStepIndex, at: stepElapsed };
+    if (reminded.current.has(key)) return;
+    const quiet = stepElapsed - quietSince.current.at;
+    const left = stepSlot - stepElapsed;
+    if (quiet >= 15 && left >= 12) {
+      reminded.current.add(key);
+      playPart([reminders[reminderTurn.current++ % reminders.length]], 'reminder');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStepIndex]);
+  }, [voice, reminders, voiceLive, isPlaying, finished, stepVoiceDone, currentStepIndex, stepElapsed, stepSlot]);
+  useEffect(() => { reminded.current.clear(); quietSince.current = null; }, [session]);
+
+  // The closing words come once the last step has been spoken, close to the end of the session
+  useEffect(() => {
+    if (!voice || exitPlayed.current || !voiceLive) return;
+    // Normally after the last step's words; if time runs out first, the closing still plays
+    if (!finished && (!lastStep || !stepVoiceDone || (sessionTimeRemaining > 25 && stepElapsed < stepSlot))) return;
+    exitPlayed.current = true;
+    playPart(voice.exit, 'exit');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished, lastStep, stepVoiceDone, voiceLive, sessionTimeRemaining, stepElapsed, stepSlot]);
 
   // Pause and sound off also pause the voice; resuming continues the current line
   useEffect(() => {
-    if (audioEnabled && isPlaying && pendingLine.current) {
+    if (voiceLive && pendingLine.current) {
       const resume = pendingLine.current;
       pendingLine.current = null;
       resume();
@@ -307,25 +384,29 @@ export default function SessionPlayer({
     }
     const a = voiceRef.current;
     if (!a || a.ended) return;
-    if (audioEnabled && isPlaying) a.play().catch(() => setVoiceBlocked(true));
+    if (voiceLive) a.play().catch(() => setVoiceBlocked(true));
     else a.pause();
-  }, [audioEnabled, isPlaying]);
+  }, [voiceLive]);
 
   const hearVoice = () => {
+    unlockAudio();
     setVoiceBlocked(false);
     if (voiceRef.current) voiceRef.current.play().catch(() => setVoiceBlocked(true));
     else playPart(voice?.intro, 'intro');
   };
 
   const togglePlayback = () => {
+    unlockAudio();
     setIsPlaying(!isPlaying);
   };
 
   const toggleAudioEngine = () => {
+    unlockAudio();
     setAudioEnabled(!audioEnabled);
   };
 
   const triggerAdaptive = (type: FeedbackType, text?: string) => {
+    unlockAudio();
     onAdaptiveFeedback(type, text);
     if (text) {
       setCustomFeedbackText('');

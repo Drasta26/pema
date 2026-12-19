@@ -19,19 +19,35 @@ function stampServiceWorker(): Plugin {
   };
 }
 
+// GitHub Pages cannot send security headers (public/_headers only works on Cloudflare Pages), so the
+// published build carries its content security policy as a meta tag. frame-ancestors can't be set this
+// way; index.html has a small check for being shown inside another site instead. Not added in development,
+// where Vite needs inline scripts for live reload.
+const CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+  "font-src 'self' data:", "media-src 'self' blob:", "connect-src 'self' https://pema-relay.rentuk.workers.dev",
+  "frame-src https://www.youtube-nocookie.com", "worker-src 'self'", "manifest-src 'self'", "object-src 'none'",
+  "base-uri 'self'", "form-action 'none'",
+].join('; ');
+function securityPolicy(): Plugin {
+  return {
+    name: 'security-policy',
+    apply: 'build',
+    transformIndexHtml: html => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`),
+  };
+}
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), stampServiceWorker()],
+    plugins: [react(), tailwindcss(), stampServiceWorker(), securityPolicy()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      // Set DISABLE_HMR=true to turn off live reload and file watching (saves CPU during automated edits).
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

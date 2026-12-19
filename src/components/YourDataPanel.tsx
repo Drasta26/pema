@@ -1,14 +1,41 @@
-import { useState } from 'react';
-import { ShieldCheck, X, Download, Trash2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ShieldCheck, X, Download, Trash2, Upload, ChevronLeft } from 'lucide-react';
+import PrivacyNotice from './PrivacyNotice';
 
 // Shows where the user's data lives, and lets them export it or delete all of it.
-export default function YourDataPanel({ historyCount, onExport, onDeleteAll, onClose }: {
+export default function YourDataPanel({ historyCount, onExport, onRestore, onDeleteAll, onClose }: {
   historyCount: number;
   onExport: () => void;
+  // Returns a short message for the person: how many sessions came back, or why the file was refused
+  onRestore: (fileText: string) => string;
   onDeleteAll: () => void;
   onClose: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
+  const [restoreMsg, setRestoreMsg] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const restoreFrom = async (file: File | undefined) => {
+    if (!file) return;
+    setRestoreMsg(file.size > 2 * 1024 * 1024 ? 'That file is too large to be a PeMA history file.' : onRestore(await file.text()));
+    if (fileInput.current) fileInput.current.value = '';
+  };
+
+  if (showPrivacy) {
+    return (
+      <div className="px-4 pt-3">
+        <div className="glass-panel rounded-2xl p-4 space-y-2">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setShowPrivacy(false)} aria-label="Back to your data" className="p-1 -m-1 rounded-full text-stone-500 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
+            <h2 className="flex-1 font-display text-base text-stone-900">Privacy notice</h2>
+            <button type="button" onClick={onClose} aria-label="Close privacy notice" className="p-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          </div>
+          <PrivacyNotice />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 pt-3">
@@ -22,7 +49,8 @@ export default function YourDataPanel({ historyCount, onExport, onDeleteAll, onC
         </div>
 
         <p className="text-xs text-stone-700 leading-relaxed">
-          Your history is stored only on this device. There are no accounts and no tracking. To personalise a session, your check-in passes through PeMA's relay to Anthropic's AI. The session it writes, not your check-in, then goes to ElevenLabs to be spoken in Drasta's voice. We never store or log any of it.
+          Your history is stored only on this device. There are no accounts and no tracking. To personalise a session, your check-in passes through PeMA's relay to Anthropic's AI, which chooses lines Drasta has already recorded. PeMA never stores or logs your check-in. Guided videos play from YouTube only when you tap play.{' '}
+          <button type="button" onClick={() => setShowPrivacy(true)} className="underline underline-offset-2 text-orange-800 cursor-pointer">Read the privacy notice</button>
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -36,6 +64,14 @@ export default function YourDataPanel({ historyCount, onExport, onDeleteAll, onC
           </button>
           <button
             type="button"
+            onClick={() => fileInput.current?.click()}
+            className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border border-orange-200 text-orange-700 hover:bg-orange-50 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" /> Restore from file
+          </button>
+          <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" aria-label="Choose a PeMA history file" onChange={e => restoreFrom(e.target.files?.[0])} />
+          <button
+            type="button"
             onClick={() => (confirming ? (onDeleteAll(), setConfirming(false)) : setConfirming(true))}
             className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border cursor-pointer ${
               confirming ? 'bg-red-50 border-red-300 text-red-700' : 'border-red-200 text-red-700 hover:bg-red-50'
@@ -44,9 +80,10 @@ export default function YourDataPanel({ historyCount, onExport, onDeleteAll, onC
             <Trash2 className="w-3.5 h-3.5" /> {confirming ? 'Tap again to delete everything' : 'Delete all my data'}
           </button>
         </div>
+        {restoreMsg && <p className="text-[13px] text-stone-700" role="status">{restoreMsg}</p>}
         {confirming && (
           <p className="text-[13px] text-stone-600">
-            This removes your history and streak from this device. It can’t be undone.{' '}
+            This removes your history and settings from this device. It can’t be undone.{' '}
             <button type="button" onClick={() => setConfirming(false)} className="underline cursor-pointer">Cancel</button>
           </p>
         )}

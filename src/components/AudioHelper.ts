@@ -1,5 +1,7 @@
 // Soft background hum for sessions. Every change in level is a smooth fade, so it never clicks or pops;
 // pure sine tones through a gentle low-pass filter, so there is no hiss.
+// Uses the app's one shared audio context (unlocked by the user's tap, see audioUnlock.ts), so it also plays on phones.
+import { audioContext } from '../audioUnlock';
 const FADE_IN = 2.5;   // seconds
 const FADE_OUT = 1.2;  // seconds
 const STEP = 1.5;      // seconds for breath-led swells
@@ -9,6 +11,7 @@ export class MeditationAudioEngine {
   private osc1: OscillatorNode | null = null;
   private osc2: OscillatorNode | null = null;
   private gainNode: GainNode | null = null;
+  private filter: BiquadFilterNode | null = null;
   private volume: number = 0.12; // Safe default volume
 
   // Fades from the current level to a target, starting from where the sound is now (no jumps)
@@ -27,10 +30,8 @@ export class MeditationAudioEngine {
         this.stopNow();
       }
 
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      this.ctx = new AudioContextClass();
+      this.ctx = audioContext();
+      if (!this.ctx) return;
       const now = this.ctx.currentTime;
 
       // Gentle low-pass keeps the tone warm and removes any edge
@@ -39,6 +40,7 @@ export class MeditationAudioEngine {
       filter.frequency.setValueAtTime(900, now);
       filter.Q.setValueAtTime(0.5, now);
       filter.connect(this.ctx.destination);
+      this.filter = filter;
 
       this.gainNode = this.ctx.createGain();
       this.gainNode.gain.setValueAtTime(0, now);
@@ -77,16 +79,18 @@ export class MeditationAudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     this.rampTo(0, FADE_OUT);
-    const osc1 = this.osc1, osc2 = this.osc2;
+    const osc1 = this.osc1, osc2 = this.osc2, filter = this.filter;
     this.osc1 = null;
     this.osc2 = null;
     this.gainNode = null;
+    this.filter = null;
     this.ctx = null;
+    // The shared context stays open for the next session; only this hum's nodes are released
     setTimeout(() => {
       try {
         osc1?.stop();
         osc2?.stop();
-        if (ctx.state !== 'closed') ctx.close();
+        filter?.disconnect();
       } catch (e) {
         console.error(e);
       }
@@ -98,13 +102,14 @@ export class MeditationAudioEngine {
     try {
       this.osc1?.stop();
       this.osc2?.stop();
-      if (this.ctx && this.ctx.state !== 'closed') this.ctx.close();
+      this.filter?.disconnect();
     } catch (e) {
       console.error(e);
     } finally {
       this.osc1 = null;
       this.osc2 = null;
       this.gainNode = null;
+      this.filter = null;
       this.ctx = null;
     }
   }

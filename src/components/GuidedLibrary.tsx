@@ -84,10 +84,10 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
       {playing && (
         <div className="absolute inset-0 z-20 flex flex-col justify-center gap-3 px-3 bg-[#2a1036]/85 backdrop-blur-sm animate-fade-in">
           <div className="rounded-2xl overflow-hidden aspect-video bg-black">
-            {/* Standard YouTube player, started by the viewer, so plays count on the channel */}
+            {/* YouTube's privacy-enhanced (no-cookie) player, started only when the viewer taps play */}
             <iframe
               className="w-full h-full"
-              src={`https://www.youtube.com/embed/${playing.id}?rel=0&playsinline=1`}
+              src={`https://www.youtube-nocookie.com/embed/${playing.id}?rel=0&playsinline=1`}
               title={playing.title}
               allow="encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen

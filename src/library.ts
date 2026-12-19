@@ -161,6 +161,8 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
 ];
 
 export const LINES: Record<string, LibLine> = Object.assign({}, ...GROUPS.map(g => g.lines));
+// Quiet reminders played in the longer silences of a session, so the voice keeps guiding for the whole 5 minutes
+export const REMINDER_IDS = ["b06", "b04", "b07"];
 export const IDS = (use: string) => GROUPS.filter(g => g.use === use).flatMap(g => Object.keys(g.lines));
 
 const STATES = ["Anxious / Overthinking", "Stressed / Overwhelmed", "Sad / Low mood", "Angry / Irritated", "Restless / Distracted", "Neutral / Balanced", "Tired / Burnout", "Emotionally numb / Disconnected", "Happy / Joyful", "Euphoric / High-Energy", "Calm / Content", "Breath Meditation", "Breath Scanning Meditation"];
@@ -218,7 +220,7 @@ How to build the session:
 - Free text is allowed only in techniqueName and enhancements. Use short plain words, avoid the words journey, embrace, serenity, deep within, allow yourself, and make no medical claims.
 
 Which lines suit which feeling:
-- 'Anxious / Overthinking': box breathing (x) and grounding (g), purpose p13 or p01
+- 'Anxious / Overthinking': long breath out (e) first (best evidence for calming), box breathing (x) only as an option, then grounding (g); purpose p13 or p01
 - 'Stressed / Overwhelmed': body scan (y) and long breath out (e)
 - 'Sad / Low mood': kindness (l) with gentle breathing (b)
 - 'Angry / Irritated': cooling breath (k) and noticing (o)

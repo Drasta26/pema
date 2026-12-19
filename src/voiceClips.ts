@@ -1,0 +1,28 @@
+// Address of the PeMA relay, and Drasta's saved voice lines fetched from it.
+// Kept apart from claudeService.ts so the session player can play clips without loading the AI code up front.
+export const SESSION_RELAY: string = import.meta.env?.VITE_SESSION_RELAY ?? "https://pema-relay.rentuk.workers.dev/";
+
+// Each clip is fetched once per visit and kept as a local blob: address, which the security policy allows for audio
+const clipUrls = new Map<string, Promise<string | null>>();
+export function clipUrl(id: string): Promise<string | null> {
+  if (!clipUrls.has(id)) {
+    clipUrls.set(id, fetch(`${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
+      .then(r => (r.ok ? r.blob() : null))
+      .then(b => (b ? URL.createObjectURL(b) : null))
+      .catch(() => null));
+  }
+  return clipUrls.get(id)!;
+}
+
+// Drasta's voice clone and model, as set for the relay (relay/wrangler.toml). Public ids, not secrets.
+// The relay names each recorded line by a hash of these and the words, so the app can find a line
+// that has already been recorded without asking the AI. If a line was never recorded, it is skipped.
+export const VOICE_ID = "DxSQekDdcCdMtjip36sF";
+export const VOICE_MODEL = "eleven_multilingual_v2";
+
+/** The saved-clip id for a library line: must match lineId() in relay/worker.ts. */
+export async function lineClipId(text: string): Promise<string> {
+  const key = `${VOICE_ID}|${VOICE_MODEL}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+}
