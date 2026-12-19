@@ -165,9 +165,11 @@ export default {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 2048,
+        // Room for the model's thinking plus the session, so the answer is never cut short
+        max_tokens: 4096,
         fallbacks: "default",
-        system: SYSTEMS[input.mode],
+        // The instructions and library are the same for everyone: cached, so repeat sessions cost far less
+        system: [{ type: "text", text: SYSTEMS[input.mode], cache_control: { type: "ephemeral" } }],
         tools: [{ name: "meditation_session", description: "Return the meditation session.", input_schema: LIBRARY_SCHEMA }],
         // This model rejects forced tool_choice; "auto" plus the instruction below still returns the tool call
         tool_choice: { type: "auto" },

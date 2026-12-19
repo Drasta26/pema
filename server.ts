@@ -2,7 +2,7 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 
-// PeMA has no API of its own: the app talks to Anthropic directly with the user's key.
+// PeMA has no API of its own: personalised sessions go through the PeMA relay (relay/worker.ts).
 // This server only serves the app, so any static host works in production.
 async function startServer() {
   const app = express();

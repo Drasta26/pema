@@ -10,7 +10,7 @@ Anyone who wants a quick, private mindfulness break: a few minutes of guided bre
 - Express (small local server that only serves the app; any static host works)
 - Claude API through the PeMA relay (`relay/`, a Cloudflare Worker that holds the owner's key), so users need no key or setup
 - Fonts (Inter and Fraunces) bundled with the app
-- Built-in on-device sessions when no key is added
+- Built-in on-device sessions, made from the same approved lines, when the relay can't be reached
 
 ## How to run
 Requires Node.js 20 or later.
@@ -20,7 +20,7 @@ npm install
 npm run dev                  # opens on http://localhost:3000
 ```
 
-On a Mac you can also double-click `Start PeMA.command`. Without a key, PeMA builds sessions on your device.
+On a Mac you can also double-click `Start PeMA.command`. If the relay can't be reached, PeMA builds sessions on your device.
 
 ## Personalised sessions
 Personalised sessions use Claude through the PeMA relay. Users need no key or setup. If the relay is unavailable or you are offline, PeMA builds the session on your device. See [relay/README.md](relay/README.md) to deploy the relay.
@@ -50,10 +50,10 @@ NODE_ENV=production npm start
 
 ## Privacy
 - Private by design: no accounts or cloud storage. Session history stays in your browser on your device.
-- We never store or log your data. Your history stays on your device. To personalise a session, your check-in passes through the PeMA relay to Anthropic. The session text Claude writes (not the check-in) then goes to ElevenLabs to be spoken in Drasta's voice. The relay never logs or stores any of it.
+- We never store or log your data. Your history stays on your device. To personalise a session, your check-in passes through the PeMA relay to Anthropic, whose AI chooses lines from PeMA's fixed library. Every spoken line was recorded once in Drasta's voice (with ElevenLabs) and is reused; nothing about you is sent to ElevenLabs. The relay never logs or stores your check-in.
 - Support messages: if a check-in suggests someone may need urgent help, PeMA pauses the session, shows UK contact details for people who can help, and does not send that text to the AI.
 - The offline cache stores only PeMA's own files, never check-in text or session content.
-- No analytics, trackers or third-party requests: the only other address PeMA contacts is api.anthropic.com, and only when you have added a key.
+- No analytics or trackers. PeMA contacts only its own relay (for personalised sessions and Drasta's voice lines) and, only when you tap play on a guided video, YouTube's privacy-enhanced (no-cookie) player.
 - Export or delete: open **More**, then **Your data**, to download your history as a file or delete all your data (history and streak) from the device.
 - The repository contains no real user data.
 

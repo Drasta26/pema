@@ -37,6 +37,13 @@ Run: `npm run dev` (port 3000) or double-click `Start PeMA.command`. The owner v
 ## v3.0 structure (18 Nov 2026)
 Home = src/components/CheckIn.tsx (moods from src/moods.ts), Preparing.tsx while the relay works, SessionPlayer, SessionExit (one-tap end mood, closing), Journey.tsx (progress from src/progress.ts; tab label Journey), ShareButton.tsx (canvas card, APP_URL empty until hosted). No streak badge by design.
 
+## v3.2 fixes (19 Dec 2026, from the end-to-end review)
+- Session voice: one shared audio element and audio context (src/audioUnlock.ts), unlocked by the Begin tap, so phones play every line, not just the first. Steps move on by themselves (equal share of the session each, never mid-sentence); the closing plays near the end. Adapted sessions (same id) restart their voice at step 1.
+- Offline sessions (src/offlineSessions.ts) use only the approved library lines; tested.
+- Support (crisis) screen is the one screen allowed to scroll, so its buttons are reachable on small phones.
+- Build adds a meta Content-Security-Policy (GitHub Pages ignores public/_headers); videos use youtube-nocookie; link-preview tags and sitemap added.
+- Relay: system prompt cached, max_tokens 4096. Needs the owner to redeploy the relay (npm run relay:build, paste into Cloudflare).
+
 ## Design rules from the owner (17 Nov 2026)
 - No vertical scrolling: one page at a time. More content goes on another page via the bottom menu or a Next step, never below the fold. Sideways swipe rows are fine.
 - Keep the Sunrise colours. Sentence case, no forced capitals. Name: द्रष्टा (Drasta).

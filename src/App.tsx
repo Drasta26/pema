@@ -25,6 +25,7 @@ try { localStorage.removeItem('pema.anthropicKey'); } catch { /* storage unavail
 const loadClaude = () => import('./claudeService');
 import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
+import { unlockAudio } from './audioUnlock';
 import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, PenLine } from 'lucide-react';
 
 interface LocalSessionLog {
@@ -128,6 +129,8 @@ export default function App() {
   };
 
   const handleStartSession = async (data: { description: string; explicitState?: EmotionalState }) => {
+    // Still inside the Begin tap: let the session's voice and hum play later on phones
+    unlockAudio();
     // Checked on the device, so crisis text is never sent to the AI
     if (detectCrisis(data.description)) {
       showCrisisSupport('checkin');
@@ -225,6 +228,8 @@ export default function App() {
   // Removes everything PeMA keeps on this device
   const handleDeleteAll = () => {
     localStorage.removeItem('ai_meditation_logs');
+    // Settings too, so nothing of PeMA's is left on the device
+    try { Object.keys(localStorage).filter(k => k.startsWith('pema')).forEach(k => localStorage.removeItem(k)); } catch { /* storage unavailable */ }
     setHistory([]);
     setStreak(0);
     setShowDataPanel(false);
@@ -271,7 +276,8 @@ export default function App() {
         </header>
 
         {/* Primary Interactive Viewport */}
-        <div className={`flex-1 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden pb-9' : 'overflow-hidden'}`}>
+        {/* One page at a time; the support screen alone may scroll, so its buttons are always reachable on small phones */}
+        <div className={`flex-1 min-h-0 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden pb-9' : currentScreen === 'crisis' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}>
           
           {/* Internal Error System */}
           {errorMessage && (
@@ -463,7 +469,7 @@ export default function App() {
 
         {/* Tagline as a floating glass pill above the menu, on the home pages */}
         {currentScreen === 'checkin' && tab !== 'practise' && (
-          <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none">
+          <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none [@media(max-height:640px)]:hidden">
             <p className="tagline-pill text-[12px] text-amber-900 px-4 py-1 rounded-full">Your app. Your data. Your choice.</p>
           </div>
         )}

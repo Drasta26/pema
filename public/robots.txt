@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://pema.bimuti.com/sitemap.xml

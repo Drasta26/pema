@@ -61,7 +61,8 @@ test('returns the session and uses only PeMA prompts and model', async () => {
   assert.equal(body.session.exitInstructions, `${w('c01')} ${w('c04')}`);
   assert.equal(body.session.durationText, 'Duration: 5 minutes');
   assert.equal(calls[0].model, 'claude-sonnet-5-5');
-  assert.match(calls[0].system, /Personalised Meditation Coach/);
+  assert.match(calls[0].system[0].text, /Personalised Meditation Coach/);
+  assert.deepEqual(calls[0].system[0].cache_control, { type: "ephemeral" });
   assert.equal(res.headers.get('access-control-allow-origin'), APP);
 });
 
