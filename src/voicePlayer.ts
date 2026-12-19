@@ -1,0 +1,123 @@
+// Plays one of Drasta's saved lines. The listener should never have to press anything for the voice:
+// 1) Web Audio first. The audio context is woken by the Begin tap and then stays awake, so lines that start
+//    seconds or minutes later play by themselves, on phones too. It also lets the voice sit softly in the
+//    background (a little quieter, with the sharp top end eased).
+// 2) If Web Audio is not available, the one shared <audio> element (also unlocked by the Begin tap).
+// Only if both are refused does the session show its "Hear Drasta" button.
+import { audioContext, voiceElement } from './audioUnlock';
+import { clipBlob, clipUrl } from './voiceClips';
+
+export interface PlayingLine {
+  /** True when the device refused to start the sound without a tap. */
+  blocked: boolean;
+  ended: boolean;
+  pause(): void;
+  /** Carries on from where it paused; after a refusal, tries again (call from inside a tap). */
+  resume(): Promise<void>;
+  /** Stops for good; the ended callback is not called. */
+  stop(): void;
+}
+
+const VOICE_LEVEL = 0.8;        // a little under full volume: a companion in the background, not a narrator
+const SOFTEN_ABOVE_HZ = 4500;   // ease the crisp top end
+const SOFTEN_BY_DB = -4;
+
+const decoded = new Map<string, Promise<AudioBuffer | null>>();
+function buffer(ctx: AudioContext, id: string): Promise<AudioBuffer | null> {
+  if (!decoded.has(id)) {
+    decoded.set(id, clipBlob(id)
+      .then(b => (b ? b.arrayBuffer() : null))
+      .then(data => (data ? ctx.decodeAudioData(data) : null))
+      .catch(() => null));
+  }
+  return decoded.get(id)!;
+}
+
+// The context, if it is awake (or wakes within a moment). Phones keep it awake once a tap has woken it.
+async function awakeContext(): Promise<AudioContext | null> {
+  const ctx = audioContext();
+  if (!ctx) return null;
+  if (ctx.state !== 'running') {
+    await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 300))]);
+  }
+  return ctx.state === 'running' ? ctx : null;
+}
+
+let chain: { ctx: AudioContext; input: AudioNode } | null = null;
+function voiceChain(ctx: AudioContext): AudioNode {
+  if (chain && chain.ctx === ctx) return chain.input;
+  const soften = ctx.createBiquadFilter();
+  soften.type = 'highshelf';
+  soften.frequency.value = SOFTEN_ABOVE_HZ;
+  soften.gain.value = SOFTEN_BY_DB;
+  const level = ctx.createGain();
+  level.gain.value = VOICE_LEVEL;
+  soften.connect(level);
+  level.connect(ctx.destination);
+  chain = { ctx, input: soften };
+  return soften;
+}
+
+/** Starts a saved line. Resolves to null when the clip does not exist (the caller moves on). */
+export async function playLine(id: string, onEnded: () => void): Promise<PlayingLine | null> {
+  let stopped = false;
+  const line: PlayingLine = { blocked: false, ended: false, pause() {}, resume: async () => {}, stop() { stopped = true; } };
+  const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
+
+  // --- 1) Web Audio ---
+  const viaContext = async (): Promise<boolean> => {
+    const ctx = await awakeContext();
+    const buf = ctx ? await buffer(ctx, id) : null;
+    if (!ctx || !buf || stopped) return false;
+    let source: AudioBufferSourceNode | null = null;
+    let startedAt = 0, offset = 0;
+    const start = () => {
+      source = ctx.createBufferSource();
+      source.buffer = buf;
+      source.connect(voiceChain(ctx));
+      source.onended = finish;
+      startedAt = ctx.currentTime;
+      source.start(0, offset);
+    };
+    const halt = () => {
+      if (!source) return;
+      source.onended = null;
+      try { source.stop(); } catch { /* already stopped */ }
+      source = null;
+    };
+    line.blocked = false;
+    line.pause = () => { if (source) { offset += ctx.currentTime - startedAt; halt(); } };
+    line.resume = async () => { if (!source && !line.ended && !stopped) { await awakeContext(); start(); } };
+    line.stop = () => { stopped = true; halt(); };
+    start();
+    return true;
+  };
+
+  // --- 2) The shared <audio> element ---
+  const viaElement = async (): Promise<boolean> => {
+    const url = await clipUrl(id);
+    if (!url || stopped) return false;
+    const a = voiceElement();
+    a.onended = finish;
+    a.onerror = finish;
+    a.src = url;
+    const play = () => a.play().then(() => { line.blocked = false; }).catch((e: any) => {
+      // Only a refusal counts; being interrupted by the next line does not
+      if (e?.name === 'NotAllowedError') line.blocked = true;
+    });
+    line.pause = () => a.pause();
+    line.resume = async () => {
+      if (line.ended || stopped) return;
+      // After a refusal, a tap may have woken Web Audio: prefer it
+      if (line.blocked && await viaContext()) { a.onended = null; a.onerror = null; return; }
+      await play();
+    };
+    line.stop = () => { stopped = true; a.onended = null; a.onerror = null; a.pause(); };
+    await play();
+    return true;
+  };
+
+  if (await viaContext()) return line;
+  if (await viaElement()) return line;
+  return null;
+}

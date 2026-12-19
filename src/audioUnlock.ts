@@ -48,6 +48,8 @@ export function audioContext(): AudioContext | null {
 
 /** Call at the start of a tap handler. Safe to call often: after the first success it only wakes the context. */
 export function unlockAudio(): void {
+  // iPhone: treat PeMA's sound as playback, so the voice is heard even with the ring switch on silent
+  try { const s = (navigator as any).audioSession; if (s && s.type !== 'playback') s.type = 'playback'; } catch { /* not supported */ }
   audioContext();
   if (unlocked) return;
   try {

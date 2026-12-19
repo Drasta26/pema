@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MeditationSession, FeedbackType, BreathPacing, VoiceClip } from '../types';
 import { clipUrl, lineClipId } from '../voiceClips';
-import { unlockAudio, voiceElement } from '../audioUnlock';
+import { unlockAudio } from '../audioUnlock';
+import { playLine as startLine, type PlayingLine } from '../voicePlayer';
 import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, HelpCircle, Activity, Smile, MessageCircle } from 'lucide-react';
 import { MeditationAudioEngine } from './AudioHelper';
 
@@ -240,7 +241,7 @@ export default function SessionPlayer({
   // ONE shared audio element that was unlocked by the user's tap (see audioUnlock.ts); a new element for each
   // line is what phones blocked, so only the first sentence was heard.
   const voice = session.voice;
-  const voiceRef = useRef<HTMLAudioElement | null>(null);
+  const voiceRef = useRef<PlayingLine | null>(null);
   const gapTimer = useRef<number | null>(null);
   const runId = useRef(0);
   const stepRef = useRef(currentStepIndex);
@@ -263,9 +264,7 @@ export default function SessionPlayer({
     if (gapTimer.current) window.clearTimeout(gapTimer.current);
     gapTimer.current = null;
     if (voiceRef.current) {
-      voiceRef.current.onended = null;
-      voiceRef.current.onerror = null;
-      voiceRef.current.pause();
+      voiceRef.current.stop();
       voiceRef.current = null;
     }
   };
@@ -285,16 +284,15 @@ export default function SessionPlayer({
       if (!liveRef.current) { pendingLine.current = () => playLine(i); return; }
       if (!clips || i >= clips.length) return after();
       const next = () => { gapTimer.current = window.setTimeout(() => playLine(i + 1), clips[i].pause * 1000); };
-      const url = clips[i].id ? await clipUrl(clips[i].id as string) : null;
-      if (run !== runId.current) return;
-      if (!url) return next();
-      const a = voiceElement();
-      voiceRef.current = a;
-      a.onended = next;
-      a.onerror = next;
-      a.src = url;
-      // If the phone still blocks sound, a "Hear Drasta" button appears; tapping it carries on from this line
-      a.play().then(() => setVoiceBlocked(false)).catch(() => setVoiceBlocked(true));
+      if (!clips[i].id) return next();
+      // Plays by itself: the Begin tap already woke the sound. Only if the device still refuses does the
+      // "Hear Drasta" button appear; tapping it carries on from this line.
+      const line = await startLine(clips[i].id as string, next);
+      if (run !== runId.current) { line?.stop(); return; }
+      if (!line) return next();
+      voiceRef.current = line;
+      setVoiceBlocked(line.blocked);
+      if (!liveRef.current) line.pause();
     };
     playLine(0);
   };
@@ -384,14 +382,15 @@ export default function SessionPlayer({
     }
     const a = voiceRef.current;
     if (!a || a.ended) return;
-    if (voiceLive) a.play().catch(() => setVoiceBlocked(true));
+    if (voiceLive) a.resume().then(() => setVoiceBlocked(a.blocked));
     else a.pause();
   }, [voiceLive]);
 
   const hearVoice = () => {
     unlockAudio();
     setVoiceBlocked(false);
-    if (voiceRef.current) voiceRef.current.play().catch(() => setVoiceBlocked(true));
+    const a = voiceRef.current;
+    if (a) a.resume().then(() => setVoiceBlocked(a.blocked));
     else playPart(voice?.intro, 'intro');
   };
 

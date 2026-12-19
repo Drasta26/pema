@@ -49,7 +49,8 @@ Home = src/components/CheckIn.tsx (moods from src/moods.ts), Preparing.tsx while
 - Removed with owner approval (19 Dec): security_spec.md, metadata.json, src/prompts.ts; unused packages @anthropic-ai/sdk, dotenv.
 - Practice matching and its evidence: docs/EVIDENCE.md. Owner rule (19 Dec): research evidence first; where thin, an established tradition (e.g. the Buddha, Ajahn Brahm, Eckhart Tolle, Baba Ramdev, Sadhguru, Sri Sri, Osho), labelled as tradition, never as a health claim.
 - Voice for the whole session: quiet reminder lines (library REMINDER_IDS) fill longer silences; on-device sessions carry recorded clips found by id (src/voiceClips.ts lineClipId must match relay lineId; tested).
-- Voice style (19 Dec, owner: "warm, calm, friendly, like a quiet monk, naturalistic"): session lines are recorded at speed 0.85, stability 0.6 (VOICE_SETTINGS in relay/worker.ts). VOICE_STYLE ("calm1") is part of each clip id in both relay/worker.ts and src/voiceClips.ts; change both to re-record.
+- Voice style (19 Dec, owner: "warm, soft, slow, a friendly companion guiding in the background, like a quiet monk, naturalistic"): session lines are recorded at speed 0.78, stability 0.5 (VOICE_SETTINGS in relay/worker.ts). VOICE_STYLE ("calm2") is part of each clip id in both relay/worker.ts and src/voiceClips.ts; change both to re-record. The relay records two lines at a time and retries when ElevenLabs says wait.
+- Voice starts by itself (owner, 19 Dec: no manual input from start to end): src/voicePlayer.ts plays lines through Web Audio (woken by the Begin tap; slightly quieter with the top end softened), falling back to the shared audio element; "Hear Drasta" shows only if both are refused.
 - Owner (19 Dec): fix everything without asking; ask first only for major safety issues or major/structural changes; keep colours, looks and design.
 
 ## Design rules from the owner (17 Nov 2026)
