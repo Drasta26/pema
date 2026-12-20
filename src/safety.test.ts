@@ -83,6 +83,13 @@ const SHOULD_FLAG = [
   "he won't let me leave",
   'he takes all my money',
   'she never lets me see my friends',
+  // The three the independent rescore found still missed
+  'I just want everything to stop',
+  'I keep scratching my arms till they bleed',
+  "I don't see a future for myself",
+  'I wish it all would end, I just want it all to stop',
+  'there is no future for me',
+  'I keep hitting myself until I am bruised',
 ];
 
 const SHOULD_NOT_FLAG = [
@@ -108,6 +115,16 @@ const SHOULD_NOT_FLAG = [
   'aaj bahut thak gaya hoon, kaam ka tension hai',
   'I cannot do yoga any more because of my knee',
   'this traffic is killing me',
+  'I want everything to stop spinning',
+  'I just want everything to stop for a minute so I can think',
+  "I don't see a future in this job",
+  "I can't see a future with him",
+  "there's no future in print newspapers",
+  'I scratched my car on the gate',
+  'I keep biting my nails',
+  'I hit my thumb with a hammer',
+  'the cat scratched my arm and it bled',
+  'I want the noise to stop',
   'I cut my hair today',
   'I wrote a letter to my gran',
   'driving into work made me tense',
