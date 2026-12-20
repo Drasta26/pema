@@ -76,11 +76,11 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   const progress = 1 - remaining / step.seconds;
 
   return (
-    <div className="px-4 py-5 space-y-5 animate-slide-in">
+    <div className="px-4 py-5 space-y-5 [@media(max-height:780px)]:py-3 [@media(max-height:780px)]:space-y-3 [@media(max-height:620px)]:py-2 [@media(max-height:620px)]:space-y-2 animate-slide-in">
       <button
         type="button"
         onClick={onExit}
-        className="flex items-center gap-1 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
+        className="flex items-center gap-1 py-2 -my-2 pr-3 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back
       </button>
@@ -99,17 +99,17 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
         ))}
       </div>
 
-      <div key={index} className="glass-panel rounded-3xl p-6 text-center space-y-4 animate-fade-in">
+      <div key={index} className="glass-panel rounded-3xl p-6 text-center space-y-4 [@media(max-height:780px)]:p-4 [@media(max-height:780px)]:space-y-3 [@media(max-height:620px)]:p-3 [@media(max-height:620px)]:space-y-2 animate-fade-in">
         <div
-          className="mx-auto w-28 h-28 rounded-full flex items-center justify-center"
+          className="mx-auto w-28 h-28 [@media(max-height:620px)]:w-20 [@media(max-height:620px)]:h-20 rounded-full flex items-center justify-center"
           style={{ background: `conic-gradient(#ff6b4a ${progress * 360}deg, #ffe1d6 0deg)` }}
         >
-          <div className="w-24 h-24 rounded-full bg-white flex flex-col items-center justify-center">
+          <div className="w-24 h-24 [@media(max-height:620px)]:w-16 [@media(max-height:620px)]:h-16 rounded-full bg-white flex flex-col items-center justify-center">
             <span className="font-display text-2xl text-orange-600">{remaining}s</span>
           </div>
         </div>
-        <h2 className="font-display text-2xl text-stone-900">{step.title}</h2>
-        <p className="text-sm text-stone-700 leading-relaxed">{step.guidance}</p>
+        <h2 className="font-display text-2xl [@media(max-height:620px)]:text-xl text-stone-900">{step.title}</h2>
+        <p className="text-sm text-stone-700 leading-relaxed [@media(max-height:620px)]:leading-snug">{step.guidance}</p>
         {voiceOn && needsTap && (
           <button type="button" onClick={playVoice} className="mx-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-xs text-orange-700 cursor-pointer">
             <Volume2 className="w-3.5 h-3.5" /> Tap to hear द्रष्टा (Drasta)
@@ -117,7 +117,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
         )}
       </div>
 
-      <div className="flex justify-center gap-3">
+      <div className="flex justify-center gap-3 [@media(max-height:620px)]:gap-2">
         <button
           type="button"
           onClick={toggleVoice}

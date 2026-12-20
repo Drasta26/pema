@@ -471,7 +471,7 @@ export default function SessionPlayer({
 
       {/* Breathing orb */}
       <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-2">
-        <div className="relative flex items-center justify-center h-28 w-28 [@media(min-height:700px)]:h-32 [@media(min-height:700px)]:w-32 [@media(min-height:740px)]:h-40 [@media(min-height:740px)]:w-40">
+        <div className="pointer-events-none relative flex items-center justify-center h-28 w-28 [@media(min-height:700px)]:h-32 [@media(min-height:700px)]:w-32 [@media(min-height:740px)]:h-40 [@media(min-height:740px)]:w-40">
           {isPlaying && (
             <>
               <div className="absolute inset-0 water-ripple-ring" />
@@ -545,7 +545,7 @@ export default function SessionPlayer({
             onClick={() => setCurrentStepIndex((prev) => Math.max(0, prev - 1))}
             disabled={currentStepIndex === 0}
             aria-label="Previous step"
-            className="p-1.5 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer disabled:text-stone-300 disabled:border-orange-100/30 disabled:cursor-not-allowed"
+            className="p-2.5 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer disabled:text-stone-300 disabled:border-orange-100/30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -554,7 +554,7 @@ export default function SessionPlayer({
             <button
               onClick={() => setCurrentStepIndex((prev) => Math.min(session.steps.length - 1, prev + 1))}
               aria-label="Next step"
-              className="p-1.5 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer"
+              className="p-2.5 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>

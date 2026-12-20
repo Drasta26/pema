@@ -21,8 +21,8 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
   const playing = GUIDED_VIDEOS.find(v => v.id === playingId);
 
   return (
-    <div className="h-full px-4 py-1 flex flex-col justify-evenly gap-2.5 animate-fade-in">
-      <h1 className="font-display text-[24px] text-amber-950 text-center">Practise</h1>
+    <div className="h-full px-4 py-1 flex flex-col justify-evenly gap-2.5 [@media(max-height:600px)]:gap-1.5 animate-fade-in">
+      <h1 className="font-display text-[24px] text-amber-950 text-center [@media(max-height:600px)]:hidden">Practise</h1>
 
       <button
         type="button"
