@@ -15,5 +15,5 @@ test('positive feedback with text', () => {
 test('negative feedback without text', () => {
   const q = new URLSearchParams(feedbackMailto(TO, false, '  ', 'v3.1').split('?')[1]);
   assert.equal(q.get('subject'), 'PeMA feedback 👎');
-  assert.match(q.get('body')!, /\(no comment\)/);
+  assert.match(q.get('body')!, /Add a few words here/);
 });

@@ -18,7 +18,7 @@ export const SOCIALS: { label: string; url: string }[] = [
 // Paid one-to-one sessions and mindfulness trainings with Drasta (owner's decision, 20 Dec 2026). The app itself
 // stays free. Leave both prices empty and the "Sessions with Drasta" card stays hidden. Prices are shown as written.
 // Owner's prices (20 Dec 2026): suggested £25 for half an hour, £40 for an hour; a first 10-minute taster is free.
-// No training price was given, so trainings are quoted on request. bookingUrl is optional (a booking page);
+// Trainings are shown as "Mindfulness at work, conferences or team away day" (owner, 20 Dec). No price was given, so they are quoted on request. bookingUrl is optional (a booking page);
 // without it people ask by email.
 export const SESSIONS = {
   email: FEEDBACK_EMAIL,

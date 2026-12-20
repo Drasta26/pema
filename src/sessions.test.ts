@@ -6,7 +6,7 @@ test("the enquiry opens the person's own mail app with a short template", () => 
   const url = sessionMailto("hello@example.org", "one-to-one");
   assert.ok(url.startsWith("mailto:hello@example.org?subject="));
   assert.match(decodeURIComponent(url), /one-to-one session/);
-  assert.match(decodeURIComponent(sessionMailto("hello@example.org", "training")), /mindfulness training/);
+  assert.match(decodeURIComponent(sessionMailto("hello@example.org", "training")), /team away day/);
 });
 
 test("sessions stay hidden until there is a price and a way to ask", () => {

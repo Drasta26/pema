@@ -161,10 +161,10 @@ test('records each library line once; a repeat session costs nothing', async () 
   const venv = venvWith(store);
   let tts = stubBoth(replyWith(libInput()));
   const first: any = await (await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv)).json();
-  // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 3 quiet reminders, each recorded once
-  assert.equal(tts.length, 17);
-  assert.equal(new Set(tts).size, 17);
-  assert.equal(store.data.size, 17);
+  // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 3 quiet reminders and the 4 reset lines, each recorded once
+  assert.equal(tts.length, 21);
+  assert.equal(new Set(tts).size, 21);
+  assert.equal(store.data.size, 21);
   // A different person gets the same session: nothing new is recorded
   tts = stubBoth(replyWith(libInput()));
   const second: any = await (await worker.fetch(post({ mode: 'start', query: 'Very tired after work' }), venv)).json();

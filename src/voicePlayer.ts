@@ -23,10 +23,10 @@ export interface PlayingLine {
 const VOICE_LEVEL = 0.65;       // well under full volume: a companion in the background, not a narrator
 const SOFTEN_ABOVE_HZ = 4500;   // ease the crisp top end
 const SOFTEN_BY_DB = -2;
-const DEEPEN_CENTS = -80;       // under a semitone lower: slightly deeper (and about 4% slower)
+const DEEPEN_CENTS = -140;      // about a semitone and a half lower (owner, 20 Dec: "a bit more deep"); about 8% slower
 const DEEPEN_RATE = Math.pow(2, DEEPEN_CENTS / 1200);
 const WARM_BELOW_HZ = 220;      // a little more body in the low end
-const WARM_BY_DB = 2.5;
+const WARM_BY_DB = 3.5;
 
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
 function buffer(ctx: AudioContext, id: string): Promise<AudioBuffer | null> {

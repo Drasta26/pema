@@ -1,4 +1,4 @@
-// Gentle progress from the history kept on the device: no streak pressure,
+// Gentle progress from the history kept on the device: no streak pressure (a small streak is shown, never a warning),
 // just what the person has given themselves and what seems to help.
 export interface ProgressLog {
   date: string;
@@ -40,6 +40,16 @@ export function summarise(logs: ProgressLog[], now: Date) {
     settledAfter,
     mostHelpful: best && best[1] >= 2 ? best[0] : undefined,
   };
+}
+
+/** Days in a row with a practice, counting back from today (or from yesterday, so today is never a "broken" day). */
+export function streak(logs: ProgressLog[], now: Date): number {
+  const days = new Set(logs.map(l => new Date(l.date).toDateString()));
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
+  return n;
 }
 
 // Kind milestones, never targets: shown once reached

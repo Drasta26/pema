@@ -342,9 +342,9 @@ export default function App() {
 
           {/* Home pages, one at a time */}
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
-          {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => setCurrentScreen('reset')} />}
+          {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => setCurrentScreen('spa')} onStartReset={() => setCurrentScreen('reset')} />
+            <Practise onStartSpa={() => setCurrentScreen('spa')} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div className="px-4 pt-3 space-y-3 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
@@ -353,7 +353,7 @@ export default function App() {
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
-                ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, and a few words', () => setMorePanel('feedback')] as const] : []),
+                ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, straight to email', () => setMorePanel('feedback')] as const] : []),
                 [Lock, 'Your data', 'Private on this device. Export, restore or delete', () => setShowDataPanel(true)],
               ] as const).map(([Icon, title, detail, open]) => (
                 <button
@@ -479,8 +479,8 @@ export default function App() {
           </nav>
         )}
 
-        {/* Tagline as a floating glass pill above the menu, on the home pages */}
-        {currentScreen === 'checkin' && tab !== 'practise' && (
+        {/* Tagline as a floating glass pill above the menu, on Check-in, Practise and Journey; not on More (owner, 20 Dec) */}
+        {currentScreen === 'checkin' && tab !== 'more' && (
           <div className="absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none [@media(max-height:640px)]:hidden">
             <p className="tagline-pill text-[12px] text-amber-900 px-4 py-1 rounded-full">Your app. Your data. Your choice.</p>
           </div>
