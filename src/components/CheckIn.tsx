@@ -4,10 +4,12 @@ import { EmotionalState } from '../types';
 import { MOODS, greeting, reminderFor } from '../moods';
 import { agreeToSpeech, listen, speechAgreed, speechSupported, type Listening } from '../speech';
 import { unlockAudio } from '../audioUnlock';
+import { LENGTHS, savedMinutes, saveMinutes } from '../sessionLength';
+import type { SessionMinutes } from '../offlineSessions';
 
 interface CheckInProps {
   installTip?: React.ReactNode;
-  onSubmit: (data: { description: string; explicitState?: EmotionalState }) => void;
+  onSubmit: (data: { description: string; explicitState?: EmotionalState; minutes: SessionMinutes }) => void;
   onQuickReset: () => void;
   isLoading: boolean;
 }
@@ -16,6 +18,10 @@ interface CheckInProps {
 export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset }: CheckInProps) {
   const [description, setDescription] = useState('');
   const [selectedState, setSelectedState] = useState<EmotionalState | undefined>(undefined);
+  // Session length: 5 minutes unless the person chose 10 or 20 before; remembered on the device
+  const [minutes, setMinutes] = useState<SessionMinutes>(savedMinutes);
+  const minutesRef = useRef(minutes);
+  minutesRef.current = minutes;
   const now = new Date();
   const canBegin = !isLoading && (!!description.trim() || !!selectedState);
 
@@ -39,7 +45,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
       (text, problem) => {
         setListening(false);
         ear.current = null;
-        if (text) onSubmit({ description: text, explicitState: stateRef.current });
+        if (text) onSubmit({ description: text, explicitState: stateRef.current, minutes: minutesRef.current });
         else setSpeechNote(problem);
       },
     );
@@ -54,7 +60,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!canBegin) return;
-    onSubmit({ description, explicitState: selectedState });
+    onSubmit({ description, explicitState: selectedState, minutes });
   };
 
   return (
@@ -65,8 +71,9 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3">
-        {/* One clean dropdown; the phone shows its own picker */}
-        <div className="relative">
+        {/* One clean dropdown; the phone shows its own picker. Beside it, the session length (5, 10 or 20 minutes) */}
+        <div className="flex gap-2">
+        <div className="relative flex-1 min-w-0">
           <label htmlFor="mood-select" className="sr-only">Choose a feeling</label>
           <select
             id="mood-select"
@@ -78,6 +85,19 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
             {MOODS.map(m => <option key={m.label} value={m.state}>{m.label}</option>)}
           </select>
           <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-orange-500" />
+        </div>
+        <div className="relative shrink-0">
+          <label htmlFor="length-select" className="sr-only">Session length</label>
+          <select
+            id="length-select"
+            value={minutes}
+            onChange={e => { const m = Number(e.target.value) as SessionMinutes; setMinutes(m); saveMinutes(m); }}
+            className="h-12 pl-3 pr-8 rounded-2xl appearance-none bg-white/80 border border-orange-100 text-[16px] text-stone-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-400"
+          >
+            {LENGTHS.map(m => <option key={m} value={m}>{m} min</option>)}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500" />
+        </div>
         </div>
 
         <label htmlFor="mood-description-input" className="sr-only">Anything else on your mind? (optional)</label>
@@ -117,7 +137,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
           disabled={!canBegin}
           className="futuristic-btn w-full flex items-center justify-center gap-2 h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isLoading ? 'Preparing your session…' : <>Begin your 5 minutes <ChevronRight className="w-5 h-5" /></>}
+          {isLoading ? 'Preparing your session…' : <>Begin your {minutes} minutes <ChevronRight className="w-5 h-5" /></>}
         </button>
 
         <p className="text-center text-[12px] text-stone-500" aria-live="polite">

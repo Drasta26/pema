@@ -46,3 +46,84 @@ test('the Om practice from the Practise page is built from approved lines, with 
   assert.match(s.steps[0], /stop at any time/);
   for (const id of [...OM_PLAN.reflection, OM_PLAN.purpose, ...OM_PLAN.steps.flat(), ...OM_PLAN.exit]) assert.ok(LINES[id], id);
 });
+
+test('the sleep wind-down is ten minutes of approved lines and never asks for open eyes at the end', async () => {
+  const { sleepSession, SLEEP_PLAN } = await import('./offlineSessions.ts');
+  const s = sleepSession();
+  assert.equal(s.techniqueName, 'Sleep wind-down');
+  assert.equal(s.durationText, 'Duration: 10 minutes');
+  assert.equal(s.steps.length, SLEEP_PLAN.steps.length);
+  assert.equal(s.steps.length, 9);
+  for (const part of [s.stateReflection, s.purpose, s.exitInstructions, ...s.steps]) {
+    for (const line of spoken(part)) assert.ok(approved.has(line), `not an approved line: ${line}`);
+    assert.doesNotMatch(part, banned);
+  }
+  assert.ok(s.steps[0].includes(LINES.s08.t), 'step 1 says you can stop at any time');
+  assert.doesNotMatch(s.exitInstructions, /open your eyes\.$|When you're ready, open/);
+  assert.ok(s.exitInstructions.includes(LINES.c10.t));
+  assert.doesNotMatch([s.purpose, ...s.steps, s.exitInstructions].join(' '), /insomnia|fall asleep faster|will sleep|sleep better/i, 'no promise about sleep');
+});
+
+test('10- and 20-minute sessions keep the personal session and add quiet blocks before its last step', async () => {
+  const { lengthen, offlineSession, OFFLINE_PLANS, EXTRA_BLOCKS } = await import('./offlineSessions.ts');
+  assert.ok(EXTRA_BLOCKS.flat().every(id => LINES[id]), 'extra blocks name real lines');
+  for (const state of Object.keys(OFFLINE_PLANS) as EmotionalState[]) {
+    const five = offlineSession(state);
+    assert.equal(await lengthen(five, 5), five);
+    for (const [minutes, extra] of [[10, 5], [20, 11]] as const) {
+      const s = await lengthen(five, minutes);
+      assert.equal(s.durationText, `Duration: ${minutes} minutes`);
+      assert.equal(s.steps.length, five.steps.length + extra, `${state} ${minutes}`);
+      assert.deepEqual(s.steps.slice(0, five.steps.length - 1), five.steps.slice(0, -1));
+      assert.equal(s.steps.at(-1), five.steps.at(-1));
+      const lines = s.steps.flatMap(spoken);
+      assert.ok(lines.every(l => approved.has(l)));
+      assert.equal(new Set(lines).size, lines.length, `${state} ${minutes}: no line is said twice`);
+      assert.equal(s.exitInstructions, five.exitInstructions);
+    }
+  }
+});
+
+test('a longer session carries a voice clip list for every added step', async () => {
+  const { lengthen, offlineSession, offlineVoice } = await import('./offlineSessions.ts');
+  const five = { ...offlineSession('Calm / Content'), voice: await offlineVoice('Calm / Content') };
+  const s = await lengthen(five, 20);
+  assert.equal(s.voice!.steps.length, s.steps.length);
+  s.steps.forEach((text, i) => assert.equal(s.voice!.steps[i].length, spoken(text).length, `step ${i + 1}`));
+  assert.ok(s.voice!.steps.flat().every(c => /^[0-9a-f]{32}$/.test(c.id!)));
+  assert.deepEqual(s.voice!.exit, five.voice!.exit);
+});
+
+test('Om chanting keeps its own length, and a sleep wind-down asked for longer is the ten-minute one', async () => {
+  const { lengthen, omSession, sleepSession } = await import('./offlineSessions.ts');
+  const { OM_CHANT_ID } = await import('./voiceClips.ts');
+  const om = { ...omSession(), voice: { intro: [], steps: [[{ id: OM_CHANT_ID, pause: 0 }]], exit: [] } };
+  assert.equal(await lengthen(om, 20), om);
+  const aiSleep = { ...sleepSession(), steps: sleepSession().steps.slice(0, 6), durationText: 'Duration: 5 minutes' };
+  const s = await lengthen(aiSleep, 20);
+  assert.equal(s.durationText, 'Duration: 10 minutes');
+  assert.equal(s.steps.length, 9);
+});
+
+test('bedtime words choose the sleep wind-down when the AI cannot be reached; other words do not', async () => {
+  const { BEDTIME } = await import('./claudeService.ts');
+  for (const t of ["I can't sleep", 'lying awake again', 'going to bed now', 'It is bedtime', 'cannot sleep tonight', 'trouble falling asleep'])
+    assert.match(t, BEDTIME, t);
+  for (const t of ['I slept well', 'tired after work', 'my bedroom is messy', 'sleepy afternoon', 'stressed about exams'])
+    assert.doesNotMatch(t, BEDTIME, t);
+});
+
+test('session length: saved choice, read from the session, said in words; journey minutes use it', async () => {
+  const { minutesOf, minutesWord, savedMinutes } = await import('./sessionLength.ts');
+  const { minutesFor, summarise } = await import('./progress.ts');
+  assert.equal(minutesOf('Duration: 20 minutes'), 20);
+  assert.equal(minutesOf(undefined), 5);
+  assert.equal(minutesOf('Duration: 900 minutes'), 5);
+  assert.equal(minutesWord(10), 'ten');
+  assert.equal(savedMinutes(), 5, 'five minutes unless chosen otherwise');
+  assert.equal(minutesFor('Body scan', 20), 20);
+  assert.equal(minutesFor('Body scan'), 5);
+  assert.equal(minutesFor('Body scan', -3), 5);
+  const now = new Date();
+  assert.equal(summarise([{ date: now.toISOString(), technique: 'A', minutes: 20 }, { date: now.toISOString(), technique: 'B' }], now).minutes, 25);
+});

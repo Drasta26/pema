@@ -4,7 +4,7 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // the owner's Anthropic key as a secret. Users need no key or setup; the relay never logs or stores
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
 import { SESSION_RELAY, OM_CHANT_ID, OM_CHANT_AFTER, lineClipId } from "./voiceClips";
-import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice } from "./offlineSessions";
+import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice, sleepSession, sleepVoice, lengthen, type SessionMinutes } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
 
@@ -60,7 +60,16 @@ const STATE_MAPPINGS: Record<string, { technique: string; pacing: BreathPacing }
 // In-memory cache of generated sessions, to avoid paying twice for the same check-in
 const sessionCache = new Map<string, any>();
 
-export async function generateInitialSession(input: { description?: string; explicitState?: string }): Promise<MeditationSession> {
+// The chosen length (5, 10 or 20 minutes): the personalised session is the core, and longer ones add quiet
+// blocks from the same recorded library on the device (lengthen in offlineSessions.ts)
+export async function generateInitialSession(input: { description?: string; explicitState?: string; minutes?: SessionMinutes }): Promise<MeditationSession> {
+  return lengthen(await fiveMinuteSession(input), input.minutes ?? 5);
+}
+
+// Words that mean bedtime: used only when the AI cannot be reached, to choose the sleep wind-down on the device
+export const BEDTIME = /\b(can'?t sleep|cannot sleep|can'?t get to sleep|fall asleep|falling asleep|get to sleep|going to bed|go to bed|in bed|bedtime|bed time|insomnia|wind down for (the )?night|before (i )?sleep|awake at night|lying awake)\b/i;
+
+async function fiveMinuteSession(input: { description?: string; explicitState?: string }): Promise<MeditationSession> {
   let targetState: EmotionalState = 'Neutral / Balanced';
   let matchedKeyword = false;
   let contextPrompt = '';
@@ -120,7 +129,7 @@ export async function generateInitialSession(input: { description?: string; expl
 
   // Check if Claude API key exists, otherwise switch to local high-fidelity generator directly
   if (!hasRelay()) {
-    const fallbackSess = await generateRuleBasedSession(targetState);
+    const fallbackSess = await generateRuleBasedSession(targetState, input.description);
     if (cacheKey) {
       sessionCache.set(cacheKey, fallbackSess);
     }
@@ -171,7 +180,7 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
     if (err instanceof CrisisSignal) throw err;
     // Log the error type only, never the check-in text
     console.error("Claude request failed; using an on-device session", err?.message);
-    const fallbackSess = await generateRuleBasedSession(targetState);
+    const fallbackSess = await generateRuleBasedSession(targetState, input.description);
     if (cacheKey) {
       sessionCache.set(cacheKey, fallbackSess);
     }
@@ -215,7 +224,7 @@ Return a full, revised session object, adjusting steps so the user can continue 
       stateReflection: data.stateReflection || "I hear you.",
       purpose: data.purpose || currentSession.purpose,
       steps: data.steps || currentSession.steps,
-      durationText: currentSession.durationText,
+      durationText: "Duration: 5 minutes",
       breathPacing: data.breathPacing || currentSession.breathPacing,
       exitInstructions: data.exitInstructions || currentSession.exitInstructions,
       voice: data.steps ? data.__voice : undefined,
@@ -235,8 +244,15 @@ export async function generateOmSession(): Promise<MeditationSession> {
   return voice ? { ...session, voice } : session;
 }
 
+// Sleep wind-down chosen directly on the Practise page: ten minutes, built on the device
+export async function generateSleepSession(): Promise<MeditationSession> {
+  const voice = await sleepVoice();
+  return voice ? { ...sleepSession(), voice } : sleepSession();
+}
+
 // On-device session made only from the approved library lines
-async function generateRuleBasedSession(state: EmotionalState): Promise<MeditationSession> {
+async function generateRuleBasedSession(state: EmotionalState, description = ""): Promise<MeditationSession> {
+  if (BEDTIME.test(description)) return generateSleepSession();
   return withOfflineVoice(offlineSession(state), state);
 }
 

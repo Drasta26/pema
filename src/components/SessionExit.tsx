@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { minutesOf, minutesWord } from '../sessionLength';
 import { ArrowRight, Check } from 'lucide-react';
 import { MeditationSession, EmotionalState } from '../types';
 import { MOODS, moodLabel, isSettled } from '../moods';
@@ -92,7 +93,7 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
         <Check className="w-8 h-8 text-white" />
       </div>
       <div className="space-y-2">
-        <h1 className="font-display text-[26px] text-amber-950">You gave yourself five minutes</h1>
+        <h1 className="font-display text-[26px] text-amber-950">You gave yourself {minutesWord(minutesOf(session.durationText))} minutes</h1>
         {before && after ? (
           <p className="text-[16px] text-stone-700">
             {before} <span aria-hidden>→</span><span className="sr-only">to</span> <strong className="text-orange-700">{after}</strong>

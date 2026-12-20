@@ -2,7 +2,7 @@
 // They use ONLY the approved lines in library.ts, the same words Drasta recorded, so offline sessions follow
 // the same wording rules as personalised ones: plain, calm, secular, no health claims.
 import { assemble, LINES } from "./library";
-import { lineClipId } from "./voiceClips";
+import { lineClipId, OM_CHANT_ID } from "./voiceClips";
 import { BreathPacing, EmotionalState, FeedbackType, MeditationSession, SessionVoice, VoiceClip } from "./types";
 
 interface Plan { name: string; reflection: string[]; purpose: string; steps: string[][]; exit: string[]; pacing: BreathPacing }
@@ -73,11 +73,11 @@ const ENHANCEMENTS = {
   ],
 };
 
-function build(state: EmotionalState, plan: Plan, reflection = plan.reflection): MeditationSession {
+function build(state: EmotionalState, plan: Plan, reflection = plan.reflection, minutes = 5): MeditationSession {
   const s = assemble({
     detectedState: state, techniqueName: plan.name, reflection, purpose: plan.purpose, steps: plan.steps, exit: plan.exit,
     breathPacing: plan.pacing, enhancements: ENHANCEMENTS,
-  });
+  }, 12, minutes);
   if (!s) throw new Error(`offline plan for ${state} is not valid`); // guarded by offlineSessions.test.ts
   return {
     id: `sess_local_${Date.now()}`, state, techniqueName: s.techniqueName, stateReflection: s.stateReflection, purpose: s.purpose,
@@ -101,6 +101,58 @@ export async function omVoice(): Promise<SessionVoice | undefined> {
   }
 }
 
+// Sleep wind-down from the Practise page (owner, 20 Dec): ten minutes for bedtime, lying down, built here with no
+// AI request. It never asks the person to open their eyes at the end. Evidence and wording: docs/EVIDENCE.md.
+export const SLEEP_NAME = "Sleep wind-down";
+export const SLEEP_MINUTES = 10;
+export const SLEEP_PLAN: Plan = { name: SLEEP_NAME, reflection: ["r11"], purpose: "p15",
+  steps: [["w01", "s08", "w02"], ["e01", "e02", "e03"], ["w03", "w04"], ["w05", "w06"], ["w07", "w08"], ["t04", "t06"], ["w09", "w10"], ["w12", "w13"], ["w11"]],
+  exit: ["c08", "c09", "c10"], pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
+export function sleepSession(): MeditationSession {
+  return build("Tired / Burnout", SLEEP_PLAN, SLEEP_PLAN.reflection, SLEEP_MINUTES);
+}
+export async function sleepVoice(): Promise<SessionVoice | undefined> {
+  try {
+    return { intro: await clipsFor([...SLEEP_PLAN.reflection, SLEEP_PLAN.purpose]), steps: await Promise.all(SLEEP_PLAN.steps.map(clipsFor)), exit: await clipsFor(SLEEP_PLAN.exit) };
+  } catch {
+    return undefined;
+  }
+}
+
+// Longer sessions (owner, 20 Dec: 10 and 20 minutes, in Drasta's voice). The personalised five-minute session stays
+// as the core; these quiet blocks from the same approved library are added before its last step, in this order:
+// natural breath, body scan, noticing, counting breaths, kindness, rest. Lines the session already used are left out.
+export type SessionMinutes = 5 | 10 | 20;
+export const EXTRA_BLOCKS: string[][] = [
+  ["b03", "b04"], ["y01", "y02", "y03"], ["y04", "y05", "y06"], ["y07", "y08", "y09"], ["o01", "o02", "o03"],
+  ["n01", "n02", "n03"], ["n04", "n05"], ["o04", "o06"], ["l01", "l02", "l03"], ["l04", "l05"], ["t04", "t05"],
+  ["g07", "g08"], ["o05"], ["b05"],
+];
+const EXTRA_COUNT: Record<SessionMinutes, number> = { 5: 0, 10: 5, 20: 11 };
+const withPause = (id: string) => `${LINES[id].t} [pause ${LINES[id].p}s]`;
+
+export async function lengthen(session: MeditationSession, minutes: SessionMinutes): Promise<MeditationSession> {
+  if (minutes <= 5 || session.steps.length < 2) return session;
+  // Om chanting has its own length; a sleep wind-down asked for at 10 or 20 minutes is the ten-minute bedtime practice
+  if (session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
+  if (session.techniqueName === SLEEP_NAME) {
+    const voice = await sleepVoice();
+    return { ...sleepSession(), ...(voice ? { voice } : {}) };
+  }
+  const said = [session.stateReflection, session.exitInstructions, ...session.steps].join(" ");
+  const blocks = EXTRA_BLOCKS.map(b => b.filter(id => !said.includes(LINES[id].t))).filter(b => b.length > 0).slice(0, EXTRA_COUNT[minutes]);
+  const last = session.steps.length - 1;
+  const steps = [...session.steps.slice(0, last), ...blocks.map(b => b.map(withPause).join(" ")), session.steps[last]];
+  let voice = session.voice;
+  if (voice) {
+    try {
+      const extra = await Promise.all(blocks.map(clipsFor));
+      voice = { ...voice, steps: [...voice.steps.slice(0, last), ...extra, ...voice.steps.slice(last)] };
+    } catch { voice = session.voice && { ...session.voice, steps: [...session.voice.steps.slice(0, last), ...blocks.map(() => []), ...session.voice.steps.slice(last)] }; }
+  }
+  return { ...session, steps, voice, durationText: `Duration: ${minutes} minutes` };
+}
+
 export function offlineSession(state: EmotionalState): MeditationSession {
   const plan = OFFLINE_PLANS[state] ?? OFFLINE_PLANS["Neutral / Balanced"];
   return build(OFFLINE_PLANS[state] ? state : "Neutral / Balanced", plan);
@@ -111,7 +163,8 @@ export function offlineAdapt(current: MeditationSession, feedback: FeedbackType,
   const target = adaptTarget(feedback, text);
   // "I hear you." opens every change, so the person knows their tap was heard
   const s = build(target, OFFLINE_PLANS[target], ["r01"]);
-  return { ...s, state: current.state, durationText: current.durationText };
+  // A change mid-session is a fresh five minutes, whatever length was chosen at the start
+  return { ...s, state: current.state };
 }
 
 // Drasta's recorded voice for an on-device session: the same lines, found by their saved-clip ids.

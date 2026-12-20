@@ -32,8 +32,13 @@ About 8% of people in meditation studies report an unwanted effect such as anxie
 | High energy | Settling breath (in 4, out 6) and grounding | Slow breathing (Zaccaro 2018) | Plausible |
 | Calm / content, neutral | Simple noticing | Open awareness: the Buddha's satipatthana; Eckhart Tolle's present-moment awareness. Brief mindfulness: small effects (Schumer 2018; Goldberg 2022) | Tradition + Research (small) |
 | Breath meditation | Following the breath | Anapanasati (the Buddha); taught by Ajahn Brahm. Brief mindfulness: small effects (Schumer 2018). The breath stays natural here, so slow-breathing research does not apply | Tradition + Research (small) |
+| Bedtime (Practise > Sleep wind-down, or when someone says they are in bed or cannot sleep) | Sleep wind-down: long breath out, letting each part of the body go loose, counting breaths down, "There is no need to try to sleep" | Mindfulness meditation courses improved self-rated sleep quality compared with attention-matched controls (18 trials, effect 0.33; Rusch 2019), and more than sleep-hygiene teaching in one trial of 49 older adults (Black 2015); they were no better than established sleep treatments (Rusch 2019). All of this is multi-week courses, not a single ten-minute bedtime script, and PeMA's script itself is untested. Lying-down relaxation of the body for sleep is yoga nidra in the yoga tradition (Swami Satyananda), also taught by Sri Sri Ravi Shankar (Art of Living) | Research (multi-week courses) + Plausible + Tradition |
 
 Box breathing is offered only as an option for anxious feelings (one arm of Balban 2023). The 60-second reset is Plausible: slow breathing studies use five minutes or more.
+
+Sleep wind-down wording rules: it says "helps you wind down before sleep" and nothing more. Never say it treats insomnia, helps you fall asleep faster or improves sleep. Someone with lasting sleep problems should see their GP; PeMA is not a sleep treatment.
+
+10- and 20-minute sessions (20 Dec 2026): the personal five-minute session with quiet blocks added from the same library (natural breath, body scan, noticing, counting, kindness, rest) and longer silences. No claim is made that longer is better: the research is on courses of weeks, and length here is the person's own choice.
 
 The Mental SPA is mixed by step: gratitude and breath have good research, compassion moderate, body scan weak on its own, and self-massage or palming is tradition only (no trials found).
 
@@ -61,3 +66,5 @@ The Mental SPA is mixed by step: gratitude and breath have good research, compas
 - Jagadeesan 2022, humming breath: [doi:10.1016/j.jaim.2022.100596](https://doi.org/10.1016/j.jaim.2022.100596)
 
 The 20 December entries come from the practice audit in the project files; this pass copied its findings and did not re-run the searches. This is not clinical advice. A qualified person should review the wording before PeMA is promoted.
+- Rusch 2019, mindfulness meditation and sleep quality meta-analysis: [doi:10.1111/nyas.13996](https://doi.org/10.1111/nyas.13996)
+- Black 2015, mindfulness and sleep in older adults trial: [doi:10.1001/jamainternmed.2014.8081](https://doi.org/10.1001/jamainternmed.2014.8081)

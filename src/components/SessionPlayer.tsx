@@ -16,6 +16,8 @@ interface SessionPlayerProps {
 // Silences between spoken lines are this much longer than the library's written pauses
 const CHANT_SESSION_SECONDS = 345;
 const PAUSE_STRETCH = 1.6;
+// Seconds of quiet between one reminder and the next within a long step
+const REMINDER_GAP = 40;
 
 export default function SessionPlayer({
   session,
@@ -63,6 +65,24 @@ export default function SessionPlayer({
     initialDurationRef.current = duration;
     setSessionTimeRemaining(duration);
   }, [session.id]);
+
+  // Keep the screen awake while a session plays, so the phone does not lock and cut the voice off in a
+  // 10- or 20-minute session. Released when the session is paused, over or left; ignored where unsupported.
+  useEffect(() => {
+    if (!isPlaying) return;
+    let lock: { release(): Promise<void> } | null = null;
+    let gone = false;
+    const take = () => {
+      (navigator as any).wakeLock?.request('screen')
+        .then((l: { release(): Promise<void> }) => { if (gone) l.release().catch(() => {}); else lock = l; })
+        .catch(() => {});
+    };
+    // The phone drops the lock when the page is hidden: take it again on return
+    const onShow = () => { if (document.visibilityState === 'visible') take(); };
+    take();
+    document.addEventListener('visibilitychange', onShow);
+    return () => { gone = true; document.removeEventListener('visibilitychange', onShow); lock?.release().catch(() => {}); };
+  }, [isPlaying]);
 
   // Handle ticking the overall countdown
   useEffect(() => {
@@ -353,26 +373,28 @@ export default function SessionPlayer({
   useEffect(() => {
     // The library loads with the session code, not on the first screen
     import('../library')
-      .then(({ LINES, REMINDER_IDS }) => Promise.all(REMINDER_IDS.map(async id => ({ id: await lineClipId(LINES[id].t), pause: 0 }))))
+      // Five-minute sessions keep the three breath reminders; longer ones add the quiet-sitting lines
+      .then(({ LINES, REMINDER_IDS, SHORT_REMINDERS }) => Promise.all(
+        REMINDER_IDS.slice(0, initialDurationRef.current > 330 ? REMINDER_IDS.length : SHORT_REMINDERS)
+          .map(async id => ({ id: await lineClipId(LINES[id].t), pause: 0 }))))
       .then(setReminders).catch(() => setReminders([]));
-  }, []);
-  const quietSince = useRef<{ step: number; at: number } | null>(null);
-  const reminded = useRef(new Set<string>());
+  }, [session.id]);
+  const quietSince = useRef<{ step: number; at: number; said: number } | null>(null);
   const reminderTurn = useRef(0);
   useEffect(() => {
     if (!voice || !reminders.length || !voiceLive || !isPlaying || finished || !stepVoiceDone) return;
-    const key = `${currentStepIndex}`;
-    if (quietSince.current?.step !== currentStepIndex) quietSince.current = { step: currentStepIndex, at: stepElapsed };
-    if (reminded.current.has(key)) return;
+    if (quietSince.current?.step !== currentStepIndex) quietSince.current = { step: currentStepIndex, at: stepElapsed, said: 0 };
     const quiet = stepElapsed - quietSince.current.at;
     const left = stepSlot - stepElapsed;
-    if (quiet >= 15 && left >= 12) {
-      reminded.current.add(key);
+    // The first reminder comes after 15 quiet seconds; in the long steps of 10- and 20-minute sessions another
+    // follows every 40 seconds or so, so the voice keeps company without filling the silence
+    if (quiet >= (quietSince.current.said ? REMINDER_GAP : 15) && left >= 12) {
+      quietSince.current = { step: currentStepIndex, at: stepElapsed, said: quietSince.current.said + 1 };
       playPart([reminders[reminderTurn.current++ % reminders.length]], 'reminder');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice, reminders, voiceLive, isPlaying, finished, stepVoiceDone, currentStepIndex, stepElapsed, stepSlot]);
-  useEffect(() => { reminded.current.clear(); quietSince.current = null; }, [session]);
+  useEffect(() => { quietSince.current = null; }, [session]);
 
   // The closing words come once the last step has been spoken, close to the end of the session
   useEffect(() => {

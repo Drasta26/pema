@@ -5,19 +5,22 @@ export interface ProgressLog {
   technique: string;
   state?: string;
   endState?: string;
+  // Length of the session, saved since 10- and 20-minute sessions arrived; older entries count as five
+  minutes?: number;
 }
 
 const SETTLED = new Set(['Calm / Content', 'Happy / Joyful', 'Neutral / Balanced', 'Euphoric / High-Energy']);
 
-export function minutesFor(technique: string): number {
+export function minutesFor(technique: string, minutes?: number): number {
+  if (Number.isFinite(minutes) && minutes! > 0 && minutes! <= 60) return Math.round(minutes!);
   return technique === '60-second reset' ? 1 : 5;
 }
 
 export function summarise(logs: ProgressLog[], now: Date) {
   const weekAgo = now.getTime() - 7 * 86400000;
   const thisWeek = logs.filter(l => new Date(l.date).getTime() >= weekAgo);
-  const minutes = logs.reduce((t, l) => t + minutesFor(l.technique), 0);
-  const weekMinutes = thisWeek.reduce((t, l) => t + minutesFor(l.technique), 0);
+  const minutes = logs.reduce((t, l) => t + minutesFor(l.technique, l.minutes), 0);
+  const weekMinutes = thisWeek.reduce((t, l) => t + minutesFor(l.technique, l.minutes), 0);
 
   // Sessions with a before and after mood, and how many ended feeling settled
   const checked = logs.filter(l => l.state && l.endState);

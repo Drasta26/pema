@@ -21,6 +21,7 @@ import { summarise } from './progress';
 import { moodLabel } from './moods';
 import YourDataPanel from './components/YourDataPanel';
 import { stripPauseMarkers } from './sessionText';
+import { minutesOf, minutesWord } from './sessionLength';
 // Keys from the old bring-your-own-key version are removed from the device
 try { localStorage.removeItem('pema.anthropicKey'); } catch { /* storage unavailable */ }
 
@@ -38,6 +39,7 @@ interface LocalSessionLog {
   date: string;
   state?: EmotionalState; // absent for practices without a check-in, e.g. the Mental SPA
   technique: string;
+  minutes?: number; // session length; absent on older entries, which count as five
   rating: 'up' | 'down' | null;
   notes: string;
   endState?: EmotionalState;
@@ -133,7 +135,7 @@ export default function App() {
     setCurrentScreen('crisis');
   };
 
-  const handleStartSession = async (data: { description: string; explicitState?: EmotionalState }) => {
+  const handleStartSession = async (data: { description: string; explicitState?: EmotionalState; minutes?: 5 | 10 | 20 }) => {
     // Still inside the Begin tap: let the session's voice and hum play later on phones
     unlockAudio();
     // Checked on the device, so crisis text is never sent to the AI
@@ -148,7 +150,8 @@ export default function App() {
       const { generateInitialSession } = await loadClaude();
       const sessionObj = stripPauseMarkers(await generateInitialSession({
         description: data.description,
-        explicitState: data.explicitState
+        explicitState: data.explicitState,
+        minutes: data.minutes
       }));
       setSession(sessionObj);
       setCurrentScreen('player');
@@ -168,6 +171,19 @@ export default function App() {
     try {
       const { generateOmSession } = await loadClaude();
       setSession(stripPauseMarkers(await generateOmSession()));
+      setCurrentScreen('player');
+    } catch (err: any) {
+      setErrorMessage(err.message || "An unexpected error occurred. Please try again.");
+    }
+  };
+
+  // Sleep wind-down from Practise: ten minutes for bedtime, straight into the practice
+  const handleStartSleep = async () => {
+    unlockAudio();
+    setErrorMessage(null);
+    try {
+      const { generateSleepSession } = await loadClaude();
+      setSession(stripPauseMarkers(await generateSleepSession()));
       setCurrentScreen('player');
     } catch (err: any) {
       setErrorMessage(err.message || "An unexpected error occurred. Please try again.");
@@ -205,6 +221,7 @@ export default function App() {
       date: new Date().toISOString(),
       state: session.state,
       technique: session.techniqueName,
+      minutes: minutesOf(session.durationText),
       rating: feedback.rating,
       notes: feedback.notes,
       endState: feedback.endState
@@ -359,7 +376,7 @@ export default function App() {
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
           {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} />
+            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div className="group px-4 pt-3 space-y-3 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
@@ -446,7 +463,7 @@ export default function App() {
               onSupport={() => showCrisisSupport('exit')}
               shareSlot={() => (
                 <div className="flex justify-center">
-                  <ShareButton label="Share this calm" headline="I took five calm minutes for myself today." detail="A personalised meditation with PeMA." />
+                  <ShareButton label="Share this calm" headline={`I took ${minutesWord(minutesOf(session.durationText))} calm minutes for myself today.`} detail="A personalised meditation with PeMA." />
                 </div>
               )}
               onReturnToStart={() => {

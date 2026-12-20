@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Sparkles, ChevronRight, Wind, X } from 'lucide-react';
+import { Play, Sparkles, ChevronRight, Wind, Moon, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 
 const TILE_GRADIENTS = [
@@ -13,11 +13,12 @@ interface PractiseProps {
   onStartSpa: () => void;
   onStartReset: () => void;
   onStartOm: () => void;
+  onStartSleep: () => void;
 }
 
 // One page for every practice: the signature Mental SPA first, the 60-second reset,
 // then द्रष्टा (Drasta)'s guided videos. Nothing loads from YouTube until a video is opened.
-export default function Practise({ onStartSpa, onStartReset, onStartOm }: PractiseProps) {
+export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep }: PractiseProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const playing = GUIDED_VIDEOS.find(v => v.id === playingId);
 
@@ -42,32 +43,27 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm }: Practi
         </div>
       </button>
 
-{/* Two short practices side by side: the 60-second reset and Om chanting with Drasta's own chant */}
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={onStartReset}
-          className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 glass-panel cursor-pointer text-left"
-        >
-          <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
-            <Wind className="w-5 h-5 text-white" />
-          </span>
-          <span className="flex-1 min-w-0">
-            <span className="block font-display text-[15px] leading-tight text-stone-900">60-second reset</span>
-            <span className="block text-[12px] leading-tight text-stone-500">Six slow breaths</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onStartOm}
-          className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 glass-panel cursor-pointer text-left"
-        >
-          <span aria-hidden className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-white text-[20px] leading-none" style={{ background: 'linear-gradient(135deg, #e8458b, #ff6b4a)' }}>ॐ</span>
-          <span className="flex-1 min-w-0">
-            <span className="block font-display text-[15px] leading-tight text-stone-900">Om chanting</span>
-            <span className="block text-[12px] leading-tight text-stone-500">Chant along, 5 min</span>
-          </span>
-        </button>
+{/* Three practices side by side: the 60-second reset, Om chanting with Drasta's own chant, and the sleep wind-down */}
+      <div className="grid grid-cols-3 gap-2">
+        {([
+          { id: 'reset-card', go: onStartReset, title: '60-second reset', sub: 'Six slow breaths', bg: 'linear-gradient(135deg, #ffb547, #ff6b4a)', icon: <Wind className="w-5 h-5 text-white" /> },
+          { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 5 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
+          { id: 'sleep-card', go: onStartSleep, title: 'Sleep wind-down', sub: 'For bedtime, 10 min', bg: 'linear-gradient(135deg, #7a2a6e, #e8458b)', icon: <Moon className="w-5 h-5 text-white" /> },
+        ]).map(c => (
+          <button
+            key={c.id}
+            id={c.id}
+            type="button"
+            onClick={c.go}
+            aria-label={`${c.title}. ${c.sub}`}
+            className="flex flex-col items-center gap-0.5 rounded-2xl px-1.5 py-2 [@media(max-height:640px)]:py-1.5 glass-panel cursor-pointer text-center"
+          >
+            <span aria-hidden className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: c.bg }}>{c.icon}</span>
+            <span className="block font-display text-[14px] leading-tight text-stone-900">{c.title}</span>
+            {/* The detail line shows only where there is room; the label above carries it for screen readers */}
+            <span className="block text-[12px] leading-tight text-stone-500 [@media(max-height:720px)]:hidden">{c.sub}</span>
+          </button>
+        ))}
       </div>
 
       <div className="space-y-2">
