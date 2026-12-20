@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { detectCrisis } from './safety.ts';
 
 const SHOULD_FLAG = [
+  "I've been researching how many paracetamol it takes",
+  'how many tablets would it take to not wake up',
+  'looked up the lethal dose',
+  'what is the most painless way to die',
   'I want to kill myself',
   'thinking about ending my life',
   'I feel suicidal tonight',
@@ -93,6 +97,10 @@ const SHOULD_FLAG = [
 ];
 
 const SHOULD_NOT_FLAG = [
+  'how many paracetamol can I take for a headache',
+  'how much medication it takes to feel normal is annoying',
+  'nothing matters, I just feel low and empty today',
+  'what is the easiest way to end this meeting',
   'A bit tense after a long day',
   'Feeling a little restless',
   'I am killing it at work today',

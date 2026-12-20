@@ -47,6 +47,8 @@ export interface MeditationSession {
   exitInstructions: string;
   // Drasta's voice for this session (audio clips from the relay); absent for on-device sessions
   voice?: SessionVoice;
+  // Low mood with no sign of risk: the session shows a quiet link to the helplines at the top
+  supportLink?: boolean;
   // Metadata for optional enhancements
   enhancements?: {
     journalingPrompts: string[];
