@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ExternalLink, Loader2, MessageCircleQuestion, Send, Square, Volume2, X } from 'lucide-react';
-import { ASK_MAX_CHARS, asksLeft, countAsk } from '../askDrasta';
+import { BookOpen, ExternalLink, Loader2, Send, Square, Volume2, X } from 'lucide-react';
+import { ARTICLES, ASK_MAX_CHARS, asksLeft, countAsk } from '../askDrasta';
 import { askDrasta, askVoice, type AskAnswer } from '../claudeService';
 import { detectCrisis } from '../safety';
 import { unlockAudio } from '../audioUnlock';
@@ -61,17 +61,23 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
     <div className="px-4 pt-3 [@media(max-height:780px)]:pt-1">
       <div className="glass-panel rounded-2xl p-4 space-y-3 [@media(max-height:780px)]:p-3 [@media(max-height:780px)]:space-y-2">
         <div className="flex items-center gap-2">
-          <MessageCircleQuestion className="w-4 h-4 text-orange-600" />
-          <h2 className="flex-1 font-display text-[18px] text-stone-900">Ask Drasta</h2>
-          <button type="button" onClick={onClose} aria-label="Close Ask Drasta" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          <BookOpen className="w-4 h-4 text-orange-600" />
+          <h2 className="flex-1 font-display text-[18px] text-stone-900">Drasta's articles</h2>
+          <button type="button" onClick={onClose} aria-label="Close Drasta's articles" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
-        <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Ask about using PeMA or about Drasta's articles. Short answers, from those only.</p>
+        {!result && ARTICLES.map(a => (
+          <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-2">
+            <span className="flex items-center gap-1 font-display text-[16px] text-stone-900">{a.title} <ExternalLink className="w-3.5 h-3.5 text-orange-600" /></span>
+            <span className="block text-[13px] text-stone-500">{a.publication}, {a.date}</span>
+          </a>
+        ))}
+        <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Ask Drasta about the articles or about using PeMA. Short answers, from those only.</p>
 
         <form onSubmit={e => { e.preventDefault(); submit(); }} className="flex gap-2">
           <input
             value={question}
             onChange={e => setQuestion(e.target.value.slice(0, ASK_MAX_CHARS))}
-            placeholder="e.g. How do I make a session longer?"
+            placeholder="e.g. Where should I start?"
             aria-label="Your question"
             className="flex-1 min-w-0 h-11 rounded-2xl border border-orange-200 bg-white/80 px-3 text-[15px] text-stone-800 outline-none focus:border-orange-400"
           />

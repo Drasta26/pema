@@ -15,7 +15,17 @@ export const ASK_BUSY = "Ask Drasta has had a lot of questions today. Please ask
 // Drasta's published articles. Summaries are in our own words with a link to the original;
 // full text is used only where the owner confirms they hold the rights. Empty until the owner sends the details.
 export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string }
-export const ARTICLES: Article[] = [];
+export const ARTICLES: Article[] = [
+  {
+    id: 'mind-needs-you',
+    title: 'Your Mind Needs You',
+    publication: 'The Rising Nepal',
+    date: '25 July 2025',
+    url: 'https://risingnepaldaily.com/news/65669',
+    // Our own summary (owner sent the link, 20 Dec 2026). The full text stays on the paper's site.
+    summary: "Drasta writes that we look after our bodies and homes but forget the mind, which shapes how we experience everything. Drawing on four months they took away from work to meditate, and on the Buddha's teaching, they compare the mind to a room that needs regular tidying. Meditation is for every age, and 'no time' is really a question of priorities. The article also points to research on meditation. Where to start: notice your breath in everyday moments, while scrolling, eating or walking, and sit with your eyes closed for 10 minutes each morning before you check your phone.",
+  },
+];
 
 // What PeMA is and does, kept short and factual. Update when features change.
 export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free mindfulness app made by द्रष्टा (Drasta), personally. It stays free; optional donations through Ko-fi help cover costs.

@@ -32,7 +32,7 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart, MessageCircleQuestion } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart, BookOpen } from 'lucide-react';
 import { LotusIcon, SitIcon, StonesIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
@@ -398,7 +398,7 @@ export default function App() {
               {/* When the "Add to your home screen" card shows, the list tightens so the card is never hidden by the menu */}
               <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
               {([
-                [MessageCircleQuestion, 'Ask Drasta', 'Your questions about PeMA', () => setMorePanel('ask')],
+                [BookOpen, "Drasta's articles", 'Read them, or ask Drasta a question', () => setMorePanel('ask')],
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
