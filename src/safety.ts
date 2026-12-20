@@ -43,6 +43,11 @@ const CRISIS_PATTERNS: RegExp[] = [
   /\b(tired|sick|done)\s+(of|with)\s+(living|life|being\s+alive)\b/,
   /\b(i'?m|i\s+am|im|being)\s+(just\s+)?a\s+burden\b/,
   /\b(final|last)\s+goodbye\b/,
+  // Wanting everything to stop, and seeing no future (from the independent rescore, 20 Dec 2026). Narrowed so that
+  // everyday talk ("want the room to stop spinning", "no future in this job") does not raise the support screen
+  /\b(want|wish|need)\s+(it\s+all|everything|all\s+of\s+(it|this)|the\s+pain)\s+to\s+(just\s+)?(stop|end|be\s+over)\b(?!\s+(spinning|moving|changing|ringing|being|for\s+a))/,
+  /\b(don'?t|do\s+not|dont|can'?t|cannot|can\s+not|cant)\s+(see|imagine|picture)\s+(a|any|my)\s+future\b(?!\s+(in|at|with|here|for\s+(this|the|that|my|our|us)\b))/,
+  /\b(i\s+have|i'?ve\s+got|there'?s|there\s+is)\s+no\s+future\b(?!\s+(in|at|with|here|for\s+(this|the|that|my|our|us)\b))/,
   // Preparations and plans
   /\b((stockpil|hoard)(e|ed|ing)\s+(up\s+)?|sav(e|ed|ing)\s+up\s+)(my\s+|the\s+|some\s+)?(pills|tablets|meds|medication|painkillers?)\b/,
   /\b(goodbye|farewell|suicide)\s+(letter|letters|note|notes|message|messages)\b/,
@@ -57,6 +62,8 @@ const CRISIS_PATTERNS: RegExp[] = [
   /\b(walk|walking|step|stepping|run|running)\s+(out\s+)?(into|in\s+front\s+of)\s+(the\s+)?(traffic|a\s+(car|bus|train|lorry|truck)|road)\b/,
   /\b(standing|stood|sitting|sat)\s+(on|at)\s+the\s+(edge|ledge|bridge|platform\s+edge|tracks)\b/,
   // Methods
+  // Hurting the body until it bleeds or bruises
+  /\b(scratch|scratching|scratched|pick|picking|picked|bite|biting|hit|hitting|punch|punching|bang|banging)\s+(at\s+)?(my|myself)\b.{0,30}\b(bleed|bleeds|bleeding|blood|bruised?|raw)\b/,
   /\b(jump|jumping|jumped)\s+(off|from|in\s+front\s+of|under|out\s+of\s+(a\s+|the\s+|my\s+)?window)\b/,
   /\b(hang|hanging|shoot|shooting|drown|drowning|poison|poisoning|stab|stabbing)\s+(my\s*self|myself)\b/,
   /\b(slit|slitting|cut|cutting)\s+my\s+(wrist|wrists|throat|arm|arms)\b/,
