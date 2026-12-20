@@ -197,6 +197,8 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
   if (detectCrisis(question)) return reply(422, { crisis: true }, origin);
   if (!(await takeDailyAsk(env))) return reply(200, { answer: ASK_BUSY, refused: true }, origin);
 
+  // Drasta's private background notes live only in the relay's store, never in the public code
+  const privateNotes = env.VOICE_CACHE ? dec(await env.VOICE_CACHE.get("ask:private-notes", "arrayBuffer")) || "" : "";
   const upstream = await fetch(ANTHROPIC_URL, {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY as string, "anthropic-version": "2023-06-01" },
@@ -205,7 +207,7 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
       max_tokens: 2048,
       output_config: { effort: "low", format: { type: "json_schema", schema: ASK_SCHEMA } },
       // Same instructions and sources for everyone: cached
-      system: [{ type: "text", text: askSystem(), cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: askSystem(privateNotes), cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: `<question>${question}</question>` }],
     }),
   });
