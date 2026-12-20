@@ -85,6 +85,22 @@ function build(state: EmotionalState, plan: Plan, reflection = plan.reflection):
   };
 }
 
+// Om chanting from the Practise page: always the same approved lines, so it is built here with no AI request.
+// u07 "Now chant along with me." is followed by the owner's own recorded chant (withOwnChant in claudeService).
+export const OM_PLAN: Plan = { name: "Om chanting", reflection: ["r09"], purpose: "p14",
+  steps: [["s01", "s08", "s03"], ["u01", "u02"], ["u04", "u05"], ["u07"], ["u03"]], exit: ["c05", "c04"],
+  pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
+export function omSession(): MeditationSession {
+  return build("Neutral / Balanced", OM_PLAN);
+}
+export async function omVoice(): Promise<SessionVoice | undefined> {
+  try {
+    return { intro: await clipsFor([...OM_PLAN.reflection, OM_PLAN.purpose]), steps: await Promise.all(OM_PLAN.steps.map(clipsFor)), exit: await clipsFor(OM_PLAN.exit) };
+  } catch {
+    return undefined;
+  }
+}
+
 export function offlineSession(state: EmotionalState): MeditationSession {
   const plan = OFFLINE_PLANS[state] ?? OFFLINE_PLANS["Neutral / Balanced"];
   return build(OFFLINE_PLANS[state] ? state : "Neutral / Balanced", plan);

@@ -161,6 +161,19 @@ export default function App() {
     }
   };
 
+  // Om chanting from Practise: no check-in needed, straight into the practice
+  const handleStartOm = async () => {
+    unlockAudio();
+    setErrorMessage(null);
+    try {
+      const { generateOmSession } = await loadClaude();
+      setSession(stripPauseMarkers(await generateOmSession()));
+      setCurrentScreen('player');
+    } catch (err: any) {
+      setErrorMessage(err.message || "An unexpected error occurred. Please try again.");
+    }
+  };
+
   const handleAdaptiveFeedback = async (feedbackType: FeedbackType, userText?: string) => {
     if (!session) return;
     if (detectCrisis(userText)) {
@@ -289,6 +302,17 @@ export default function App() {
 
             {/* Streak & User Status Indicator */}
             <div className="flex items-center gap-1.5 shrink-0 relative">
+              {/* The update button lives here so it never takes space from the page (it used to push content under the menu) */}
+              {applyUpdate && (
+                <button
+                  type="button"
+                  onClick={() => applyUpdate()}
+                  aria-label="New version available, tap to update"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/90 text-[12px] font-semibold text-orange-700 shadow-sm cursor-pointer animate-slide-in"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" /> Update
+                </button>
+              )}
             </div>
 
           </div>
@@ -311,17 +335,6 @@ export default function App() {
             </div>
           )}
 
-          {applyUpdate && (
-            <div className="px-4 pt-3 animate-slide-in">
-              <button
-                type="button"
-                onClick={() => applyUpdate()}
-                className="w-full futuristic-btn flex items-center justify-center gap-2 py-2 rounded-xl text-xs text-white cursor-pointer"
-              >
-                <RefreshCw className="w-3.5 h-3.5" /> New version available, tap to update
-              </button>
-            </div>
-          )}
 
           {/* Settings panels open over the page, so the page never grows or scrolls */}
           {currentScreen === 'checkin' && (showDataPanel || morePanel) && (
@@ -346,7 +359,7 @@ export default function App() {
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
           {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />
+            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div className="group px-4 pt-3 space-y-3 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">

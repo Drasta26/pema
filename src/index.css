@@ -504,3 +504,11 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .glass-dock-item, .glass-dock-icon { transition: none; }
 }
+
+/* Very short phones (an iPhone SE in Safari): with the install tip showing, tighten the check-in so the tip is never cut */
+@media (max-height: 580px) {
+  .checkin-page:has(.install-tip) { gap: 0.4rem; }
+  .checkin-page:has(.install-tip) form { row-gap: 0.4rem; }
+  .checkin-page:has(.install-tip) form > * + * { margin-top: 0.4rem; }
+  .checkin-page:has(.install-tip) h1 { font-size: 22px; }
+}

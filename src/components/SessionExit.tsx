@@ -19,9 +19,10 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
   const [notes, setNotes] = useState('');
   const [saved, setSaved] = useState(false);
 
-  const save = (e?: React.FormEvent) => {
+  // One tap on a feeling saves and finishes (owner, 20 Dec); a note, if wanted, is typed first
+  const save = (e?: React.FormEvent, picked?: EmotionalState) => {
     e?.preventDefault();
-    const before = session.state, after = endState;
+    const before = session.state, after = picked ?? endState;
     // A simple, honest signal: did the person move towards feeling settled?
     const rating = after ? (isSettled(after) && !isSettled(before) ? 'up' : null) : null;
     onSaveFeedback({ rating, notes: notes.trim(), endState: after });
@@ -40,8 +41,8 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
           <p className="text-[15px] text-stone-600 line-clamp-2">{session.exitInstructions || 'Slowly bring your awareness back.'}</p>
         </div>
 
-        <div className="space-y-2">
-          <p className="text-center text-[15px] text-stone-800">How do you feel now?</p>
+        <div className="space-y-2 order-2">
+          <p className="text-center text-[15px] text-stone-800">How do you feel now? <span className="text-stone-500 text-[13px]">One tap finishes.</span></p>
           <div role="radiogroup" aria-label="How do you feel now?" className="grid grid-cols-3 gap-2">
             {MOODS.map(m => {
               const on = endState === m.state;
@@ -51,7 +52,7 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  onClick={() => setEndState(on ? undefined : m.state)}
+                  onClick={() => { setEndState(m.state); save(undefined, m.state); }}
                   className={`h-11 rounded-2xl text-[15px] border cursor-pointer transition-all duration-200 ${
                     on ? 'mood-chip-on border-transparent shadow-md' : 'bg-white/70 border-orange-100 text-stone-800 hover:bg-white'
                   }`}
@@ -63,13 +64,13 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
           </div>
         </div>
 
-        <div>
+        <div className="order-1">
           <label htmlFor="exit-note" className="sr-only">A note for yourself (optional)</label>
           <input
             id="exit-note"
             value={notes}
             onChange={e => setNotes(e.target.value)}
-            placeholder="A note for yourself (optional)"
+            placeholder="A note for yourself first, if you like"
             className="w-full h-12 px-4 rounded-2xl bg-white/80 border border-orange-100 text-[15px] text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-400"
           />
           <p className="mt-1 text-center text-[12px] text-stone-500">
@@ -78,8 +79,8 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
           </p>
         </div>
 
-        <button type="submit" className="futuristic-btn h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer flex items-center justify-center gap-2">
-          {endState || notes.trim() ? 'Save and finish' : 'Finish'} <ArrowRight className="w-5 h-5" />
+        <button type="submit" className="order-3 futuristic-btn h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer flex items-center justify-center gap-2">
+          {notes.trim() ? 'Save and finish' : 'Finish'} <ArrowRight className="w-5 h-5" />
         </button>
       </form>
     );

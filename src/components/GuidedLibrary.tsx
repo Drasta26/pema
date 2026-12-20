@@ -12,17 +12,18 @@ const TILE_GRADIENTS = [
 interface PractiseProps {
   onStartSpa: () => void;
   onStartReset: () => void;
+  onStartOm: () => void;
 }
 
 // One page for every practice: the signature Mental SPA first, the 60-second reset,
 // then द्रष्टा (Drasta)'s guided videos. Nothing loads from YouTube until a video is opened.
-export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
+export default function Practise({ onStartSpa, onStartReset, onStartOm }: PractiseProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const playing = GUIDED_VIDEOS.find(v => v.id === playingId);
 
   return (
-    <div className="h-full px-4 py-1 flex flex-col justify-evenly gap-2.5 [@media(max-height:600px)]:gap-1.5 animate-fade-in">
-      <h1 className="font-display text-[24px] text-amber-950 text-center [@media(max-height:600px)]:hidden">Practise</h1>
+    <div className="h-full px-4 py-1 flex flex-col justify-evenly gap-2.5 [@media(max-height:640px)]:gap-1.5 animate-fade-in">
+      <h1 className="font-display text-[24px] text-amber-950 text-center [@media(max-height:640px)]:hidden">Practise</h1>
 
       <button
         type="button"
@@ -41,20 +42,33 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
         </div>
       </button>
 
-      <button
-        type="button"
-        onClick={onStartReset}
-        className="w-full flex items-center gap-3 rounded-2xl px-4 py-2.5 glass-panel cursor-pointer text-left"
-      >
-        <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
-          <Wind className="w-5 h-5 text-white" />
-        </span>
-        <span className="flex-1">
-          <span className="block font-display text-[16px] text-stone-900">60-second reset</span>
-          <span className="block text-[13px] text-stone-500">Six slow breaths, guided by voice</span>
-        </span>
-        <ChevronRight className="w-5 h-5 text-orange-500" />
-      </button>
+{/* Two short practices side by side: the 60-second reset and Om chanting with Drasta's own chant */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onStartReset}
+          className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 glass-panel cursor-pointer text-left"
+        >
+          <span className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
+            <Wind className="w-5 h-5 text-white" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display text-[15px] leading-tight text-stone-900">60-second reset</span>
+            <span className="block text-[12px] leading-tight text-stone-500">Six slow breaths</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={onStartOm}
+          className="flex items-center gap-2.5 rounded-2xl px-3 py-2.5 glass-panel cursor-pointer text-left"
+        >
+          <span aria-hidden className="w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-white text-[20px] leading-none" style={{ background: 'linear-gradient(135deg, #e8458b, #ff6b4a)' }}>ॐ</span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display text-[15px] leading-tight text-stone-900">Om chanting</span>
+            <span className="block text-[12px] leading-tight text-stone-500">Chant along, 5 min</span>
+          </span>
+        </button>
+      </div>
 
       <div className="space-y-2">
         <div className="flex items-baseline justify-between">
@@ -62,7 +76,7 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
           <span className="text-[12px] text-stone-500">Swipe for more →</span>
         </div>
         {/* Four at a time (two by two), or one row of two on short screens so nothing slips under the menu; swipe sideways for more */}
-        <div className="grid grid-rows-2 [@media(max-height:600px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
+        <div className="grid grid-rows-2 [@media(max-height:640px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
           {GUIDED_VIDEOS.map((v, i) => (
             <button
               key={v.id}
