@@ -1,4 +1,5 @@
 import { FIVE_THIEVES } from "./articles/fiveThieves";
+import { MIND_SPA } from "./articles/mindSpa";
 
 // "Ask Drasta": short answers about PeMA and Drasta's own articles, nothing else (owner's plan, 20 Dec 2026).
 // Shared by the app (limits, request checks) and the relay (prompt, sources, schema).
@@ -31,9 +32,20 @@ export const ARTICLES: Article[] = [
     summary: "Drasta writes that we look after our bodies and homes but forget the mind, which shapes how we experience everything. Drawing on four months they took away from work to meditate, and on the Buddha's teaching, they compare the mind to a room that needs regular tidying. Meditation is for every age, and 'no time' is really a question of priorities. The article also points to research on meditation. Where to start: notice your breath in everyday moments, while scrolling, eating or walking, and sit with your eyes closed for 10 minutes each morning before you check your phone.",
   },
   {
+    id: 'mind-spa',
+    title: 'Meditation: The Ultimate Mind Spa',
+    publication: 'Lumbini journal',
+    date: '2024',
+    url: '',
+    // Shown in full with the owner's permission (20 Dec 2026). Year from the owner's email to the editor (March 2024): owner to confirm.
+    fullText: MIND_SPA,
+    credit: 'By Drasta. First published in Lumbini, the journal of the Lumbini Nepal Buddha Dharma Society, 2024. Shared here with permission.',
+    summary: "Why meditate: meditation is to the mind what food and a shower are to the body. Drasta's story of four months away from work to meditate; the mind as a busy highway of thoughts; meditation for freedom from greed, hatred and illusion ('GHI'); a simple seven-step practice (sit, release tension feet to head, gratitude, a gentle intention, breath for about 15 minutes, body awareness, compassion); and MERI tips to keep practising: Motivation, Environment, Routine, Investigation.",
+  },
+  {
     id: 'five-thieves',
     title: 'The Five Thieves That Steal Your Peace',
-    publication: 'Lumbini 25 (Lumbini Nepal Buddha Dharma Society journal)',
+    publication: 'Lumbini 25 journal',
     date: '2025',
     url: '',
     // Shown in full with the owner's permission (20 Dec 2026), credited to Lumbini 25. The summary stays for the list.
@@ -63,6 +75,8 @@ export function askSources(): string {
 
 export function askSystem(): string {
   return `You are "Ask Drasta" inside the PeMA mindfulness app. You answer in Drasta's warm, calm, plain voice: short sentences, UK English, under 80 words, no lists or markdown.
+
+Never pass on health or medical claims from the articles (for example about blood pressure, immunity, anxiety or depression); if asked, say gently that PeMA is mindfulness practice, not a treatment, and to ask a doctor or pharmacist about health.
 
 Answer ONLY from the sources below: <about_pema> (how the app works) and <articles> (Drasta's own articles). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
 

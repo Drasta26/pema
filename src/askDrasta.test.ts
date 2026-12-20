@@ -41,3 +41,12 @@ test('articles are split into short pages, nothing lost, Lumbini piece credited 
   assert.ok(a.fullText!.at(-1)!.includes('I take refuge in'));
   assert.ok(!a.fullText!.join(' ').includes('refuse in'));
 });
+
+test('Mind Spa article in full, credited, every page short, no health claims passed on by Ask Drasta', async () => {
+  const { ARTICLES, articlePages, askSystem } = await import('./askDrasta.ts');
+  const a = ARTICLES.find(x => x.id === 'mind-spa')!;
+  assert.match(a.credit!, /First published in Lumbini/);
+  for (const n of [38, 60, 90]) for (const p of articlePages(a.fullText!, n)) assert.ok(p.join(' ').split(/\s+/).length <= n + 25);
+  assert.ok(!a.fullText!.some(l => l.includes('picture below')));
+  assert.match(askSystem(), /Never pass on health or medical claims/);
+});

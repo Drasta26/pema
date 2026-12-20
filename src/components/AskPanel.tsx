@@ -76,7 +76,7 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
             </>
           );
           const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-1.5';
-          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5">Read it here</span></button>;
+          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5 [@media(max-height:620px)]:hidden">Read it here</span></button>;
           return a.url
             ? <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={box}>{inner}</a>
             : <div key={a.id} className={box}>{inner}</div>;
