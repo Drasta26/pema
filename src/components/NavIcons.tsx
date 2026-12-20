@@ -84,3 +84,17 @@ export function TilesIcon(p: P) {
     </Frame>
   );
 }
+
+/** Ask: a warm speech bubble with three gold dots, Drasta listening. */
+export function AskIcon(p: P) {
+  const id = 'ni-ask';
+  return (
+    <Frame id={id} {...p}>
+      <path d="M16 4.500c-6.900 0-12.500 4.500-12.500 10.100 0 3.100 1.700 5.900 4.400 7.700l-1.100 4.600c-.2.800.7 1.400 1.400.900l4.600-3.200c1 .2 2.100.3 3.200.3 6.900 0 12.500-4.500 12.500-10.100S22.900 4.500 16 4.500z" fill={`url(#${id}-warm)`} />
+      <circle cx="10.6" cy="14.6" r="1.9" fill={`url(#${id}-gold)`} />
+      <circle cx="16" cy="14.6" r="1.9" fill={`url(#${id}-gold)`} />
+      <circle cx="21.4" cy="14.6" r="1.9" fill={`url(#${id}-gold)`} />
+      <path d="M8 9.200c1.600-1.700 3.900-2.600 6.600-2.800" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" fill="none" opacity="0.55" />
+    </Frame>
+  );
+}

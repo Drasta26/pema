@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, ExternalLink, Loader2, Send, Square, Volume2, X } from 'lucide-react';
+import { BookOpen, ExternalLink, Loader2, Send, Square, Volume2 } from 'lucide-react';
 import { ARTICLES, ASK_MAX_CHARS, asksLeft, countAsk, type Article } from '../askDrasta';
 import ArticleReader from './ArticleReader';
 import { askDrasta, askVoice, type AskAnswer } from '../claudeService';
@@ -10,7 +10,8 @@ import { playLine, type PlayingLine } from '../voicePlayer';
 const KEY = 'pema.ask';
 
 // Ask Drasta: questions about PeMA and Drasta's articles only. Text first; Drasta's voice only on tap.
-export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; onCrisis: () => void }) {
+// Shown as its own page from the bottom menu (owner, 20 Dec: Ask in the centre of the menu, after Practise).
+export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
   const [question, setQuestion] = useState('');
   const [left, setLeft] = useState(() => asksLeft(localStorage.getItem(KEY)));
   const [busy, setBusy] = useState(false);
@@ -63,25 +64,10 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
     <div className="px-4 pt-3 [@media(max-height:780px)]:pt-1">
       <div className="glass-panel rounded-2xl p-4 space-y-3 [@media(max-height:780px)]:p-3 [@media(max-height:780px)]:space-y-2">
         <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-orange-600" />
-          <h2 className="flex-1 font-display text-[18px] text-stone-900">Drasta's articles</h2>
-          <button type="button" onClick={onClose} aria-label="Close Drasta's articles" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          <h2 className="flex-1 font-display text-[18px] text-stone-900">{reading ? "Drasta's articles" : 'Ask'}</h2>
         </div>
         {reading ? <ArticleReader article={reading} onBack={() => setReading(null)} /> : <>
-        {!result && ARTICLES.map(a => {
-          const inner = (
-            <>
-              <span className="flex items-center gap-1 font-display text-[16px] [@media(max-height:620px)]:text-[15px] text-stone-900">{a.title} {a.url && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-orange-600" />}</span>
-              <span className="block text-[13px] text-stone-500 [@media(max-height:620px)]:text-[12px]">{a.publication}, {a.date}</span>
-            </>
-          );
-          const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-1.5';
-          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5 [@media(max-height:620px)]:hidden">Read it here</span></button>;
-          return a.url
-            ? <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={box}>{inner}</a>
-            : <div key={a.id} className={box}>{inner}</div>;
-        })}
-        <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Ask Drasta about the articles or about using PeMA. Short answers, from those only.</p>
+        <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Ask about meditation practice, Drasta's articles or using PeMA. Short answers, from those only.</p>
 
         <form onSubmit={e => { e.preventDefault(); submit(); }} className="flex gap-2">
           <input
@@ -105,6 +91,7 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
                 From "{result.source.title}", {result.source.publication} <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
+            <button type="button" onClick={() => { stopVoice(); setResult(null); setQuestion(''); }} className="block text-[13px] text-stone-500 underline cursor-pointer">Clear and see the articles</button>
             {result.voiceId && !result.refused && (
               <button type="button" onClick={hear} className="h-10 px-3 rounded-2xl border border-orange-200 bg-white/80 flex items-center gap-2 text-[14px] text-orange-700 cursor-pointer">
                 {voice === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : voice === 'playing' ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -114,6 +101,20 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
           </div>
         )}
         {error && <p className="text-[14px] text-orange-700">{error}</p>}
+        {!result && <h3 className="flex items-center gap-1.5 pt-1 font-display text-[15px] text-stone-700 [@media(max-height:620px)]:hidden"><BookOpen className="w-4 h-4 text-orange-600" /> Drasta's articles</h3>}
+        {!result && ARTICLES.map(a => {
+          const inner = (
+            <>
+              <span className="flex items-center gap-1 font-display text-[16px] [@media(max-height:620px)]:text-[15px] text-stone-900">{a.title} {a.url && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-orange-600" />}</span>
+              <span className="block text-[13px] text-stone-500 [@media(max-height:620px)]:text-[12px]">{a.publication}, {a.date}</span>
+            </>
+          );
+          const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-1.5';
+          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5 [@media(max-height:620px)]:hidden">Read it here</span></button>;
+          return a.url
+            ? <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={box}>{inner}</a>
+            : <div key={a.id} className={box}>{inner}</div>;
+        })}
 
         <p className="text-[12px] text-stone-500">
           {left > 0 ? `${left} question${left === 1 ? '' : 's'} left today. ` : 'No questions left today. Please come back tomorrow. '}
