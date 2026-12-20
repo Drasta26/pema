@@ -4,7 +4,7 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // the owner's Anthropic key as a secret. Users need no key or setup; the relay never logs or stores
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
 import { SESSION_RELAY, OM_CHANT_ID, OM_CHANT_AFTER, lineClipId } from "./voiceClips";
-import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice, sleepSession, sleepVoice, lengthen, type SessionMinutes } from "./offlineSessions";
+import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice, beeSession, beeVoice, sleepSession, sleepVoice, lengthen, type SessionMinutes } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
 
@@ -242,6 +242,12 @@ export async function generateOmSession(): Promise<MeditationSession> {
   const session = omSession();
   const voice = await withOwnChant(await omVoice());
   return voice ? { ...session, voice } : session;
+}
+
+// Humming bee breath chosen directly on the Practise page: seven minutes, built on the device
+export async function generateBeeSession(): Promise<MeditationSession> {
+  const voice = await beeVoice();
+  return voice ? { ...beeSession(), voice } : beeSession();
 }
 
 // Sleep wind-down chosen directly on the Practise page: ten minutes, built on the device

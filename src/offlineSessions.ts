@@ -101,6 +101,25 @@ export async function omVoice(): Promise<SessionVoice | undefined> {
   }
 }
 
+// Humming bee breath (Bhramari) from the Practise page (owner, 20 Dec): thumbs close the ears and two fingers rest
+// on the closed eyelids, then a soft hum on each breath out. Because the ears are closed, the voice gives the whole
+// instruction first and asks for five breaths at a time, so nobody has to hear a cue mid-hum. No AI request.
+export const BEE_NAME = "Humming bee breath";
+export const BEE_MINUTES = 7;
+export const BEE_PLAN: Plan = { name: BEE_NAME, reflection: ["r09"], purpose: "p16",
+  steps: [["v01", "s08"], ["v02", "v03", "v04"], ["v05", "v06", "v07"], ["v08", "v09"], ["v10"], ["v11"], ["v12"], ["b03", "v13"]],
+  exit: ["c05", "c04"], pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
+export function beeSession(): MeditationSession {
+  return build("Neutral / Balanced", BEE_PLAN, BEE_PLAN.reflection, BEE_MINUTES);
+}
+export async function beeVoice(): Promise<SessionVoice | undefined> {
+  try {
+    return { intro: await clipsFor([...BEE_PLAN.reflection, BEE_PLAN.purpose]), steps: await Promise.all(BEE_PLAN.steps.map(clipsFor)), exit: await clipsFor(BEE_PLAN.exit) };
+  } catch {
+    return undefined;
+  }
+}
+
 // Sleep wind-down from the Practise page (owner, 20 Dec): ten minutes for bedtime, lying down, built here with no
 // AI request. It never asks the person to open their eyes at the end. Evidence and wording: docs/EVIDENCE.md.
 export const SLEEP_NAME = "Sleep wind-down";
@@ -135,6 +154,11 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
   if (minutes <= 5 || session.steps.length < 2) return session;
   // Om chanting has its own length; a sleep wind-down asked for at 10 or 20 minutes is the ten-minute bedtime practice
   if (session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
+  // The humming bee breath is a fixed practice too: asked for at 10 or 20 minutes, it is the seven-minute one
+  if (session.techniqueName === BEE_NAME) {
+    const voice = await beeVoice();
+    return { ...beeSession(), ...(voice ? { voice } : {}) };
+  }
   if (session.techniqueName === SLEEP_NAME) {
     const voice = await sleepVoice();
     return { ...sleepSession(), ...(voice ? { voice } : {}) };

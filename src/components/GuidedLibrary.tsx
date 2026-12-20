@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Sparkles, ChevronRight, Wind, Moon, X } from 'lucide-react';
+import { Play, Sparkles, ChevronRight, Wind, Moon, AudioLines, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 
 const TILE_GRADIENTS = [
@@ -14,11 +14,12 @@ interface PractiseProps {
   onStartReset: () => void;
   onStartOm: () => void;
   onStartSleep: () => void;
+  onStartBee: () => void;
 }
 
 // One page for every practice: the signature Mental SPA first, the 60-second reset,
 // then द्रष्टा (Drasta)'s guided videos. Nothing loads from YouTube until a video is opened.
-export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep }: PractiseProps) {
+export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep, onStartBee }: PractiseProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const playing = GUIDED_VIDEOS.find(v => v.id === playingId);
 
@@ -43,11 +44,12 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
         </div>
       </button>
 
-{/* Three practices side by side: the 60-second reset, Om chanting with Drasta's own chant, and the sleep wind-down */}
-      <div className="grid grid-cols-3 gap-2">
+{/* Four practices side by side: the 60-second reset, Om chanting with Drasta's own chant, the humming bee breath and the sleep wind-down */}
+      <div className="grid grid-cols-4 gap-1.5">
         {([
           { id: 'reset-card', go: onStartReset, title: '60-second reset', sub: 'Six slow breaths', bg: 'linear-gradient(135deg, #ffb547, #ff6b4a)', icon: <Wind className="w-5 h-5 text-white" /> },
           { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 5 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
+          { id: 'bee-card', go: onStartBee, title: 'Humming breath', sub: 'Bee breath, 7 min', bg: 'linear-gradient(135deg, #ffcd66, #f2577a)', icon: <AudioLines className="w-5 h-5 text-white" /> },
           { id: 'sleep-card', go: onStartSleep, title: 'Sleep wind-down', sub: 'For bedtime, 10 min', bg: 'linear-gradient(135deg, #7a2a6e, #e8458b)', icon: <Moon className="w-5 h-5 text-white" /> },
         ]).map(c => (
           <button
@@ -56,10 +58,10 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
             type="button"
             onClick={c.go}
             aria-label={`${c.title}. ${c.sub}`}
-            className="flex flex-col items-center gap-0.5 rounded-2xl px-1.5 py-2 [@media(max-height:640px)]:py-1.5 glass-panel cursor-pointer text-center"
+            className="flex flex-col items-center gap-0.5 rounded-2xl px-1 py-2 [@media(max-height:640px)]:py-1.5 glass-panel cursor-pointer text-center"
           >
             <span aria-hidden className="w-8 h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: c.bg }}>{c.icon}</span>
-            <span className="block font-display text-[14px] leading-tight text-stone-900">{c.title}</span>
+            <span className="block font-display text-[13px] leading-tight text-stone-900">{c.title}</span>
             {/* The detail line shows only where there is room; the label above carries it for screen readers */}
             <span className="block text-[12px] leading-tight text-stone-500 [@media(max-height:720px)]:hidden">{c.sub}</span>
           </button>
