@@ -41,6 +41,7 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     p12: { t: "This practice should help you notice your breath.", p: 2 },
     p13: { t: "This practice should help you feel steady and grounded.", p: 2 },
     p14: { t: "This practice should help you settle with sound.", p: 2 },
+    p16: { t: "This practice should help you settle with a soft hum.", p: 2 },
     p15: { t: "This practice should help you wind down before sleep.", p: 2 },
   } },
   { label: "Settling in (good for step 1)", use: "step", lines: {
@@ -83,6 +84,23 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     u06: { t: "Carry on for a few more breaths, in your own way.", p: 8 },
     // The app plays Drasta's own recorded Om chant straight after this line (OM_CHANT_AFTER in src/voiceClips.ts)
     u07: { t: "Now chant along with me.", p: 2 },
+  } },
+  // Bhramari with the hands as the owner teaches it (20 Dec 2026): thumbs close the ears, two fingers rest on the
+  // closed eyelids. The cautions (light touch, never press the eyes, lower the hands if dizzy) are part of the practice.
+  { label: "Humming bee breath: a practice on its own, only when the person asks for humming or the bee breath. Never mix with other breathing exercises", use: "step", lines: {
+    v01: { t: "Sit upright and comfortable, and close your eyes.", p: 3 },
+    v02: { t: "Gently close your ears with your thumbs.", p: 4 },
+    v03: { t: "Rest your first two fingers lightly on your closed eyelids.", p: 4 },
+    v04: { t: "Keep the touch light, and never press on your eyes.", p: 4 },
+    v05: { t: "Breathe in slowly through your nose.", p: 3 },
+    v06: { t: "As you breathe out, hum softly like a bee, with your lips closed.", p: 8 },
+    v07: { t: "Feel the hum inside your head and chest.", p: 8 },
+    v08: { t: "If your arms tire or you feel dizzy, lower your hands and breathe normally.", p: 4 },
+    v09: { t: "If you prefer, rest your hands in your lap and simply hum.", p: 4 },
+    v10: { t: "Hum like this for five slow breaths, then lower your hands and rest.", p: 8 },
+    v11: { t: "Sit in the quiet, with your hands in your lap.", p: 8 },
+    v12: { t: "When you are ready, hum for five more breaths in the same way.", p: 8 },
+    v13: { t: "Notice the stillness after the sound.", p: 8 },
   } },
   { label: "Cooling breath (angry, irritated)", use: "step", lines: {
     k01: { t: "Breathe in through your nose, and out slowly through your mouth.", p: 5 },
@@ -279,6 +297,7 @@ How to build the session:
 Which lines suit which feeling:
 - 'Anxious / Overthinking': long breath out (e) first (good evidence for calming), then grounding (g); box breathing (x) only as an option; purpose p13 or p01. Do not use the Om lines (u) in this session.
 - Fear, feeling afraid or frightened (and an option for anxious, 'Stressed / Overwhelmed' or 'Restless / Distracted' when the person asks for chanting or sound): Om chanting as a practice on its own, purpose p14, techniqueName "Om chanting", breathPacing type none. Steps: 1 settle in (s01, s08, s03); 2 how to do it (u01, u02); 3 the other ways (u04, u05); 4 chanting together: u07 on its own (a recording of the chant plays after it); 5 afterwards (u03 only); then a short exit (1 or 2 ids). u07 is used only in an Om session, and always alone in its step. In an Om session never use the breathing exercises (e, x, k, n) or body scan lines. Whenever u02 is used, u04 and u05 must be in the same session.
+- Humming or bee breath (only when the person asks for humming, the bee breath or Bhramari): a practice on its own, detectedState as fits, techniqueName "Humming bee breath", purpose p16, breathPacing type none. Steps: 1 (v01, s08); 2 (v02, v03, v04); 3 (v05, v06, v07); 4 (v08, v09); 5 (v10); 6 (v11, v13). Never use the humming bee lines (v) or p16 in any other session, and never leave out v04 or v08.
 - 'Stressed / Overwhelmed': body scan (y) and long breath out (e)
 - 'Sad / Low mood': kindness (l) with gentle breathing (b)
 - 'Angry / Irritated': cooling breath (k) and noticing (o)
