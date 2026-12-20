@@ -3,7 +3,7 @@ import { SESSIONS } from '../links';
 import { sessionMailto, type SessionKind } from '../sessions';
 
 // Paid time with Drasta, for people who want more than the app. Never pushy: PeMA itself stays free,
-// the price is shown before anyone asks, and nothing is paid until a time is agreed.
+// the free taster is shown up front, prices are given by email (owner, 20 Dec), and nothing is paid until a time is agreed.
 export default function SessionsPanel({ onClose }: { onClose: () => void }) {
   const ask = (kind: SessionKind) => { window.location.href = sessionMailto(SESSIONS.email, kind); };
   const offers = ([
@@ -26,8 +26,8 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
           <div key={kind} className="rounded-2xl border border-orange-100 bg-white/70 p-3 text-left space-y-1.5">
             <h3 className="font-display text-[16px] text-stone-900">{title}</h3>
             <p className="text-[13px] text-stone-600">{detail}</p>
-            <p className="text-[14px] text-orange-700">{price}</p>
-            {free && <p className="text-[13px] text-stone-700">{free}</p>}
+            {free && <p className="text-[14px] text-orange-700">{free}</p>}
+            <p className={free ? 'text-[13px] text-stone-700' : 'text-[14px] text-orange-700'}>{price}</p>
             {SESSIONS.email && (
               <button type="button" onClick={() => ask(kind)} className="w-full h-11 rounded-2xl border border-orange-200 bg-white/80 flex items-center justify-center gap-2 text-[15px] text-orange-700 cursor-pointer">
                 <Mail className="w-4 h-4" /> Ask by email

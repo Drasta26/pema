@@ -294,7 +294,7 @@ export default function App() {
 
         {/* Primary Interactive Viewport */}
         {/* One page at a time; the support screen alone may scroll, so its buttons are always reachable on small phones */}
-        <div className={`flex-1 min-h-0 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden pb-9' : currentScreen === 'crisis' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}>
+        <div className={`flex-1 min-h-0 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden' : currentScreen === 'crisis' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}>
           
           {/* Internal Error System */}
           {errorMessage && (
@@ -457,6 +457,14 @@ export default function App() {
 
         </div>
 
+        {/* Tagline pill in its own row just above the menu, on Check-in, Practise and Journey; not on More (owner, 20 Dec).
+            It takes its own space, so it can never sit over the page (it used to float and overlapped on phones). */}
+        {currentScreen === 'checkin' && tab !== 'more' && (
+          <div className="shrink-0 flex justify-center pt-1 pointer-events-none [@media(max-height:640px)]:hidden">
+            <p className="tagline-pill text-[11px] leading-none text-amber-900 px-3 py-1 rounded-full">Your app. Your data. Your choice.</p>
+          </div>
+        )}
+
         {/* Bottom menu, only on the home pages; sessions use the full screen */}
         {currentScreen === 'checkin' && (
           <nav className="glass-dock z-10 grid grid-cols-4 gap-1 p-1 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))]" aria-label="Pages">
@@ -480,12 +488,6 @@ export default function App() {
           </nav>
         )}
 
-        {/* Tagline as a floating glass pill above the menu, on Check-in, Practise and Journey; not on More (owner, 20 Dec) */}
-        {currentScreen === 'checkin' && tab !== 'more' && (
-          <div className="absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none [@media(max-height:640px)]:hidden">
-            <p className="tagline-pill text-[12px] text-amber-900 px-4 py-1 rounded-full">Your app. Your data. Your choice.</p>
-          </div>
-        )}
 
       </div>
 

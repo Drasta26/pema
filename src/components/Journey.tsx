@@ -46,7 +46,7 @@ export default function Journey({ history, onOpenData, shareSlot }: { history: J
 
       {(kind || s.checked > 0) && (
         <div className="glass-panel rounded-2xl px-4 py-3 space-y-1">
-          {kind && <p className="text-[15px] text-stone-800">{kind}</p>}
+          {kind && <p className={`text-[15px] text-stone-800 ${s.checked > 0 ? '[@media(max-height:700px)]:hidden' : ''}`}>{kind}</p>}
           {s.checked > 0 && (
             <p className="text-[13px] text-stone-600">
               You felt calmer, okay or happy after {s.settledAfter} of {s.checked} sessions
@@ -56,11 +56,12 @@ export default function Journey({ history, onOpenData, shareSlot }: { history: J
         </div>
       )}
 
-      <div className="flex-1 min-h-0 space-y-2 overflow-hidden">
+      {/* On short phones the list gives way first, so a card is never cut in half */}
+      <div className="flex-1 min-h-0 space-y-2 overflow-hidden [@media(max-height:660px)]:invisible">
         <p className="text-[13px] text-stone-500">Recent</p>
         {history.slice(0, 3).map((log, i) => (
           // Fewer recent items on shorter phones, so nothing is cut off
-          <div key={log.id} className={`glass-panel rounded-2xl px-4 py-2.5 ${i === 1 ? '[@media(max-height:700px)]:hidden' : ''} ${i === 2 ? '[@media(max-height:820px)]:hidden' : ''}`}>
+          <div key={log.id} className={`glass-panel rounded-2xl px-4 py-2.5 ${i === 1 ? '[@media(max-height:700px)]:hidden' : ''} ${i === 2 ? '[@media(max-height:900px)]:hidden' : ''}`}>
             <div className="flex justify-between gap-2 text-[12px] text-stone-500">
               <span className="truncate">{log.technique}</span>
               <span className="shrink-0">{new Date(log.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
@@ -70,7 +71,7 @@ export default function Journey({ history, onOpenData, shareSlot }: { history: J
             ) : (
               <p className="text-[15px] text-stone-800">{log.state ? moodLabel(log.state) : 'Practice complete'}</p>
             )}
-            {log.notes && <p className="text-[13px] italic text-stone-600 truncate">“{log.notes}”</p>}
+            {log.notes && <p className="text-[13px] italic text-stone-600 truncate [@media(max-height:700px)]:hidden">“{log.notes}”</p>}
           </div>
         ))}
       </div>
