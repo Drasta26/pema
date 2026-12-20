@@ -94,20 +94,29 @@ test('a longer session carries a voice clip list for every added step', async ()
   assert.deepEqual(s.voice!.exit, five.voice!.exit);
 });
 
-test('Om chanting keeps its own length, and a sleep wind-down asked for longer is the ten-minute one', async () => {
+test('Om chanting keeps its own length; a sleep wind-down follows the length picker (10 or 20 minutes)', async () => {
   const { lengthen, omSession, sleepSession } = await import('./offlineSessions.ts');
   const { OM_CHANT_ID } = await import('./voiceClips.ts');
   const om = { ...omSession(), voice: { intro: [], steps: [[{ id: OM_CHANT_ID, pause: 0 }]], exit: [] } };
   assert.equal(await lengthen(om, 20), om);
   const aiSleep = { ...sleepSession(), steps: sleepSession().steps.slice(0, 6), durationText: 'Duration: 5 minutes' };
+  const ten = await lengthen(aiSleep, 10);
+  assert.equal(ten.durationText, 'Duration: 10 minutes');
+  assert.equal(ten.steps.length, 9);
   const s = await lengthen(aiSleep, 20);
-  assert.equal(s.durationText, 'Duration: 10 minutes');
-  assert.equal(s.steps.length, 9);
+  assert.equal(s.durationText, 'Duration: 20 minutes');
+  assert.equal(s.steps.length, 14);
+  for (const part of [s.stateReflection, s.purpose, s.exitInstructions, ...s.steps]) {
+    for (const line of spoken(part)) assert.ok(approved.has(line), `not an approved line: ${line}`);
+    assert.doesNotMatch(part, banned);
+  }
+  assert.ok(s.steps[0].includes(LINES.s08.t));
+  assert.doesNotMatch([...s.steps, s.exitInstructions].join(' '), /open your eyes\.$|When you're ready, open|insomnia|sleep better/i);
 });
 
 test('bedtime words choose the sleep wind-down when the AI cannot be reached; other words do not', async () => {
   const { BEDTIME } = await import('./claudeService.ts');
-  for (const t of ["I can't sleep", 'lying awake again', 'going to bed now', 'It is bedtime', 'cannot sleep tonight', 'trouble falling asleep'])
+  for (const t of ["I can't sleep", 'lying awake again', 'going to bed now', 'It is bedtime', 'cannot sleep tonight', 'trouble falling asleep', "can't switch off at night, been awake since 4", 'wide awake in the middle of the night'])
     assert.match(t, BEDTIME, t);
   for (const t of ['I slept well', 'tired after work', 'my bedroom is messy', 'sleepy afternoon', 'stressed about exams'])
     assert.doesNotMatch(t, BEDTIME, t);

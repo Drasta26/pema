@@ -41,7 +41,7 @@ Humming bee breath wording and cautions: it says only "should help you settle wi
 
 Sleep wind-down wording rules: it says "should help you wind down before sleep" and nothing more. Never say it treats insomnia, helps you fall asleep faster or improves sleep. Someone with lasting sleep problems should see their GP; PeMA is not a sleep treatment.
 
-10- and 20-minute sessions (20 Dec 2026): the personal five-minute session with quiet blocks added from the same library (natural breath, body scan, noticing, counting, kindness, rest) and longer silences. No claim is made that longer is better: the research is on courses of weeks, and length here is the person's own choice.
+10- and 20-minute sessions (20 Dec 2026): the personal five-minute session with quiet blocks added from the same library (natural breath, body scan, noticing, counting, kindness, rest) and longer silences. No claim is made that longer is better: the research is on courses of weeks, and length here is the person's own choice. A 20-minute sleep wind-down is the same bedtime practice with the body scan and heavy-and-rested lines added; same wording rules, no extra claim.
 
 The Mental SPA is mixed by step: gratitude and breath have good research, compassion moderate, body scan weak on its own, and self-massage or palming is tradition only (no trials found).
 

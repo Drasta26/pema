@@ -69,6 +69,10 @@ const CRISIS_PATTERNS: RegExp[] = [
   /\b(slit|slitting|cut|cutting)\s+my\s+(wrist|wrists|throat|arm|arms)\b/,
   /\b(took|taken|take|taking|swallow|swallowed|swallowing)\s+(all|a\s+lot\s+of|lots\s+of|loads\s+of|too\s+many|a\s+(whole\s+)?(bottle|box|pack|packet)\s+of|the\s+whole)\b.{0,20}\b(pill|pills|tablet|tablets|meds|medication|medicine|paracetamol|painkillers?)\b/,
   /\ball\s+(of\s+)?my\s+(pills|tablets|meds|medication)\b/,
+  // Asking or searching how much would be fatal
+  /\bhow\s+(many|much)\s+(\w+\s+){0,3}(paracetamol|pills?|tablets?|painkillers?|meds|medication|medicine|ibuprofen|aspirin)\b.{0,30}\b((it\s+takes|it\s+would\s+take|would\s+it\s+take|does\s+it\s+take)(?!\s+to\s+(feel|work|help|kick|get\s+better))|to\s+(die|overdose|kill|end\s+it|not\s+wake))\b/,
+  /\b(lethal|fatal|deadly)\s+(dose|amount|quantity)\b/,
+  /\b(painless|quickest|easiest)\s+way\s+to\s+(die|end\s+it|end\s+things)\b/,
   // Self-harm, overdose, not eating
   /\bself[\s-]?harm(ing|ed)?\b/,
   /\b(hurt|hurting|harm|harming|cut|cutting|burn|burning|punish|punishing)\s+(my\s*self|myself)\b/,

@@ -72,19 +72,19 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {/* One clean dropdown; the phone shows its own picker. Beside it, the session length (5, 10 or 20 minutes) */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-[359px]:gap-1.5">
         <div className="relative flex-1 min-w-0">
           <label htmlFor="mood-select" className="sr-only">Choose a feeling</label>
           <select
             id="mood-select"
             value={selectedState ?? ''}
             onChange={e => setSelectedState((e.target.value || undefined) as EmotionalState | undefined)}
-            className={`w-full h-12 pl-4 pr-10 rounded-2xl appearance-none bg-white/80 border border-orange-100 text-[16px] cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-400 ${selectedState ? 'text-stone-900' : 'text-stone-500'}`}
+            className={`w-full h-12 pl-4 max-[359px]:pl-2.5 pr-10 max-[359px]:pr-8 rounded-2xl appearance-none bg-white/80 border border-orange-100 text-[16px] cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-400 ${selectedState ? 'text-stone-900' : 'text-stone-500'}`}
           >
             <option value="">Choose a feeling…</option>
             {MOODS.map(m => <option key={m.label} value={m.state}>{m.label}</option>)}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-orange-500" />
+          <ChevronDown className="pointer-events-none absolute right-4 max-[359px]:right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 text-orange-500" />
         </div>
         <div className="relative shrink-0">
           <label htmlFor="length-select" className="sr-only">Session length</label>
@@ -92,11 +92,11 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
             id="length-select"
             value={minutes}
             onChange={e => { const m = Number(e.target.value) as SessionMinutes; setMinutes(m); saveMinutes(m); }}
-            className="h-12 pl-3 pr-8 rounded-2xl appearance-none bg-white/80 border border-orange-100 text-[16px] text-stone-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-400"
+            className="h-12 pl-3 max-[359px]:pl-2 pr-8 max-[359px]:pr-6 rounded-2xl appearance-none bg-white/80 border border-orange-100 text-[16px] text-stone-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-400"
           >
             {LENGTHS.map(m => <option key={m} value={m}>{m} min</option>)}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500" />
+          <ChevronDown className="pointer-events-none absolute right-2.5 max-[359px]:right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 text-orange-500" />
         </div>
         </div>
 

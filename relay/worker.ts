@@ -262,6 +262,8 @@ export default {
     // Claude only chose library lines; the session is built from those recorded lines alone
     const session = assemble(block.input);
     if (!session) return reply(502, { error: "no session" }, origin);
+    // Low mood with no sign of risk (owner, 20 Dec): the session runs, with a helpline link at the top
+    if (block.input?.lowMood === true) (session as any).supportLink = true;
     // Drasta's voice for each line (saved once, reused); if voicing fails, the session still comes back as text
     const voice = await voiceSession(env, session);
     // After the answer: record a few more library lines for the on-device practices (sleep wind-down, longer sessions)
