@@ -52,8 +52,10 @@ export function toLines(text: string): Line[] {
 
 // How Drasta's voice is recorded: slow, warm and soft, like a quiet companion guiding in the background (owner's requests, 19 Dec 2026).
 // VOICE_STYLE is part of every clip's name, so changing it here (and in src/voiceClips.ts) re-records each line once.
-export const VOICE_STYLE = "calm2";
-const VOICE_SETTINGS = { speed: 0.78, stability: 0.5, similarity_boost: 0.8, style: 0, use_speaker_boost: false };
+export const VOICE_STYLE = "calm3";
+// calm3 (20 Dec): the owner found the voice had drifted from their own. Stay close to the clone (high similarity,
+// speaker boost) at a near-natural pace; the unhurried feel comes from longer pauses between lines in the app.
+const VOICE_SETTINGS = { speed: 0.88, stability: 0.5, similarity_boost: 0.92, style: 0, use_speaker_boost: true };
 
 // The same words always map to the same saved clip, whoever the session is for
 export async function lineId(env: Env, text: string): Promise<string> {

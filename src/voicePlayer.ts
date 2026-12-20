@@ -20,7 +20,7 @@ export interface PlayingLine {
 
 const VOICE_LEVEL = 0.8;        // a little under full volume: a companion in the background, not a narrator
 const SOFTEN_ABOVE_HZ = 4500;   // ease the crisp top end
-const SOFTEN_BY_DB = -4;
+const SOFTEN_BY_DB = -2;
 
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
 function buffer(ctx: AudioContext, id: string): Promise<AudioBuffer | null> {

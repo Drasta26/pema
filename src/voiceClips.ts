@@ -26,7 +26,7 @@ export function clipUrl(id: string): Promise<string | null> {
 export const VOICE_ID = "DxSQekDdcCdMtjip36sF";
 export const VOICE_MODEL = "eleven_multilingual_v2";
 // The recording style (pace and steadiness): must match VOICE_STYLE in relay/worker.ts.
-export const VOICE_STYLE = "calm2";
+export const VOICE_STYLE = "calm3";
 
 /** The saved-clip id for a library line: must match lineId() in relay/worker.ts. */
 export async function lineClipId(text: string): Promise<string> {
