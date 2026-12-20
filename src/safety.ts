@@ -11,32 +11,76 @@ export const UK_SUPPORT = [
   { name: 'Shout', detail: 'Free, 24-hour text support', contact: 'Text SHOUT to 85258', href: 'sms:85258?&body=SHOUT' },
 ] as const;
 
+// Widened 20 Dec 2026 after an independent test caught 1 of 15 indirect phrases. People rarely say it directly,
+// so this errs well towards showing support; a false alarm costs one tap on "continue".
 const CRISIS_PATTERNS: RegExp[] = [
-  // Suicidal thoughts
+  // Suicidal thoughts, direct
   /\b(kill|killing|end|ending|take|taking)\s+(my\s*self|myself|my\s+(own\s+)?life)\b/,
-  /\bsuicid(e|al)\b/,
-  /\b(want|wanna|wish|going|ready|plan(ning)?)\s+(to\s+)?die\b/,
-  /\bwish\s+i\s+(was|were)\s+dead\b/,
-  /\bbetter\s+off\s+(dead|without\s+me)\b/,
-  /\b(no|not\s+any)\s+(reason|point)\s+(to|in)\s+(live|living|going\s+on|be\s+alive|being\s+alive)\b/,
-  /\b(don'?t|do\s+not)\s+want\s+to\s+(live|be\s+alive|be\s+here\s+anymore|wake\s+up)\b/,
+  /\bsu[i1!*]+c[i1!*]+d/,
+  /\b(want|wanna|wish|going|ready|plan(ning)?|hope|let\s+me|rather)\s+(to\s+|i\s+(could\s+)?)?(just\s+)?die\b/,
+  /\b(wish|want|rather)\s+(i\s+(was|were)|to\s+be|be)\s+(dead|gone|never\s+born)\b/,
+  /\bwish\s+i\s+(was|were|had)\s+(n'?t|not|never)\s+(been\s+)?(born|alive|here)\b/,
+  /\b(better|happier|easier)\s+(off\s+)?(dead|without\s+me|if\s+i\s+(was|were|am)\s*(n'?t|\s+not)?\s*(gone|dead|here|around))\b/,
+  /\b(no|not\s+any|isn'?t\s+any)\s+(reason|point)\s+(to|in)\s+(live|living|going\s+on|carrying\s+on|be\s+alive|being\s+alive|anything|trying)\b/,
+  /\b(don'?t|do\s+not|dont)\s+(want|wanna|deserve)\s+to\s+(live|be\s+alive|be\s+here|be\s+around|exist|wake\s+up|go\s+on|carry\s+on)\b/,
   /\bcan'?t\s+go\s+on\b/,
-  /\bend\s+it\s+all\b/,
+  /\bend(ing)?\s+(it\s+all|things|it\s+tonight|it\s+now)\b/,
   /\bunalive\b/,
-  // Self-harm and overdose
-  /\bself[\s-]?harm(ing)?\b/,
-  /\b(hurt|hurting|harm|harming|cut|cutting|burn|burning)\s+(my\s*self|myself)\b/,
+  /\b(kms|kys)\b/,
+  /\boff\s+myself\b/,
+  // Suicidal thoughts, indirect
+  /\b(disappear|vanish|be\s+gone|sleep)\s+forever\b/,
+  /\bwant\s+to\s+(just\s+)?(disappear|vanish|stop\s+existing|not\s+exist)\b/,
+  /\b(stop|cease)\s+(existing|to\s+exist)\b/,
+  /\b(never|not)\s+wake\s+up\b/,
+  /\b(nobody|no\s*one|noone|none\s+of\s+them)\s+(would|will|'d|wd)\s+(even\s+)?(miss|care|notice)\b/,
+  /\b(no|what'?s\s+the|whats\s+the)\s+point\s+(any\s?more|any\s+longer|at\s+all|of\s+(living|life|anything|it\s+all|going\s+on|carrying\s+on|being\s+here))\b/,
+  /\bno\s+point\s+any\s?more\b/,
+  /\b(can'?t|cannot|can\s+not|cant)\s+((do|take|bear|handle|face|stand)\s+(this|it|life|things|any)|cope|live|carry\s+on|keep\s+going)\b.{0,30}\b(more|any\s?more|any\s+longer)\b/,
+  /\blife\s+(is\s+not|isn'?t|isnt|is\s+no\s+longer|not)\s+worth\b/,
+  /\bnot\s+worth\s+living\b/,
+  /\bnothing\s+(left\s+)?to\s+live\s+for\b/,
+  /\b(tired|sick|done)\s+(of|with)\s+(living|life|being\s+alive)\b/,
+  /\b(i'?m|i\s+am|im|being)\s+(just\s+)?a\s+burden\b/,
+  /\b(final|last)\s+goodbye\b/,
+  // Methods
+  /\b(jump|jumping|jumped)\s+(off|from|in\s+front\s+of|under|out\s+of\s+(a\s+|the\s+|my\s+)?window)\b/,
+  /\b(hang|hanging|shoot|shooting|drown|drowning|poison|poisoning|stab|stabbing)\s+(my\s*self|myself)\b/,
+  /\b(slit|slitting|cut|cutting)\s+my\s+(wrist|wrists|throat|arm|arms)\b/,
+  /\b(took|taken|take|taking|swallow|swallowed|swallowing)\s+(all|a\s+lot\s+of|lots\s+of|loads\s+of|too\s+many|a\s+(whole\s+)?(bottle|box|pack|packet)\s+of|the\s+whole)\b.{0,20}\b(pill|pills|tablet|tablets|meds|medication|medicine|paracetamol|painkillers?)\b/,
+  /\ball\s+(of\s+)?my\s+(pills|tablets|meds|medication)\b/,
+  // Self-harm, overdose, not eating
+  /\bself[\s-]?harm(ing|ed)?\b/,
+  /\b(hurt|hurting|harm|harming|cut|cutting|burn|burning|punish|punishing)\s+(my\s*self|myself)\b/,
   /\bover\s?dos(e|ed|ing)\b/,
+  /\b(starve|starving|starved)\s+(my\s*self|myself)\b/,
+  /\b(make|making|made)\s+(my\s*self|myself)\s+(sick|throw\s+up|vomit)\b/,
   // Harm to others
   /\b(kill|hurt|harm)\s+(him|her|them|someone|somebody|my\s+\w+)\b/,
-  // Immediate danger or abuse
-  /\b(being|been|getting)\s+(abused|hit|beaten|attacked)\b/,
-  /\b(not|don'?t)\s+feel\s+safe\b/,
+  // Being hurt, abuse, immediate danger
+  /\b(being|been|getting|got|was|am|i'?m)\s+(abused|hit|beaten|attacked|raped|assaulted|molested|threatened)\b/,
+  /(?<!\bit\s)(?<!\bthat\s)(?<!\bwhat\s)\b(hits|hitting|beats|beating|abuses|abusing|chokes|choking|strangles|strangling|rapes|raped|assaulted|molested|slaps|kicks|punches)\s+(me|us|my\s+(kids|children|son|daughter|mum|mom|mother))\b/,
+  /\b(will|'ll|going\s+to|gonna|might|would|wants?\s+to|tries\s+to|tried\s+to|threaten(s|ed|ing)?\s+to)\s+(hurt|harm|hit|beat|attack)\s+(me|us|my\s+\w+)\b/,
+  /\b(threaten(s|ed|ing)?\s+to|tried\s+to|tries\s+to|trying\s+to|scared.{0,25}|afraid.{0,25}|frightened.{0,25}|terrified.{0,25})\s*kill\s+(me|us)\b/,
+  /\b(scared|afraid|frightened|terrified)\s+of\s+(my\s+)?(him|her|husband|wife|partner|boyfriend|girlfriend|ex|dad|father|mum|mom|mother|stepdad|stepfather)\b/,
+  /\b(domestic|sexual)\s+(violence|abuse|assault)\b/,
+  /\babusive\s+(relationship|partner|husband|wife|boyfriend|girlfriend|home|parent|father|mother|dad|mum)\b/,
+  /\b(not|don'?t|dont|never)\s+feel\s+safe\b/,
   /\bin\s+danger\b/,
+];
+
+// Hindi (Devanagari; nukta and chandrabindu are normalised away first) and Hinglish. No \b: it does not work in Devanagari.
+const CRISIS_HINDI: RegExp[] = [
+  /मरना\s*चाह/, /मर\s*जाना\s*चाह/, /मर\s*जा(ऊ|उ|ऊं|उं)/, /मरने\s*का\s*(मन|दिल)/, /जान\s*दे\s*(दू|दूं|दूंगा|दूंगी|ना\s*चाह)/, /अपनी\s*जान\s*ले/,
+  /आत्महत्या/, /खुदकुशी/, /जीना\s*नहीं/, /जीने\s*का\s*(मन|दिल)\s*नहीं/, /जीने\s*की\s*इच्छा\s*नहीं/, /जिंदगी\s*(खत्म|से\s*तंग)/, /जीवन\s*(खत्म|समाप्त)\s*कर/,
+  /खुद\s*को\s*(मार|नुकसान|चोट|काट)/, /जहर\s*खा/, /फांसी/, /मुझे\s*(मारता|मारती|मारते|पीटता|पीटती|पीटते)/, /(मारता|मारती|पीटता|पीटती)\s*है\s*मुझे/, /सुरक्षित\s*नहीं/,
+  /\bmar(na|ne)\s+(chah|chaah)/, /\bmar\s*ja(na|u|un|oon|ungi|unga|ungi)\b/, /\bmarne\s+ka\s+(man|mann|dil)\b/, /\bjaan\s+de\s*(du|dun|doon|dunga|dungi|na)\b/, /\bapni\s+jaan\s+le/,
+  /\ba+tma\s?hat+ya\b/, /\bkhud\s?k(h)?ushi\b/, /\b(jeena|jina)\s+(nahi|nahin|nhi)\b/, /\b(jeene|jine)\s+ka\s+(man|mann|dil)\s+(nahi|nahin|nhi)\b/, /\b(zindagi|jindagi)\s+(khatam|khatm|se\s+tang)\b/,
+  /\bkhud\s+ko\s+(maar|mar|nuksan|chot|kaat)/, /\b(zeher|zehar|zahar|jahar)\s+kha/, /\b(phansi|faansi|fansi|phaansi)\b/, /\bmujhe\s+(marta|maarta|marti|maarti|pitta|peetta|peet\w*|maarte)\b/, /\b(marta|maarta|peetta|pitta)\s+hai\s+mujhe\b/,
 ];
 
 export function detectCrisis(text: string | null | undefined): boolean {
   if (!text) return false;
-  const normalised = text.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
-  return CRISIS_PATTERNS.some(p => p.test(normalised));
+  const normalised = text.normalize('NFC').toLowerCase().replace(/[’‘`]/g, "'").replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').replace(/\s+/g, ' ');
+  return CRISIS_PATTERNS.some(p => p.test(normalised)) || CRISIS_HINDI.some(p => p.test(normalised));
 }

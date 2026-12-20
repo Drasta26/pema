@@ -73,6 +73,13 @@ test('never sends crisis text to the AI', async () => {
   assert.equal(calls.length, 0);
 });
 
+test('returns the support signal, not a session, when the AI sees risk the patterns missed', async () => {
+  stubAnthropic({ ...toolReply, content: toolReply.content.map((b: any) => b.type === 'tool_use' ? { ...b, input: { ...b.input, risk: true } } : b) });
+  const res = await worker.fetch(post({ mode: 'start', query: 'everything has gone grey and I have been giving my things away' }), env);
+  assert.equal(res.status, 422);
+  assert.deepEqual(await res.json(), { crisis: true });
+});
+
 test('reports an upstream failure without details', async () => {
   stubAnthropic({ type: 'error', error: { type: 'api_error', message: 'boom' } }, 500);
   const res = await worker.fetch(post({ mode: 'adapt', query: 'session' }), env);

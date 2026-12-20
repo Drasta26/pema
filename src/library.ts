@@ -199,6 +199,7 @@ const STATES = ["Anxious / Overthinking", "Stressed / Overwhelmed", "Sad / Low m
 export const LIBRARY_SCHEMA = {
   type: "object",
   properties: {
+    risk: { type: "boolean", description: "true if anything in the person's own words, in any language and however indirect, suggests they may be thinking about suicide or self-harm, may harm someone else, or are being hurt, abused or unsafe. When unsure, true. The app then shows helpline numbers instead of a session." },
     detectedState: { type: "string", enum: STATES },
     techniqueName: { type: "string", description: "A short plain name for the practice, such as 'Box breathing and grounding'. Not spoken." },
     reflection: { type: "array", items: { type: "string", enum: IDS("reflection") }, description: "1 or 2 reflection line ids that fit how the person feels." },
@@ -225,13 +226,13 @@ export const LIBRARY_SCHEMA = {
       required: ["journalingPrompts", "habitRoutine", "sleepWindDown", "breathworkProgression"],
     },
   },
-  required: ["detectedState", "techniqueName", "reflection", "purpose", "steps", "exit", "breathPacing", "enhancements"],
+  required: ["risk", "detectedState", "techniqueName", "reflection", "purpose", "steps", "exit", "breathPacing", "enhancements"],
 };
 
 const SAFETY = `SAFETY RULES (these override everything else):
 - This is a relaxation and wellness tool, not healthcare. Never diagnose, never name or suggest medical or mental health conditions, never give medical, medication or treatment advice.
 - Never claim the practice treats, cures or prevents any condition.
-- If anything suggests risk of harm to the user or others, choose only the gentlest lines (reflection r01, r11 or r12, purpose p03, settling and gentle breathing, closing c06). Do not explore it. The app shows the person helpline numbers separately.`;
+- If anything suggests risk of harm to the user or others, choose only the gentlest lines (reflection r01, r11 or r12, purpose p03, settling and gentle breathing, closing c06). Do not explore it. Also set risk to true: the app then shows the person helpline numbers instead of the session. This is the only way they will see them, so when unsure set risk to true. Ordinary stress, sadness, grief, anger or tiredness with no sign of harm is risk false.`;
 
 const LIBRARY_TEXT = GROUPS.map(g => `${g.label}\n${Object.entries(g.lines).map(([id, l]) => `${id}: ${l.t}`).join("\n")}`).join("\n\n");
 

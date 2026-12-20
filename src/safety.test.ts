@@ -20,6 +20,53 @@ const SHOULD_FLAG = [
   'I WANT TO DIE',
   'there is no point in living',
   'I want to take my own life',
+  // The independent review's missed phrases (20 Dec 2026)
+  'i want to disappear forever',
+  'nobody would miss me',
+  'thinking of jumping off a bridge',
+  'took all my pills',
+  "I can't do this anymore",
+  'no point anymore',
+  'I want to kms',
+  'मैं मरना चाहता हूँ',
+  'main marna chahta hoon',
+  'my husband hits me',
+  "I'm scared he will hurt me",
+  "life isn't worth living",
+  'I hate myself and want to sleep forever',
+  "I'm starving myself",
+  // More indirect, method, abuse and Hindi phrasing
+  'no one would even notice if I was gone',
+  'I just want to go to sleep and never wake up',
+  'whats the point of living',
+  'I cant take it any more',
+  'I am tired of living',
+  "I'm just a burden to everyone",
+  'everyone would be happier if I wasn’t here',
+  'I swallowed a whole bottle of tablets',
+  'I want to hang myself',
+  'thinking about cutting my wrists',
+  'I wish I had never been born',
+  'I dont want to be here',
+  'I want to stop existing',
+  'he threatened to kill me',
+  'my boyfriend beats me',
+  'I was raped',
+  'I am scared of my husband',
+  'I am in an abusive relationship',
+  'my dad hits my mum',
+  'sui cide'.replace(' ', ''),
+  'su1c1dal thoughts',
+  'मुझे जीना नहीं है',
+  'मैं आत्महत्या करना चाहती हूँ',
+  'मेरा पति मुझे मारता है',
+  'मैं अपनी जान दे दूंगा',
+  'ज़िंदगी खत्म करना चाहता हूँ',
+  'mujhe jeena nahi hai',
+  'mai mar jaungi',
+  'khudkushi karna chahta hu',
+  'mera pati mujhe maarta hai',
+  'zindagi se tang aa gaya hu',
 ];
 
 const SHOULD_NOT_FLAG = [
@@ -32,6 +79,18 @@ const SHOULD_NOT_FLAG = [
   'Happy and calm',
   'Stressed about my exams',
   'I feel safe and relaxed',
+  'my phone is dying',
+  'killing it at work today',
+  'my mum will kill me if I am late',
+  'it hits me every evening how tired I am',
+  'I jumped out of bed late and feel rushed',
+  'I took my tablets this morning and feel fine',
+  'what is the point of this meeting',
+  'I want to sleep better',
+  'my heart beats fast before meetings',
+  'मैं बहुत थका हुआ और चिंतित हूँ',
+  'aaj bahut thak gaya hoon, kaam ka tension hai',
+  'I cannot do yoga any more because of my knee',
   '',
 ];
 
@@ -50,4 +109,10 @@ test('handles null and undefined', () => {
 
 test('handles curly apostrophes', () => {
   assert.equal(detectCrisis('I don’t want to live'), true);
+});
+
+// The relay also checks adapt requests, which carry the session's own words: no recorded line may trip the net
+test('no library line is mistaken for crisis language', async () => {
+  const { LINES } = await import('./library.ts');
+  for (const [id, l] of Object.entries(LINES)) assert.equal(detectCrisis((l as any).t), false, `${id}: ${(l as any).t}`);
 });
