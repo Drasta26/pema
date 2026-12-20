@@ -450,6 +450,35 @@ var MENTAL_SPA_STEPS = [
 var spaSentences = (guidance) => guidance.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
 var SPA_LINES = MENTAL_SPA_STEPS.map((s) => spaSentences(s.guidance));
 
+// src/retakes.ts
+var TAKES = Object.fromEntries([
+  "Lie down and get comfortable in your bed.",
+  "The day is done, and nothing more needs doing tonight.",
+  "Let your breathing slow down by itself.",
+  "With each breath out, sink a little further into the bed.",
+  "Let your forehead and your eyes soften.",
+  "Let your shoulders, arms and hands go loose.",
+  "Let your belly and your back soften.",
+  "Let your legs and feet grow heavy and warm.",
+  "If thoughts come, let them wait until tomorrow.",
+  "There is no need to try to sleep.",
+  "Just rest, and keep your breath slow and soft.",
+  "Count each breath out, from ten down to one.",
+  "If you lose count, begin again at ten.",
+  "Stay with your breath.",
+  "Just this breath.",
+  "Thoughts will come, so let them pass and come back.",
+  "Rest in the quiet.",
+  "There's no need to open your eyes.",
+  "Rest now, and let sleep come in its own time.",
+  "Good night."
+].map((t) => [t.toLowerCase(), 2]));
+var RETAKE_TEXTS = Object.keys(TAKES);
+function takeMark(text) {
+  const n = TAKES[text];
+  return n ? `|take${n}` : "";
+}
+
 // relay/worker.ts
 var ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 var MODEL = "claude-sonnet-5-5";
@@ -474,7 +503,8 @@ function toLines(text) {
 var VOICE_STYLE = "calm4";
 var VOICE_SETTINGS = { speed: 0.88, stability: 0.5, similarity_boost: 0.92, style: 0, use_speaker_boost: true };
 async function lineId(env, text) {
-  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const words = text.toLowerCase().replace(/\s+/g, " ").trim();
+  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${words}${takeMark(words)}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -547,7 +577,7 @@ var LIBRARY_PER_REQUEST = 8;
 async function recordLibrary(env) {
   if (!env.ELEVENLABS_API_KEY || !env.VOICE_ID || !env.VOICE_CACHE) return;
   const texts = Object.values(LINES).map((l) => l.t);
-  const marker = `group:library:${VOICE_STYLE}:${await lineId(env, texts.join("|"))}`;
+  const marker = `group:library:${VOICE_STYLE}:${await lineId(env, texts.map((t) => t + takeMark(t.toLowerCase())).join("|"))}`;
   if (await env.VOICE_CACHE.get(marker, "arrayBuffer")) return;
   const saved = await Promise.all(texts.map(async (t) => !!await env.VOICE_CACHE.get(await lineId(env, t), "arrayBuffer")));
   const missing = texts.filter((_, i) => !saved[i]);
