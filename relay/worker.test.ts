@@ -280,3 +280,71 @@ test('after an answer the relay records the rest of the library a few lines at a
   await recordLibrary(venvWith(bad) as any);
   assert.equal(bad.data.size, 0);
 });
+
+// ---- Ask Drasta ----
+const askPost = (body: unknown, path = '/ask') =>
+  new Request(`https://relay.test${path}`, { method: 'POST', headers: { origin: APP, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const askReply = (out: unknown) => ({ id: 'msg_2', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 },
+  content: [{ type: 'text', text: JSON.stringify(out) }] });
+function memKV() {
+  const m = new Map<string, ArrayBuffer>();
+  return { m, get: async (k: string) => m.get(k) ?? null, put: async (k: string, v: ArrayBuffer) => { m.set(k, v); } };
+}
+
+test('ask: answers app questions with the small model and fixed instructions', async () => {
+  const calls = stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Tap Begin after choosing a feeling.', source: '' }));
+  const res = await worker.fetch(askPost({ question: 'How do I start a session?' }), env);
+  assert.equal(res.status, 200);
+  const body: any = await res.json();
+  assert.equal(body.answer, 'Tap Begin after choosing a feeling.');
+  assert.equal(calls[0].model, 'claude-haiku-5-5');
+  assert.match(calls[0].system[0].text, /Answer ONLY from the sources/);
+});
+
+test('ask: off-topic and medical questions get the fixed refusal', async () => {
+  stubAnthropic(askReply({ risk: false, on_topic: false, answer: '', source: '' }));
+  const body: any = await (await worker.fetch(askPost({ question: 'Should I stop my sertraline?' }), env)).json();
+  assert.equal(body.refused, true);
+  assert.match(body.answer, /I can only help with questions about PeMA/);
+});
+
+test('ask: crisis words never reach the AI', async () => {
+  const calls = stubAnthropic(askReply({}));
+  const res = await worker.fetch(askPost({ question: 'I want to kill myself' }), env);
+  assert.equal(res.status, 422);
+  assert.equal(calls.length, 0);
+});
+
+test('ask: the AI risk flag shows support', async () => {
+  stubAnthropic(askReply({ risk: true, on_topic: false, answer: '', source: '' }));
+  const res = await worker.fetch(askPost({ question: 'nobody would notice if I was gone' }), env);
+  assert.equal(res.status, 422);
+});
+
+test('ask: rejects empty or long questions', async () => {
+  assert.equal((await worker.fetch(askPost({ question: ' ' }), env)).status, 400);
+  assert.equal((await worker.fetch(askPost({ question: 'x'.repeat(301) }), env)).status, 400);
+});
+
+test('ask: daily total cap', async () => {
+  const kv = memKV();
+  kv.m.set(`ask:count:${new Date().toISOString().slice(0, 10)}`, new TextEncoder().encode('300').buffer as ArrayBuffer);
+  const calls = stubAnthropic(askReply({}));
+  const body: any = await (await worker.fetch(askPost({ question: 'How do I start?' }), { ...env, VOICE_CACHE: kv } as any)).json();
+  assert.equal(body.refused, true);
+  assert.match(body.answer, /ask again tomorrow/);
+  assert.equal(calls.length, 0);
+});
+
+test('ask voice: only answers the relay wrote can be voiced', async () => {
+  const kv = memKV();
+  const venv: any = { ...env, VOICE_CACHE: kv, ELEVENLABS_API_KEY: 'x', VOICE_ID: 'v' };
+  stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Tap Begin.', source: '' }));
+  const body: any = await (await worker.fetch(askPost({ question: 'How do I start?' }), venv)).json();
+  assert.match(body.voiceId, /^[0-9a-f]{32}$/);
+  const unknown = await worker.fetch(askPost({ id: '0'.repeat(32) }, '/ask/voice'), venv);
+  assert.equal(unknown.status, 404);
+  globalThis.fetch = (async () => new Response(new Uint8Array([1, 2]), { status: 200 })) as typeof fetch;
+  const ok: any = await (await worker.fetch(askPost({ id: body.voiceId }, '/ask/voice'), venv)).json();
+  assert.equal(ok.id, body.voiceId);
+});

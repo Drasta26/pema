@@ -11,6 +11,7 @@ import SupportPanel from './components/SupportPanel';
 import { FEEDBACK_EMAIL, SESSIONS } from './links';
 import { sessionsOn } from './sessions';
 import SessionsPanel from './components/SessionsPanel';
+import AskPanel from './components/AskPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import InstallHelp from './components/InstallHelp';
@@ -32,7 +33,7 @@ import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
 import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
-import { LotusIcon, SitIcon, StonesIcon, TilesIcon } from './components/NavIcons';
+import { LotusIcon, SitIcon, AskIcon, StonesIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
   id: string;
@@ -61,7 +62,7 @@ export default function App() {
   const [showDataPanel, setShowDataPanel] = useState(false);
   const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
-  const [tab, setTab] = useState<'checkin' | 'practise' | 'history' | 'more'>('checkin');
+  const [tab, setTab] = useState<'checkin' | 'practise' | 'ask' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
   const [applyUpdate, setApplyUpdate] = useState<(() => void) | null>(null);
 
@@ -489,6 +490,7 @@ export default function App() {
           )}
 
           {/* Local Session Logs inside mobile feed on dashboard screen */}
+          {currentScreen === 'checkin' && tab === 'ask' && <AskPanel onCrisis={() => showCrisisSupport('checkin')} />}
           {currentScreen === 'checkin' && tab === 'history' && (
             <Journey
               history={history}
@@ -515,10 +517,11 @@ export default function App() {
 
         {/* Bottom menu, only on the home pages; sessions use the full screen */}
         {currentScreen === 'checkin' && (
-          <nav className="glass-dock z-10 grid grid-cols-4 gap-1 p-1 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))]" aria-label="Pages">
+          <nav className="glass-dock z-10 grid grid-cols-5 gap-1 p-1 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))]" aria-label="Pages">
             {([
               ['checkin', 'Check-in', LotusIcon],
               ['practise', 'Practise', SitIcon],
+              ['ask', 'Ask', AskIcon],
               ['history', 'Journey', StonesIcon],
               ['more', 'More', TilesIcon],
             ] as const).map(([key, label, Icon]) => (

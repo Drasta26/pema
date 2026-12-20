@@ -1,0 +1,52 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { asksLeft, countAsk, checkQuestion, askSystem, ASK_PER_DAY, ASK_REFUSAL } from './askDrasta.ts';
+import { detectCrisis } from './safety.ts';
+
+test('device limit: 10 a day, resets the next day', () => {
+  let raw: string | null = null;
+  for (let i = 0; i < ASK_PER_DAY; i++) raw = countAsk(raw, '2026-12-20');
+  assert.equal(asksLeft(raw, '2026-12-20'), 0);
+  assert.equal(asksLeft(raw, '2026-12-21'), ASK_PER_DAY);
+  assert.equal(asksLeft('not json'), ASK_PER_DAY);
+});
+
+test('questions are trimmed and capped', () => {
+  assert.equal(checkQuestion({ question: '  How long is the sleep wind-down? ' }), 'How long is the sleep wind-down?');
+  assert.equal(checkQuestion({ question: '' }), null);
+  assert.equal(checkQuestion({ question: 'x'.repeat(301) }), null);
+  assert.equal(checkQuestion('x'), null);
+});
+
+test('instructions keep it to PeMA and the articles, no medical advice, risk flag', () => {
+  const s = askSystem();
+  assert.match(s, /Answer ONLY from the sources/);
+  assert.match(s, /medical/);
+  assert.match(s, /risk to true/);
+  assert.match(s, /<about_pema>/);
+});
+
+test('fixed refusal never trips the crisis check', () => {
+  assert.equal(detectCrisis(ASK_REFUSAL), false);
+});
+
+test('articles are split into short pages, nothing lost, Lumbini piece credited with refuge spelled right', async () => {
+  const { ARTICLES, articlePages } = await import('./askDrasta.ts');
+  const a = ARTICLES.find(x => x.id === 'five-thieves')!;
+  const pages = articlePages(a.fullText!);
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  for (const p of pages) assert.ok(words(p.join(' ')) <= 90, `page too long: ${words(p.join(' '))}`);
+  assert.equal(words(pages.flat().join(' ')), words(a.fullText!.join(' ')));
+  assert.match(a.credit!, /First published in Lumbini 25/);
+  assert.ok(a.fullText!.at(-1)!.includes('I take refuge in'));
+  assert.ok(!a.fullText!.join(' ').includes('refuse in'));
+});
+
+test('Mind Spa article in full, credited, every page short, no health claims passed on by Ask Drasta', async () => {
+  const { ARTICLES, articlePages, askSystem } = await import('./askDrasta.ts');
+  const a = ARTICLES.find(x => x.id === 'mind-spa')!;
+  assert.match(a.credit!, /First published in Lumbini/);
+  for (const n of [38, 60, 90]) for (const p of articlePages(a.fullText!, n)) assert.ok(p.join(' ').split(/\s+/).length <= n + 25);
+  assert.ok(!a.fullText!.some(l => l.includes('picture below')));
+  assert.match(askSystem(), /Never pass on health or medical claims/);
+});
