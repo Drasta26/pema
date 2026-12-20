@@ -217,6 +217,7 @@ export default function App() {
       const updatedSession = stripPauseMarkers(await generateAdaptiveFeedback(session, feedbackType, userText));
       // Maintain session ID for history consistency
       updatedSession.id = session.id;
+      if (session.supportLink) updatedSession.supportLink = true;
       setSession(updatedSession);
     } catch (err: any) {
       if (err?.name === 'CrisisSignal') { showCrisisSupport('player'); return; }
@@ -467,6 +468,7 @@ export default function App() {
               onAdaptiveFeedback={handleAdaptiveFeedback}
               isLoadingFeedback={isLoadingFeedback}
               onExitSession={() => setCurrentScreen('exit')}
+              onSupport={() => showCrisisSupport('player')}
             />
           )}
 

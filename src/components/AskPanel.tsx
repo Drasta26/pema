@@ -84,7 +84,7 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
 
         {result && (
           <div className="rounded-2xl border border-orange-100 bg-white/70 p-3 space-y-2" aria-live="polite">
-            <p className="text-[15px] text-stone-800 leading-snug">{result.answer}</p>
+            <p className="text-[15px] [@media(max-height:620px)]:text-[14px] text-stone-800 leading-snug">{result.answer}</p>
             {result.source && !result.source.url && <p className="text-[13px] text-orange-700">From "{result.source.title}", {result.source.publication}</p>}
             {result.source?.url && (
               <a href={result.source.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[13px] text-orange-700">

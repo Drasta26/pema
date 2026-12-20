@@ -13,11 +13,23 @@ export class CrisisSignal extends Error {
 }
 
 // Ask the relay for a session object. The relay chooses the prompt for the mode and returns the tool input.
+// On a weak signal the person is not left waiting: after this long the on-device session is used instead
+export const RELAY_WAIT_MS = 15000;
 async function callClaude(mode: "start" | "adapt", userQuery: string): Promise<any> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), RELAY_WAIT_MS);
+  try {
+    return await askRelay(mode, userQuery, stop.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function askRelay(mode: "start" | "adapt", userQuery: string, signal: AbortSignal): Promise<any> {
   const res = await fetch(SESSION_RELAY, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ mode, query: userQuery }),
+    signal,
   });
   // The relay saw risk in the words (its patterns or the AI's own reading): show support, never a fallback session
   if (res.status === 422) throw new CrisisSignal();
@@ -63,11 +75,14 @@ const sessionCache = new Map<string, any>();
 // The chosen length (5, 10 or 20 minutes): the personalised session is the core, and longer ones add quiet
 // blocks from the same recorded library on the device (lengthen in offlineSessions.ts)
 export async function generateInitialSession(input: { description?: string; explicitState?: string; minutes?: SessionMinutes }): Promise<MeditationSession> {
-  return lengthen(await fiveMinuteSession(input), input.minutes ?? 5);
+  const session = await lengthen(await fiveMinuteSession(input), input.minutes ?? 5);
+  // Low mood (the AI's reading, or a low or numb feeling chosen or matched on the device): a helpline link at the top
+  return session.supportLink || LOW_STATES.includes(session.state) ? { ...session, supportLink: true } : session;
 }
+const LOW_STATES: EmotionalState[] = ['Sad / Low mood', 'Emotionally numb / Disconnected'];
 
 // Words that mean bedtime: used only when the AI cannot be reached, to choose the sleep wind-down on the device
-export const BEDTIME = /\b(can'?t sleep|cannot sleep|can'?t get to sleep|fall asleep|falling asleep|get to sleep|going to bed|go to bed|in bed|bedtime|bed time|insomnia|wind down for (the )?night|before (i )?sleep|awake at night|lying awake)\b/i;
+export const BEDTIME = /\b(can'?t sleep|cannot sleep|can'?t get to sleep|fall asleep|falling asleep|get to sleep|going to bed|go to bed|in bed|bedtime|bed time|insomnia|wind down for (the )?night|before (i )?sleep|awake at night|lying awake|awake since|wide awake|switch off at night|middle of the night|keep waking|woke up at [1-5]|sleepless)\b/i;
 
 async function fiveMinuteSession(input: { description?: string; explicitState?: string }): Promise<MeditationSession> {
   let targetState: EmotionalState = 'Neutral / Balanced';
@@ -167,6 +182,7 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
       exitInstructions: data.exitInstructions || "When you're ready, open your eyes.",
       // Voice only matches when the steps are Claude's own
       voice: data.__voice,
+      ...(data.supportLink === true ? { supportLink: true } : {}),
       enhancements: data.enhancements
     };
 

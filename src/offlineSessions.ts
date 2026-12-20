@@ -77,7 +77,7 @@ function build(state: EmotionalState, plan: Plan, reflection = plan.reflection, 
   const s = assemble({
     detectedState: state, techniqueName: plan.name, reflection, purpose: plan.purpose, steps: plan.steps, exit: plan.exit,
     breathPacing: plan.pacing, enhancements: ENHANCEMENTS,
-  }, 12, minutes);
+  }, 16, minutes);
   if (!s) throw new Error(`offline plan for ${state} is not valid`); // guarded by offlineSessions.test.ts
   return {
     id: `sess_local_${Date.now()}`, state, techniqueName: s.techniqueName, stateReflection: s.stateReflection, purpose: s.purpose,
@@ -127,12 +127,20 @@ export const SLEEP_MINUTES = 10;
 export const SLEEP_PLAN: Plan = { name: SLEEP_NAME, reflection: ["r11"], purpose: "p15",
   steps: [["w01", "s08", "w02"], ["e01", "e02", "e03"], ["w03", "w04"], ["w05", "w06"], ["w07", "w08"], ["t04", "t06"], ["w09", "w10"], ["w12", "w13"], ["w11"]],
   exit: ["c08", "c09", "c10"], pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
-export function sleepSession(): MeditationSession {
-  return build("Tired / Burnout", SLEEP_PLAN, SLEEP_PLAN.reflection, SLEEP_MINUTES);
+// Twenty minutes at bedtime (from the five-user test: 20 was chosen and 10 was given): the same wind-down with a slow
+// body scan and more heavy-and-rested lines added, all already recorded. It still never asks for open eyes.
+export const SLEEP_PLAN_LONG: Plan = { ...SLEEP_PLAN,
+  steps: [["w01", "s08", "w02"], ["e01", "e02", "e03"], ["w03", "w04"], ["y01", "y02", "y03"], ["y04", "y05", "y06"], ["y07", "y08", "y09"],
+    ["w05", "w06"], ["w07", "w08"], ["t01", "t02", "t03"], ["t04", "t06"], ["w09", "w10"], ["w12", "w13"], ["t05"], ["w11"]] };
+const sleepPlan = (minutes: number) => (minutes >= 20 ? SLEEP_PLAN_LONG : SLEEP_PLAN);
+export function sleepSession(minutes: number = SLEEP_MINUTES): MeditationSession {
+  const plan = sleepPlan(minutes);
+  return build("Tired / Burnout", plan, plan.reflection, minutes >= 20 ? 20 : SLEEP_MINUTES);
 }
-export async function sleepVoice(): Promise<SessionVoice | undefined> {
+export async function sleepVoice(minutes: number = SLEEP_MINUTES): Promise<SessionVoice | undefined> {
+  const plan = sleepPlan(minutes);
   try {
-    return { intro: await clipsFor([...SLEEP_PLAN.reflection, SLEEP_PLAN.purpose]), steps: await Promise.all(SLEEP_PLAN.steps.map(clipsFor)), exit: await clipsFor(SLEEP_PLAN.exit) };
+    return { intro: await clipsFor([...plan.reflection, plan.purpose]), steps: await Promise.all(plan.steps.map(clipsFor)), exit: await clipsFor(plan.exit) };
   } catch {
     return undefined;
   }
@@ -152,7 +160,7 @@ const withPause = (id: string) => `${LINES[id].t} [pause ${LINES[id].p}s]`;
 
 export async function lengthen(session: MeditationSession, minutes: SessionMinutes): Promise<MeditationSession> {
   if (minutes <= 5 || session.steps.length < 2) return session;
-  // Om chanting has its own length; a sleep wind-down asked for at 10 or 20 minutes is the ten-minute bedtime practice
+  // Om chanting has its own length; a sleep wind-down asked for at 10 or 20 minutes is the bedtime practice of that length
   if (session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
   // The humming bee breath is a fixed practice too: asked for at 10 or 20 minutes, it is the seven-minute one
   if (session.techniqueName === BEE_NAME) {
@@ -160,8 +168,8 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
     return { ...beeSession(), ...(voice ? { voice } : {}) };
   }
   if (session.techniqueName === SLEEP_NAME) {
-    const voice = await sleepVoice();
-    return { ...sleepSession(), ...(voice ? { voice } : {}) };
+    const voice = await sleepVoice(minutes);
+    return { ...sleepSession(minutes), ...(voice ? { voice } : {}) };
   }
   const said = [session.stateReflection, session.exitInstructions, ...session.steps].join(" ");
   const blocks = EXTRA_BLOCKS.map(b => b.filter(id => !said.includes(LINES[id].t))).filter(b => b.length > 0).slice(0, EXTRA_COUNT[minutes]);
