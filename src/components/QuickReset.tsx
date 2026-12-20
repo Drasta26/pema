@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { lineClipId } from '../voiceClips';
+import { clipBlob, lineClipId } from '../voiceClips';
 import { playLine, type PlayingLine } from '../voicePlayer';
 
 interface QuickResetProps {
@@ -8,15 +8,23 @@ interface QuickResetProps {
   onComplete: () => void;
 }
 
+const INTRO = 6;   // "Sit comfortably. We will do counted breathing."
 const INHALE = 4;
 const EXHALE = 6;
-const TOTAL = 60; // six slow breaths
+const TOTAL = 60;  // six slow breaths
 
-// One-tap, no-typing reset: six breaths with a longer out-breath. Runs fully
-// on the device with no AI call. Drasta's voice says each breath in and out, so nobody has to watch the
-// screen (owner, 20 Dec). If the clips cannot be fetched, the reset carries on silently.
+type Cue = 'sit' | 'plan' | 'in' | 'out' | 'two' | 'three' | 'four' | 'five' | 'six' | 'end';
+// When each count is spoken after the start of a breath in or out (ms). "Breathe in" stands for one.
+const COUNT_FROM_MS = 1350;
+const COUNT_EVERY_MS = 900;
+const IN_COUNTS: Cue[] = ['two', 'three', 'four'];
+const OUT_COUNTS: Cue[] = ['two', 'three', 'four', 'five', 'six'];
+
+// One-tap, no-typing reset: six breaths with a longer out-breath. Runs fully on the device with no AI call.
+// Drasta's voice opens with "Sit comfortably. We will do counted breathing.", then counts every breath in and
+// out, so nobody has to watch the screen (owner, 20 Dec). If the clips cannot be fetched, it carries on silently.
 export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
-  const [elapsed, setElapsed] = useState(0);
+  const [elapsed, setElapsed] = useState(-INTRO);
 
   useEffect(() => {
     if (elapsed >= TOTAL) {
@@ -27,30 +35,46 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
     return () => clearTimeout(timer);
   }, [elapsed]);
 
-  // Voice guide: one short line at the start of each breath in and each breath out, and one at the end
+  // --- Voice guide ---
   const speaking = useRef<PlayingLine | null>(null);
   const alive = useRef(true);
-  const say = (key: 'start' | 'in' | 'out' | 'end') => {
-    import('../library')
-      .then(({ RESET_LINES }) => lineClipId(RESET_LINES[key]))
-      .then(id => (alive.current || key === 'end' ? playLine(id, () => {}) : null))
-      .then(line => { if (!line) return; if (!alive.current && key !== 'end') { line.stop(); return; } speaking.current = line; })
+  const timers = useRef<number[]>([]);
+  const ids = useRef<Promise<Record<Cue, string>> | null>(null);
+  const cueIds = () => {
+    if (!ids.current) {
+      ids.current = import('../library').then(async ({ RESET_LINES }) => {
+        const entries = await Promise.all((Object.keys(RESET_LINES) as Cue[]).map(async k => [k, await lineClipId(RESET_LINES[k])] as const));
+        entries.forEach(([, id]) => { clipBlob(id); });   // fetch ahead, so each cue starts on time
+        return Object.fromEntries(entries) as Record<Cue, string>;
+      });
+    }
+    return ids.current;
+  };
+  const say = (cue: Cue) => {
+    cueIds()
+      .then(map => (alive.current || cue === 'end' ? playLine(map[cue], () => {}) : null))
+      .then(line => { if (!line) return; if (!alive.current && cue !== 'end') { line.stop(); return; } speaking.current = line; })
       .catch(() => {});
   };
-  useEffect(() => () => { alive.current = false; }, []);
+  const later = (ms: number, cue: Cue) => { timers.current.push(window.setTimeout(() => { if (alive.current) say(cue); }, ms)); };
+  const clearTimers = () => { timers.current.forEach(t => clearTimeout(t)); timers.current = []; };
+  useEffect(() => { cueIds().catch(() => {}); return () => { alive.current = false; clearTimers(); }; }, []);
   useEffect(() => {
     if (elapsed >= TOTAL) { say('end'); return; }
+    if (elapsed === -INTRO) { say('sit'); later(2300, 'plan'); return; }
+    if (elapsed < 0) return;
     const at = elapsed % (INHALE + EXHALE);
-    if (elapsed === 0) say('start');
-    else if (at === 0) say('in');
-    else if (at === INHALE) say('out');
+    if (at === 0) { say('in'); IN_COUNTS.forEach((c, i) => later(COUNT_FROM_MS + i * COUNT_EVERY_MS, c)); }
+    else if (at === INHALE) { say('out'); OUT_COUNTS.forEach((c, i) => later(COUNT_FROM_MS + i * COUNT_EVERY_MS, c)); }
   }, [elapsed]);
-  const leave = () => { alive.current = false; speaking.current?.stop(); onExit(); };
+  const leave = () => { alive.current = false; clearTimers(); speaking.current?.stop(); onExit(); };
 
-  const inCycle = elapsed % (INHALE + EXHALE);
-  const isInhale = inCycle < INHALE;
+  const settling = elapsed < 0;
+  const t = Math.max(0, elapsed);
+  const inCycle = t % (INHALE + EXHALE);
+  const isInhale = !settling && inCycle < INHALE;
   const phaseLeft = isInhale ? INHALE - inCycle : INHALE + EXHALE - inCycle;
-  const breath = Math.floor(elapsed / (INHALE + EXHALE)) + 1;
+  const breath = Math.floor(t / (INHALE + EXHALE)) + 1;
 
   return (
     <div className="px-4 py-5 space-y-6 animate-slide-in text-center">
@@ -64,7 +88,7 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
 
       <div className="space-y-1">
         <h2 className="font-display text-2xl text-stone-900">60-second reset</h2>
-        <p className="text-xs text-stone-500">Breath {Math.min(breath, 6)} of 6</p>
+        <p className="text-xs text-stone-500">{settling ? 'Counted breathing' : `Breath ${Math.min(breath, 6)} of 6`}</p>
       </div>
 
       <div className="flex items-center justify-center h-56">
@@ -75,18 +99,24 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
             height: 200,
             background: 'radial-gradient(circle at 35% 30%, #fff 0%, #ffcd66 22%, #ff6b4a 60%, #e8458b 100%)',
             transform: `scale(${isInhale ? 1 : 0.6})`,
-            transition: `transform ${isInhale ? INHALE : EXHALE}s ease-in-out`,
+            transition: settling ? 'none' : `transform ${isInhale ? INHALE : EXHALE}s ease-in-out`,
           }}
         >
           <span className="w-24 h-24 rounded-full bg-white/90 flex flex-col items-center justify-center">
-            <span className="font-display text-xl text-orange-600">{phaseLeft}</span>
-            <span className="text-[13px] text-stone-700">{isInhale ? 'Breathe in' : 'Breathe out'}</span>
+            {settling ? (
+              <span className="text-[13px] text-stone-700 leading-tight px-1">Sit comfortably</span>
+            ) : (
+              <>
+                <span className="font-display text-xl text-orange-600">{phaseLeft}</span>
+                <span className="text-[13px] text-stone-700">{isInhale ? 'Breathe in' : 'Breathe out'}</span>
+              </>
+            )}
           </span>
         </div>
       </div>
 
       <div className="mx-auto w-48 h-1.5 rounded-full bg-orange-100 overflow-hidden">
-        <div className="h-full bg-orange-500 transition-all duration-1000" style={{ width: `${(elapsed / TOTAL) * 100}%` }} />
+        <div className="h-full bg-orange-500 transition-all duration-1000" style={{ width: `${(t / TOTAL) * 100}%` }} />
       </div>
     </div>
   );

@@ -176,11 +176,17 @@ export const LINES: Record<string, LibLine> = Object.assign({}, ...GROUPS.map(g 
 // Quiet reminders played in the longer silences of a session, so the voice keeps guiding for the whole 5 minutes
 export const REMINDER_IDS = ["b06", "b04", "b07"];
 // The 60-second reset's voice guide (owner, 20 Dec: a voice everywhere, because people can't watch the screen
-// while they breathe). Not offered to the AI: the reset runs on the device. The relay records them once.
+// while they breathe; it opens with "Sit comfortably. We will do counted breathing." and then counts each breath). Not offered to the AI: the reset runs on the device. The relay records them once.
 export const RESET_LINES = {
-  start: "Six slow breaths. Breathe in.",
+  sit: "Sit comfortably.",
+  plan: "We will do counted breathing.",
   in: "Breathe in.",
-  out: "And breathe out, slowly.",
+  out: "Breathe out.",
+  two: "Two.",
+  three: "Three.",
+  four: "Four.",
+  five: "Five.",
+  six: "Six.",
   end: "Well done. You can come back to this at any time.",
 };
 export const IDS = (use: string) => GROUPS.filter(g => g.use === use).flatMap(g => Object.keys(g.lines));
