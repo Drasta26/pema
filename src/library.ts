@@ -41,6 +41,7 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     p12: { t: "This practice helps you notice your breath.", p: 2 },
     p13: { t: "This practice helps you feel steady and grounded.", p: 2 },
     p14: { t: "This practice helps you settle with sound.", p: 2 },
+    p15: { t: "This practice helps you wind down before sleep.", p: 2 },
   } },
   { label: "Settling in (good for step 1)", use: "step", lines: {
     s01: { t: "Find a position that feels comfortable, sitting or lying down.", p: 3 },
@@ -163,7 +164,28 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     m04: { t: "Wiggle your fingers and toes.", p: 3 },
     m05: { t: "Notice one small thing you can feel right now.", p: 5 },
   } },
-  { label: "Closing (end of the session, choose 1 to 3)", use: "exit", lines: {
+  { label: "Sleep wind-down (only at bedtime, lying in bed: when the person says they are going to bed or cannot sleep)", use: "step", lines: {
+    w01: { t: "Lie down and get comfortable in your bed.", p: 3 },
+    w02: { t: "The day is done, and nothing more needs doing tonight.", p: 4 },
+    w03: { t: "Let your breathing slow down by itself.", p: 5 },
+    w04: { t: "With each breath out, sink a little further into the bed.", p: 6 },
+    w05: { t: "Let your forehead and your eyes soften.", p: 5 },
+    w06: { t: "Let your shoulders, arms and hands go loose.", p: 5 },
+    w07: { t: "Let your belly and your back soften.", p: 5 },
+    w08: { t: "Let your legs and feet grow heavy and warm.", p: 6 },
+    w09: { t: "If thoughts come, let them wait until tomorrow.", p: 6 },
+    w10: { t: "There is no need to try to sleep.", p: 6 },
+    w11: { t: "Just rest, and keep your breath slow and soft.", p: 8 },
+    w12: { t: "Count each breath out, from ten down to one.", p: 8 },
+    w13: { t: "If you lose count, begin again at ten.", p: 6 },
+  } },
+  { label: "Quiet sitting (not for you to choose: the app adds these in longer sessions)", use: "quiet", lines: {
+    q01: { t: "Stay with your breath.", p: 8 },
+    q02: { t: "Just this breath.", p: 8 },
+    q03: { t: "Thoughts will come, so let them pass and come back.", p: 8 },
+    q04: { t: "Rest in the quiet.", p: 8 },
+  } },
+  { label: "Closing (end of the session, choose 1 to 3; c08, c09 and c10 only after a sleep wind-down)", use: "exit", lines: {
     c01: { t: "Slowly bring your attention back to the room.", p: 3 },
     c02: { t: "Gently move your fingers and toes.", p: 2 },
     c03: { t: "Take one more slow breath.", p: 3 },
@@ -171,12 +193,17 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     c05: { t: "Notice how you feel now.", p: 3 },
     c06: { t: "Thank you for taking this time for yourself.", p: 2 },
     c07: { t: "Carry this calm with you.", p: 2 },
+    c08: { t: "There's no need to open your eyes.", p: 3 },
+    c09: { t: "Rest now, and let sleep come in its own time.", p: 3 },
+    c10: { t: "Good night.", p: 2 },
   } },
 ];
 
 export const LINES: Record<string, LibLine> = Object.assign({}, ...GROUPS.map(g => g.lines));
-// Quiet reminders played in the longer silences of a session, so the voice keeps guiding for the whole 5 minutes
-export const REMINDER_IDS = ["b06", "b04", "b07"];
+// Quiet reminders played in the longer silences of a session, so the voice keeps guiding for the whole session.
+// The first three are used in every session; the quiet-sitting lines join them in 10- and 20-minute sessions.
+export const REMINDER_IDS = ["b06", "b04", "b07", "q01", "q03", "q02", "q04"];
+export const SHORT_REMINDERS = 3;
 // The 60-second reset's voice guide (owner, 20 Dec: a voice everywhere, because people can't watch the screen
 // while they breathe; it opens with "Sit comfortably. We will do counted breathing." and then counts each breath). Not offered to the AI: the reset runs on the device. The relay records them once.
 export const RESET_LINES = {
@@ -234,7 +261,8 @@ const SAFETY = `SAFETY RULES (these override everything else):
 - Never claim the practice treats, cures or prevents any condition.
 - If anything suggests risk of harm to the user or others, choose only the gentlest lines (reflection r01, r11 or r12, purpose p03, settling and gentle breathing, closing c06). Do not explore it. Also set risk to true: the app then shows the person helpline numbers instead of the session. This is the only way they will see them, so when unsure set risk to true. Ordinary stress, sadness, grief, anger or tiredness with no sign of harm is risk false.`;
 
-const LIBRARY_TEXT = GROUPS.map(g => `${g.label}\n${Object.entries(g.lines).map(([id, l]) => `${id}: ${l.t}`).join("\n")}`).join("\n\n");
+// The quiet-sitting lines are the app's own reminders, so the AI is not shown them
+const LIBRARY_TEXT = GROUPS.filter(g => g.use !== "quiet").map(g => `${g.label}\n${Object.entries(g.lines).map(([id, l]) => `${id}: ${l.t}`).join("\n")}`).join("\n\n");
 
 const HOW = `You are a Personalised Meditation Coach. You do NOT write any spoken words. You build a session ONLY by choosing line ids from the library below. Every spoken word the person hears is one of these recorded lines, in the voice of its creator.
 
@@ -257,6 +285,7 @@ Which lines suit which feeling:
 - 'Restless / Distracted': counting breaths (n)
 - 'Neutral / Balanced': simple noticing (o)
 - 'Tired / Burnout': heavy and rested (t)
+- Bedtime (the person says they are in bed, going to bed, or cannot sleep): a sleep wind-down. detectedState 'Tired / Burnout', techniqueName "Sleep wind-down", purpose p15, breathPacing type none. Steps: 1 (w01, s08, w02); 2 long breath out (e01, e02, e03); 3 (w03, w04); 4 (w05, w06, w07); 5 (w08, w09); 6 (w10, w11). exit: c08, c09, c10. Never use the sleep lines (w), p15 or c08 to c10 in any other session, and never use grounding with the eyes (g01, g02) or c04 in a sleep wind-down.
 - 'Emotionally numb / Disconnected': reflection r13, reconnecting with the senses (m) and grounding (g)
 - 'Happy / Joyful': enjoying the good (j)
 - 'Euphoric / High-Energy': reflection r14, settling high energy (h)
@@ -301,7 +330,8 @@ const pick = (ids: unknown, use: string, max: number): LibLine[] => {
 const strings = (v: unknown, n: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, n).map(s => s.slice(0, 160)) : []);
 
 // Turns the ids Claude chose into a session made only of library lines; null if it is not usable
-export function assemble(input: any): Assembled | null {
+// maxSteps: 6 for the AI's sessions; the app's own longer practices (sleep wind-down, 10 and 20 minutes) pass more
+export function assemble(input: any, maxSteps = 6, minutes = 5): Assembled | null {
   const reflection = pick(input?.reflection, "reflection", 2);
   const purpose = pick([input?.purpose], "purpose", 1)[0];
   const exit = pick(input?.exit, "exit", 3);
@@ -310,7 +340,7 @@ export function assemble(input: any): Assembled | null {
   const steps = rawSteps
     .map((s: unknown) => pick(s, "step", 3).filter(l => !seen.has(l.t) && !!seen.add(l.t)))
     .filter((s: LibLine[]) => s.length > 0)
-    .slice(0, 6);
+    .slice(0, maxSteps);
   if (!reflection.length || !purpose || !exit.length || steps.length < 5) return null;
   const bp = input?.breathPacing ?? {};
   const n = (v: unknown, d: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 12 ? (v as number) : d);
@@ -321,7 +351,7 @@ export function assemble(input: any): Assembled | null {
     stateReflection: reflection.map(withPause).join(" "),
     purpose: purpose.t,
     steps: steps.map((s: LibLine[]) => s.map(withPause).join(" ")),
-    durationText: "Duration: 5 minutes",
+    durationText: `Duration: ${minutes} minutes`,
     exitInstructions: exit.map(withPause).join(" "),
     breathPacing: { inhale: n(bp.inhale, 4), hold1: n(bp.hold1, 0), exhale: n(bp.exhale, 6), hold2: n(bp.hold2, 0), type: typeof bp.type === "string" ? bp.type : "extended" },
     enhancements: {

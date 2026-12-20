@@ -143,6 +143,23 @@ async function recordSpa(env: Env, made: Map<string, Promise<boolean>>) {
   await env.VOICE_CACHE!.put(marker, new Uint8Array([1]).buffer);
 }
 
+// Every library line, recorded ahead of need. The sleep wind-down and the 10- and 20-minute sessions are built on
+// the device from fixed library lines, so those lines must already be saved when the app asks for them.
+// This runs after the answer has been sent (it never slows a session), a few lines per request, until all are
+// saved; then a marker is kept and nothing more is checked.
+const LIBRARY_PER_REQUEST = 8;
+export async function recordLibrary(env: Env): Promise<void> {
+  if (!env.ELEVENLABS_API_KEY || !env.VOICE_ID || !env.VOICE_CACHE) return;
+  const texts = Object.values(LINES).map(l => l.t);
+  const marker = `group:library:${VOICE_STYLE}:${await lineId(env, texts.join("|"))}`;
+  if (await env.VOICE_CACHE.get(marker, "arrayBuffer")) return;
+  const saved = await Promise.all(texts.map(async t => !!(await env.VOICE_CACHE!.get(await lineId(env, t), "arrayBuffer"))));
+  const missing = texts.filter((_, i) => !saved[i]);
+  const made = new Map<string, Promise<boolean>>();
+  const done = await Promise.all(missing.slice(0, LIBRARY_PER_REQUEST).map(t => ensureLine(env, t, made)));
+  if (missing.length <= LIBRARY_PER_REQUEST && done.every(Boolean)) await env.VOICE_CACHE.put(marker, new Uint8Array([1]).buffer);
+}
+
 // Serves a saved clip. It never records anything, so it costs no credits.
 async function serveClip(env: Env, id: string, origin: string): Promise<Response> {
   const audio = env.VOICE_CACHE ? await env.VOICE_CACHE.get(id, "arrayBuffer") : null;
@@ -182,7 +199,7 @@ function reply(status: number, body: unknown, origin?: string) {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     const allowed = String(env.ALLOWED_ORIGINS || "https://drasta26.github.io").split(",").map(s => s.trim()).filter(Boolean)
       // Only the published app may call: test addresses (localhost, home network) are never accepted, whatever the setting says
       .filter(o => o.startsWith("https://"));
@@ -244,6 +261,8 @@ export default {
     if (!session) return reply(502, { error: "no session" }, origin);
     // Drasta's voice for each line (saved once, reused); if voicing fails, the session still comes back as text
     const voice = await voiceSession(env, session);
+    // After the answer: record a few more library lines for the on-device practices (sleep wind-down, longer sessions)
+    ctx?.waitUntil(recordLibrary(env).catch(() => {}));
     return reply(200, voice ? { session, voice } : { session }, origin);
   },
 };

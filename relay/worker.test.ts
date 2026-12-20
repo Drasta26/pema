@@ -132,7 +132,9 @@ test('Claude can only name library lines', () => {
   assert.deepEqual(props.exit.items.enum, IDS('exit'));
   assert.match(LIBRARY_START_SYSTEM, /Samaritans|helpline/);
   assert.match(LIBRARY_START_SYSTEM, /not healthcare/);
-  for (const id of Object.keys(LINES)) assert.ok(LIBRARY_START_SYSTEM.includes(`${id}: ${LINES[id].t}`), id);
+  // Every line the AI may choose is shown to it; the app's own quiet-sitting reminders are not
+  for (const id of Object.keys(LINES)) assert.equal(LIBRARY_START_SYSTEM.includes(`${id}: ${LINES[id].t}`), !IDS('quiet').includes(id), id);
+  assert.match(LIBRARY_START_SYSTEM, /Sleep wind-down/);
 });
 
 test('builds the session only from library lines and drops anything else', () => {
@@ -169,17 +171,17 @@ test('records each library line once; a repeat session costs nothing', async () 
   const venv = venvWith(store);
   let tts = stubBoth(replyWith(libInput()));
   const first: any = await (await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv)).json();
-  // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 3 quiet reminders and the 10 reset lines, each recorded once
+  // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 7 quiet reminders and the 10 reset lines, each recorded once
   // ...and the first two of the 13 Mental SPA sentences (a few per request)
-  assert.equal(tts.length, 29);
-  assert.equal(new Set(tts).size, 29);
-  assert.equal(store.data.size, 29);
+  assert.equal(tts.length, 33);
+  assert.equal(new Set(tts).size, 33);
+  assert.equal(store.data.size, 33);
   // Later requests finish the Mental SPA narration two lines at a time, then keep a marker and check no more
   tts = stubBoth(replyWith(libInput()));
   for (let i = 0; i < 7; i++) await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv);
   assert.equal(tts.length, 11);
   assert.deepEqual([...tts].sort(), SPA_LINES.flat().slice(2).sort());
-  assert.equal(store.data.size, 41);
+  assert.equal(store.data.size, 45);
   // A different person gets the same session: nothing new is recorded
   tts = stubBoth(replyWith(libInput()));
   const second: any = await (await worker.fetch(post({ mode: 'start', query: 'Very tired after work' }), venv)).json();
@@ -241,4 +243,28 @@ test('an unusable answer from Claude gives no session, so the app builds one on 
   stubBoth(replyWith({ steps: [['s01']] }));
   const res = await worker.fetch(post({ mode: 'start', query: 'Tired' }), venvWith(memoryStore()));
   assert.equal(res.status, 502);
+});
+
+test('after an answer the relay records the rest of the library a few lines at a time, then stops checking', async () => {
+  const { recordLibrary } = await import('./worker.ts');
+  const store = memoryStore();
+  const venv = venvWith(store);
+  let tts = stubBoth(replyWith(libInput()));
+  const later: Promise<unknown>[] = [];
+  await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv, { waitUntil: (p: Promise<unknown>) => { later.push(p); } });
+  await Promise.all(later);
+  assert.equal(later.length, 1);
+  assert.equal(tts.length, 33 + 8, 'eight more library lines after the answer');
+  // Repeated until every library line is saved, including the sleep wind-down and its closing
+  for (let i = 0; i < 40; i++) await recordLibrary(venv as any);
+  const e = venv as any;
+  for (const l of Object.values(LINES)) assert.ok(store.data.has(await lineId(e, l.t)), l.t);
+  tts = stubBoth(replyWith(libInput()));
+  await recordLibrary(venv as any);
+  assert.equal(tts.length, 0, 'nothing is recorded twice');
+  // A failed recording leaves no marker, so it is tried again later
+  const bad = memoryStore();
+  stubBoth(replyWith(libInput()), false);
+  await recordLibrary(venvWith(bad) as any);
+  assert.equal(bad.data.size, 0);
 });
