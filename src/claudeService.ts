@@ -266,3 +266,29 @@ async function withOfflineVoice(session: MeditationSession, practice: EmotionalS
   const voice = await offlineVoice(practice, reflection);
   return voice ? { ...session, voice } : session;
 }
+
+// ---- Ask Drasta (relay /ask): short answers about PeMA and Drasta's articles only ----
+export interface AskAnswer { answer: string; refused?: boolean; source?: { title: string; publication: string; url: string }; voiceId?: string }
+const relayPath = (p: string) => new URL(p, SESSION_RELAY).toString();
+
+export async function askDrasta(question: string): Promise<AskAnswer> {
+  const res = await fetch(relayPath("/ask"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }) });
+  if (res.status === 422) throw new CrisisSignal();
+  if (!res.ok) throw new Error(`relay ${res.status}`);
+  const d = await res.json();
+  const src = d?.source;
+  return {
+    answer: String(d?.answer || ""),
+    refused: !!d?.refused,
+    source: src && typeof src.url === "string" && src.url.startsWith("https://") ? { title: String(src.title), publication: String(src.publication), url: src.url } : undefined,
+    voiceId: typeof d?.voiceId === "string" && /^[0-9a-f]{32}$/.test(d.voiceId) ? d.voiceId : undefined,
+  };
+}
+
+// Records the answer in Drasta's voice only when asked (tap), then returns the clip id to play
+export async function askVoice(id: string): Promise<string | null> {
+  const res = await fetch(relayPath("/ask/voice"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+  if (!res.ok) return null;
+  const d = await res.json();
+  return typeof d?.id === "string" && /^[0-9a-f]{32}$/.test(d.id) ? d.id : null;
+}

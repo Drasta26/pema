@@ -6,9 +6,12 @@ import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, L
 import { detectCrisis } from "../src/safety";
 import { SPA_LINES } from "../src/spaLines";
 import { takeMark } from "../src/retakes";
+import { askSystem, ASK_SCHEMA, ASK_REFUSAL, ASK_BUSY, ASK_DAILY_TOTAL, ARTICLES, checkQuestion } from "../src/askDrasta";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MODEL = "claude-sonnet-5-5";
+// Ask Drasta answers only from a short fixed text, so the small model is enough (owner's choice, 20 Dec 2026)
+const ASK_MODEL = "claude-haiku-5-5";
 const MAX_BODY_BYTES = 16 * 1024;
 // A start query is the check-in plus a short profile; an adapt query also carries the current session
 export const MAX_QUERY_CHARS = { start: 3000, adapt: 12000 } as const;
@@ -173,6 +176,68 @@ async function serveClip(env: Env, id: string, origin: string): Promise<Response
   });
 }
 
+// ---- Ask Drasta: short answers about PeMA and Drasta's articles only ----
+const enc = (t: string) => new TextEncoder().encode(t).buffer as ArrayBuffer;
+const dec = (b: ArrayBuffer | null) => (b ? new TextDecoder().decode(b) : null);
+
+// Everyone's questions together are capped per day (approximate: KV is not a strict counter)
+async function takeDailyAsk(env: Env): Promise<boolean> {
+  if (!env.VOICE_CACHE) return true;
+  const key = `ask:count:${new Date().toISOString().slice(0, 10)}`;
+  const n = Number(dec(await env.VOICE_CACHE.get(key, "arrayBuffer")) || 0);
+  if (n >= ASK_DAILY_TOTAL) return false;
+  await env.VOICE_CACHE.put(key, enc(String(n + 1)));
+  return true;
+}
+
+export async function ask(env: Env, input: unknown, origin: string): Promise<Response> {
+  const question = checkQuestion(input);
+  if (!question) return reply(400, { error: "bad request" }, origin);
+  // Crisis words never reach the AI: the app shows the support screen
+  if (detectCrisis(question)) return reply(422, { crisis: true }, origin);
+  if (!(await takeDailyAsk(env))) return reply(200, { answer: ASK_BUSY, refused: true }, origin);
+
+  const upstream = await fetch(ANTHROPIC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY as string, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify({
+      model: ASK_MODEL,
+      max_tokens: 2048,
+      output_config: { effort: "low", format: { type: "json_schema", schema: ASK_SCHEMA } },
+      // Same instructions and sources for everyone: cached
+      system: [{ type: "text", text: askSystem(), cache_control: { type: "ephemeral" } }],
+      messages: [{ role: "user", content: `<question>${question}</question>` }],
+    }),
+  });
+  if (!upstream.ok) return reply(upstream.status === 429 ? 429 : 502, { error: "upstream" }, origin);
+  const msg: any = await upstream.json();
+  if (msg.stop_reason === "refusal") return reply(200, { answer: ASK_REFUSAL, refused: true }, origin);
+  let out: any;
+  try { out = JSON.parse((msg.content || []).find((b: any) => b.type === "text")?.text || ""); } catch { return reply(502, { error: "no answer" }, origin); }
+  // Second net: the AI read risk the word patterns missed
+  if (out?.risk === true) return reply(422, { crisis: true }, origin);
+  const answer = typeof out?.answer === "string" ? out.answer.trim().slice(0, 700) : "";
+  if (out?.on_topic !== true || !answer || detectCrisis(answer)) return reply(200, { answer: ASK_REFUSAL, refused: true }, origin);
+  const article = ARTICLES.find(a => a.id === out.source);
+  // Keep the answer's words so the voice button can speak exactly this answer, and nothing anyone sends in
+  let voiceId: string | undefined;
+  if (env.ELEVENLABS_API_KEY && env.VOICE_ID && env.VOICE_CACHE) {
+    voiceId = await lineId(env, answer);
+    await env.VOICE_CACHE.put(`ask:text:${voiceId}`, enc(answer));
+  }
+  return reply(200, { answer, source: article ? { title: article.title, publication: article.publication, url: article.url } : undefined, voiceId }, origin);
+}
+
+// Records an answer in Drasta's voice only when someone taps play, and only for answers the relay itself wrote
+export async function askVoice(env: Env, input: unknown, origin: string): Promise<Response> {
+  const id = (input as any)?.id;
+  if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id) || !env.VOICE_CACHE || !env.ELEVENLABS_API_KEY || !env.VOICE_ID) return reply(400, { error: "bad request" }, origin);
+  const text = dec(await env.VOICE_CACHE.get(`ask:text:${id}`, "arrayBuffer"));
+  if (!text) return reply(404, { error: "not found" }, origin);
+  const clip = await ensureLine(env, text, new Map());
+  return clip ? reply(200, { id: clip }, origin) : reply(502, { error: "voice" }, origin);
+}
+
 type Mode = keyof typeof SYSTEMS;
 
 // Returns the checked request, or null if it is not a valid PeMA request
@@ -219,6 +284,15 @@ export default {
       const who = request.headers.get("cf-connecting-ip") || "unknown";
       const { success } = await env.RATE_LIMITER.limit({ key: who });
       if (!success) return reply(429, { error: "slow down" }, origin);
+    }
+
+    const path = new URL(request.url).pathname;
+    if (path === "/ask" || path === "/ask/voice") {
+      const raw = await request.text();
+      if (raw.length > 2048) return reply(413, { error: "too large" }, origin);
+      let parsed: unknown;
+      try { parsed = JSON.parse(raw); } catch { return reply(400, { error: "bad json" }, origin); }
+      return path === "/ask" ? ask(env, parsed, origin) : askVoice(env, parsed, origin);
     }
 
     const raw = await request.text();

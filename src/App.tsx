@@ -11,6 +11,7 @@ import SupportPanel from './components/SupportPanel';
 import { FEEDBACK_EMAIL, SESSIONS } from './links';
 import { sessionsOn } from './sessions';
 import SessionsPanel from './components/SessionsPanel';
+import AskPanel from './components/AskPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import InstallHelp from './components/InstallHelp';
@@ -31,7 +32,7 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart, MessageCircleQuestion } from 'lucide-react';
 import { LotusIcon, SitIcon, StonesIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
@@ -59,7 +60,7 @@ export default function App() {
   const [history, setHistory] = useState<LocalSessionLog[]>([]);
   const [streak, setStreak] = useState(0);
   const [showDataPanel, setShowDataPanel] = useState(false);
-  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | null>(null);
+  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | 'ask' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
   const [tab, setTab] = useState<'checkin' | 'practise' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
@@ -373,6 +374,7 @@ export default function App() {
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'sessions' && <SessionsPanel onClose={() => setMorePanel(null)} />}
+          {morePanel === 'ask' && <AskPanel onClose={() => setMorePanel(null)} onCrisis={() => { setMorePanel(null); showCrisisSupport('checkin'); }} />}
           {showDataPanel && (
             <YourDataPanel
               historyCount={history.length}
@@ -396,6 +398,7 @@ export default function App() {
               {/* When the "Add to your home screen" card shows, the list tightens so the card is never hidden by the menu */}
               <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
               {([
+                [MessageCircleQuestion, 'Ask Drasta', 'Your questions about PeMA', () => setMorePanel('ask')],
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
