@@ -348,3 +348,11 @@ test('ask voice: only answers the relay wrote can be voiced', async () => {
   const ok: any = await (await worker.fetch(askPost({ id: body.voiceId }, '/ask/voice'), venv)).json();
   assert.equal(ok.id, body.voiceId);
 });
+
+test('ask: private notes come only from the relay store and reach the AI instructions', async () => {
+  const kv = memKV();
+  kv.m.set('ask:private-notes', new TextEncoder().encode('PRIVATE-NOTE-XYZ').buffer as ArrayBuffer);
+  const calls = stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Breathe.', source: '' }));
+  await worker.fetch(askPost({ question: 'Any tips?' }), { ...env, VOICE_CACHE: kv } as any);
+  assert.match(calls[0].system[0].text, /<private_notes>\nPRIVATE-NOTE-XYZ/);
+});
