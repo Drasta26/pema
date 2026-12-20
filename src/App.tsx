@@ -8,7 +8,9 @@ import CrisisSupport from './components/CrisisSupport';
 import Practise from './components/GuidedLibrary';
 import FeedbackPanel from './components/FeedbackPanel';
 import SupportPanel from './components/SupportPanel';
-import { FEEDBACK_EMAIL } from './links';
+import { FEEDBACK_EMAIL, SESSIONS } from './links';
+import { sessionsOn } from './sessions';
+import SessionsPanel from './components/SessionsPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import InstallHelp from './components/InstallHelp';
@@ -28,7 +30,7 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, Bell } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
 
 interface LocalSessionLog {
   id: string;
@@ -54,7 +56,7 @@ export default function App() {
   const [history, setHistory] = useState<LocalSessionLog[]>([]);
   const [streak, setStreak] = useState(0);
   const [showDataPanel, setShowDataPanel] = useState(false);
-  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | null>(null);
+  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
   const [tab, setTab] = useState<'checkin' | 'practise' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
@@ -324,6 +326,7 @@ export default function App() {
           {morePanel === 'feedback' && <FeedbackPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
+          {morePanel === 'sessions' && <SessionsPanel onClose={() => setMorePanel(null)} />}
           {showDataPanel && (
             <YourDataPanel
               historyCount={history.length}
@@ -347,6 +350,7 @@ export default function App() {
               <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
               {([
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
+                ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
                 ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, and a few words', () => setMorePanel('feedback')] as const] : []),
                 [Lock, 'Your data', 'Private on this device. Export, restore or delete', () => setShowDataPanel(true)],
@@ -362,7 +366,7 @@ export default function App() {
                   </span>
                   <span className="flex-1">
                     <span className="block font-display text-base text-stone-900">{title}</span>
-                    <span className="block text-[13px] text-stone-500">{detail}</span>
+                    <span className="block text-[13px] text-stone-500 [@media(max-height:640px)]:hidden">{detail}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-orange-500" />
                 </button>
