@@ -5,7 +5,7 @@
 // 2) If Web Audio is not available, the one shared <audio> element (also unlocked by the Begin tap).
 // Only if both are refused does the session show its "Hear Drasta" button.
 import { audioContext, voiceElement } from './audioUnlock';
-import { clipBlob, clipUrl } from './voiceClips';
+import { clipBlob, clipUrl, isOwnRecording } from './voiceClips';
 
 export interface PlayingLine {
   /** True when the device refused to start the sound without a tap. */
@@ -75,6 +75,9 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
   const line: PlayingLine = { blocked: false, ended: false, pause() {}, resume: async () => {}, stop() { stopped = true; } };
   const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
 
+  // The owner's own recordings (the Om chant) play exactly as recorded; only the cloned lines are deepened
+  const rate = isOwnRecording(id) ? 1 : DEEPEN_RATE;
+
   // --- 1) Web Audio ---
   const viaContext = async (): Promise<boolean> => {
     const ctx = await awakeContext();
@@ -85,7 +88,7 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
     const start = () => {
       source = ctx.createBufferSource();
       source.buffer = buf;
-      source.playbackRate.value = DEEPEN_RATE;
+      source.playbackRate.value = rate;
       source.connect(voiceChain(ctx));
       source.onended = finish;
       startedAt = ctx.currentTime;
@@ -98,7 +101,7 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
       source = null;
     };
     line.blocked = false;
-    line.pause = () => { if (source) { offset += (ctx.currentTime - startedAt) * DEEPEN_RATE; halt(); } };
+    line.pause = () => { if (source) { offset += (ctx.currentTime - startedAt) * rate; halt(); } };
     line.resume = async () => { if (!source && !line.ended && !stopped) { await awakeContext(); start(); } };
     line.stop = () => { stopped = true; halt(); };
     start();
@@ -115,7 +118,7 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
     a.src = url;
     // The same slightly deeper, quieter voice as the Web Audio path
     (a as any).preservesPitch = false;
-    a.playbackRate = DEEPEN_RATE;
+    a.playbackRate = rate;
     a.volume = VOICE_LEVEL;
     const play = () => a.play().then(() => { line.blocked = false; }).catch((e: any) => {
       // Only a refusal counts; being interrupted by the next line does not

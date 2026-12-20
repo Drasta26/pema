@@ -3,7 +3,7 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // Personalised sessions go through the PeMA relay (relay/worker.ts, a Cloudflare Worker), which holds
 // the owner's Anthropic key as a secret. Users need no key or setup; the relay never logs or stores
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
-import { SESSION_RELAY } from "./voiceClips";
+import { SESSION_RELAY, OM_CHANT_ID, OM_CHANT_AFTER, lineClipId } from "./voiceClips";
 import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
@@ -17,7 +17,15 @@ async function callClaude(mode: "start" | "adapt", userQuery: string): Promise<a
   });
   if (!res.ok) throw new Error(`relay ${res.status}`);
   const data = await res.json();
-  return { ...(data?.session ?? {}), __voice: readVoice(data?.voice) };
+  return { ...(data?.session ?? {}), __voice: await withOwnChant(readVoice(data?.voice)) };
+}
+
+// In an Om session, Drasta's own recorded chant plays straight after the line "Now chant along with me."
+export async function withOwnChant(voice: SessionVoice | undefined): Promise<SessionVoice | undefined> {
+  if (!voice) return voice;
+  const cue = await lineClipId(OM_CHANT_AFTER);
+  const steps = voice.steps.map(step => step.flatMap(c => (c.id === cue ? [c, { id: OM_CHANT_ID, pause: 6 }] : [c])));
+  return { ...voice, steps };
 }
 
 // Drasta's voice: the relay sends ids of saved lines; each clip is fetched once and kept for this visit.

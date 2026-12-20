@@ -2,11 +2,19 @@
 // Kept apart from claudeService.ts so the session player can play clips without loading the AI code up front.
 export const SESSION_RELAY: string = import.meta.env?.VITE_SESSION_RELAY ?? "https://pema-relay.rentuk.workers.dev/";
 
+// Drasta's own recordings (not the voice clone), shipped with the app and kept for offline use by sw.js.
+// The Om chant is four chants from the owner's "OM chanting" video (owner's request, 20 Dec 2026).
+export const OM_CHANT_ID = "00000000000000000000000000000001";
+export const OM_CHANT_AFTER = "Now chant along with me.";   // library line u07: the chant plays straight after it
+const OWN_RECORDINGS: Record<string, string> = { [OM_CHANT_ID]: "/audio/om-chant.mp3" };
+/** True for the owner's real recordings, which must play exactly as recorded (no deepening). */
+export const isOwnRecording = (id: string): boolean => id in OWN_RECORDINGS;
+
 // Each clip is fetched once per visit and kept on the device for the rest of it
 const clipBlobs = new Map<string, Promise<Blob | null>>();
 export function clipBlob(id: string): Promise<Blob | null> {
   if (!clipBlobs.has(id)) {
-    clipBlobs.set(id, fetch(`${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
+    clipBlobs.set(id, fetch(OWN_RECORDINGS[id] ?? `${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
       .then(r => (r.ok ? r.blob() : null))
       .catch(() => null));
   }

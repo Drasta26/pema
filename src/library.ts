@@ -80,6 +80,8 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     u04: { t: "If you prefer, hum quietly with your lips closed.", p: 8 },
     u05: { t: "If you can't make a sound right now, say it silently.", p: 8 },
     u06: { t: "Carry on for a few more breaths, in your own way.", p: 8 },
+    // The app plays Drasta's own recorded Om chant straight after this line (OM_CHANT_AFTER in src/voiceClips.ts)
+    u07: { t: "Now chant along with me.", p: 2 },
   } },
   { label: "Cooling breath (angry, irritated)", use: "step", lines: {
     k01: { t: "Breathe in through your nose, and out slowly through your mouth.", p: 5 },
@@ -247,7 +249,7 @@ How to build the session:
 
 Which lines suit which feeling:
 - 'Anxious / Overthinking': long breath out (e) first (good evidence for calming), then grounding (g); box breathing (x) only as an option; purpose p13 or p01. Do not use the Om lines (u) in this session.
-- Fear, feeling afraid or frightened (and an option for anxious, 'Stressed / Overwhelmed' or 'Restless / Distracted' when the person asks for chanting or sound): Om chanting as a practice on its own, purpose p14, techniqueName "Om chanting", breathPacing type none. Steps: 1 settle in (s01, s08, s03); 2 how to do it (u01, u02); 3 the other ways (u04, u05); 4 chanting (u03, u06); 5 a quiet moment (b07 or g08); then the exit. In an Om session never use the breathing exercises (e, x, k, n) or body scan lines. Whenever u02 is used, u04 and u05 must be in the same session.
+- Fear, feeling afraid or frightened (and an option for anxious, 'Stressed / Overwhelmed' or 'Restless / Distracted' when the person asks for chanting or sound): Om chanting as a practice on its own, purpose p14, techniqueName "Om chanting", breathPacing type none. Steps: 1 settle in (s01, s08, s03); 2 how to do it (u01, u02); 3 the other ways (u04, u05); 4 chanting together: u07 on its own (a recording of the chant plays after it); 5 afterwards (u03, u06); then the exit. u07 is used only in an Om session, and always alone in its step. In an Om session never use the breathing exercises (e, x, k, n) or body scan lines. Whenever u02 is used, u04 and u05 must be in the same session.
 - 'Stressed / Overwhelmed': body scan (y) and long breath out (e)
 - 'Sad / Low mood': kindness (l) with gentle breathing (b)
 - 'Angry / Irritated': cooling breath (k) and noticing (o)
