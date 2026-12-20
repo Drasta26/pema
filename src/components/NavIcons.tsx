@@ -27,46 +27,46 @@ function Frame({ id, active, className, children }: P & { id: string; children: 
   );
 }
 
-/** Check-in: a sun rising over a soft hill. */
-export function SunriseIcon(p: P) {
-  const id = 'ni-sun';
+/** Check-in: a lotus flower opening. */
+export function LotusIcon(p: P) {
+  const id = 'ni-lotus';
   return (
     <Frame id={id} {...p}>
-      <g stroke={`url(#${id}-gold)`} strokeWidth="2" strokeLinecap="round">
-        <path d="M16 3.5v3M6.2 8.2l2.1 2.1M25.8 8.2l-2.1 2.1M2.5 18h3M26.5 18h3" />
-      </g>
-      <circle cx="16" cy="18" r="7.5" fill={`url(#${id}-warm)`} />
-      <ellipse cx="13.4" cy="15" rx="2.6" ry="1.7" fill="#fff" opacity="0.45" />
-      <path d="M1.5 29c2.5-6 8-8.5 14.5-8.5S28 23 30.5 29z" fill={`url(#${id}-plum)`} />
-      <path d="M5 27.500c3-3.8 7-5 11-5" stroke="#fff" strokeWidth="1" strokeLinecap="round" fill="none" opacity="0.25" />
+      <path d="M2.8 15.2c5.4-.2 9.8 2.4 12.4 7.4-5.8 1.2-10.9-1.4-12.4-7.400z" fill={`url(#${id}-warm)`} opacity="0.7" />
+      <path d="M29.2 15.200c-5.4-.2-9.8 2.4-12.4 7.4 5.8 1.2 10.9-1.4 12.4-7.400z" fill={`url(#${id}-warm)`} opacity="0.7" />
+      <path d="M8.2 8.600c4.3 2.3 6.7 6.9 7.2 13.8-5.4-1.9-8.3-7-7.2-13.800z" fill={`url(#${id}-warm)`} />
+      <path d="M23.8 8.600c-4.3 2.3-6.7 6.9-7.2 13.8 5.4-1.9 8.3-7 7.2-13.800z" fill={`url(#${id}-warm)`} />
+      <path d="M16 4.500c4 4.6 4.8 10.6 0 18.2-4.8-7.6-4-13.6 0-18.200z" fill={`url(#${id}-gold)`} />
+      <path d="M15 8.500c-1.3 2.6-1.5 5.4-.6 8.4" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" fill="none" opacity="0.6" />
+      <path d="M4.5 25.800c3.6-2 19.4-2 23 0-3.6 3.2-19.4 3.2-23 0z" fill={`url(#${id}-plum)`} />
     </Frame>
   );
 }
 
-/** Practise: a person sitting cross-legged, hands on knees. */
+/** Practise: a person sitting in meditation, hands resting on the knees, in soft light. */
 export function SitIcon(p: P) {
   const id = 'ni-sit';
   return (
     <Frame id={id} {...p}>
-      <circle cx="16" cy="16" r="12.5" fill={`url(#${id}-gold)`} opacity="0.35" />
-      <circle cx="16" cy="8" r="3.6" fill={`url(#${id}-plum)`} />
-      <path d="M16 12.500c-3.2 0-5 2-5.6 5.200l-1.2 5.300h13.600l-1.2-5.300c-.6-3.2-2.4-5.2-5.6-5.200z" fill={`url(#${id}-warm)`} />
-      <path d="M4.5 27c0-2.6 3.2-4.4 7-4.600l4.5 1.6 4.5-1.600c3.8.2 7 2 7 4.6 0 1.3-1.2 2-2.8 2H7.300c-1.6 0-2.8-.7-2.8-2z" fill={`url(#${id}-plum)`} />
-      <ellipse cx="14" cy="16.5" rx="1.6" ry="2.6" fill="#fff" opacity="0.3" />
+      <circle cx="16" cy="15" r="13" fill={`url(#${id}-gold)`} opacity="0.4" />
+      <circle cx="16" cy="7.8" r="3.5" fill={`url(#${id}-plum)`} />
+      <path d="M16 12.400c-3 0-4.9 1.8-5.5 4.700l-2.8 5c-.5 1 .2 2.1 1.3 2.1.6 0 1.1-.3 1.4-.8l2-3.400v3h7.200v-3l2 3.400c.3.5.8.8 1.4.8 1.1 0 1.8-1.1 1.3-2.100l-2.8-5c-.6-2.9-2.5-4.7-5.5-4.700z" fill={`url(#${id}-warm)`} />
+      <path d="M4.6 26.700c0-2.3 3.3-3.7 7.3-3.700h8.200c4 0 7.3 1.4 7.3 3.7 0 1.3-1.1 2.3-2.7 2.300H7.300c-1.6 0-2.7-1-2.7-2.300z" fill={`url(#${id}-plum)`} />
+      <path d="M13.6 14.800c-.8 1.3-1.1 2.8-1 4.4" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" fill="none" opacity="0.45" />
     </Frame>
   );
 }
 
-/** Journey: a winding path up to a small flag. */
-export function PathIcon(p: P) {
-  const id = 'ni-path';
+/** Journey: balanced stones, one placed on another over time. */
+export function StonesIcon(p: P) {
+  const id = 'ni-stones';
   return (
     <Frame id={id} {...p}>
-      <path d="M2 29 12.5 11l5 7.5 3.5-5L30 29z" fill={`url(#${id}-plum)`} />
-      <path d="M12.5 11l2.6 3.9-2.3 1.3-2.5-1.400z" fill="#fff" opacity="0.75" />
-      <path d="M9 29c5-1.5 9-2.5 7-5.500s2-4 4.5-4.5" stroke={`url(#${id}-gold)`} strokeWidth="2" strokeLinecap="round" fill="none" strokeDasharray="0.1 3.4" />
-      <path d="M21 13.500V4" stroke="#2a1036" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M21.6 4.300l7 2.4-7 2.800z" fill={`url(#${id}-warm)`} />
+      <ellipse cx="16" cy="25.2" rx="11" ry="4.3" fill={`url(#${id}-plum)`} />
+      <ellipse cx="16.4" cy="17.7" rx="8" ry="3.7" fill={`url(#${id}-warm)`} />
+      <ellipse cx="15.6" cy="11.3" rx="5.3" ry="3" fill={`url(#${id}-gold)`} />
+      <ellipse cx="16.2" cy="6.3" rx="2.9" ry="2" fill={`url(#${id}-warm)`} opacity="0.85" />
+      <path d="M8 23.800c1.6-1.2 4.2-1.8 7-1.800M10.8 16.500c1.3-.9 3.1-1.3 5.2-1.300M12.2 10.400c.8-.6 1.9-.9 3.2-.9" stroke="#fff" strokeWidth="1" strokeLinecap="round" fill="none" opacity="0.5" />
     </Frame>
   );
 }

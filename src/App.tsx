@@ -31,7 +31,7 @@ import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
 import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
-import { SunriseIcon, SitIcon, PathIcon, TilesIcon } from './components/NavIcons';
+import { LotusIcon, SitIcon, StonesIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
   id: string;
@@ -347,7 +347,8 @@ export default function App() {
             <Practise onStartSpa={() => setCurrentScreen('spa')} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
-            <div className="px-4 pt-3 space-y-3 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
+            <div className="group px-4 pt-3 space-y-3 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
+              {/* When the "Add to your home screen" card shows, the list tightens so the card is never hidden by the menu */}
               <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
               {([
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
@@ -360,14 +361,14 @@ export default function App() {
                   key={title}
                   type="button"
                   onClick={open}
-                  className="w-full flex items-center gap-3 rounded-2xl p-3.5 [@media(max-height:640px)]:py-2 glass-panel cursor-pointer text-left"
+                  className="w-full flex items-center gap-3 rounded-2xl p-3.5 group-has-[.install-tip]:py-2 [@media(max-height:640px)]:py-2 [@media(max-height:600px)]:group-has-[.install-tip]:py-1.5 glass-panel cursor-pointer text-left"
                 >
-                  <span className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
+                  <span className="w-10 h-10 [@media(max-height:600px)]:group-has-[.install-tip]:w-8 [@media(max-height:600px)]:group-has-[.install-tip]:h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
                     <Icon className="w-5 h-5 text-white" />
                   </span>
                   <span className="flex-1">
                     <span className="block font-display text-base text-stone-900">{title}</span>
-                    <span className="block text-[13px] text-stone-500 [@media(max-height:640px)]:hidden">{detail}</span>
+                    <span className="block text-[13px] text-stone-500 group-has-[.install-tip]:hidden [@media(max-height:640px)]:hidden">{detail}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-orange-500" />
                 </button>
@@ -460,9 +461,9 @@ export default function App() {
         {currentScreen === 'checkin' && (
           <nav className="glass-dock z-10 grid grid-cols-4 gap-1 p-1 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))]" aria-label="Pages">
             {([
-              ['checkin', 'Check-in', SunriseIcon],
+              ['checkin', 'Check-in', LotusIcon],
               ['practise', 'Practise', SitIcon],
-              ['history', 'Journey', PathIcon],
+              ['history', 'Journey', StonesIcon],
               ['more', 'More', TilesIcon],
             ] as const).map(([key, label, Icon]) => (
               <button
