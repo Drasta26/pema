@@ -280,7 +280,7 @@ export async function askDrasta(question: string): Promise<AskAnswer> {
   return {
     answer: String(d?.answer || ""),
     refused: !!d?.refused,
-    source: src && typeof src.url === "string" && src.url.startsWith("https://") ? { title: String(src.title), publication: String(src.publication), url: src.url } : undefined,
+    source: src && typeof src.title === "string" ? { title: src.title, publication: String(src.publication), url: typeof src.url === "string" && src.url.startsWith("https://") ? src.url : "" } : undefined,
     voiceId: typeof d?.voiceId === "string" && /^[0-9a-f]{32}$/.test(d.voiceId) ? d.voiceId : undefined,
   };
 }

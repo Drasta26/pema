@@ -15,6 +15,7 @@ export const ASK_BUSY = "Ask Drasta has had a lot of questions today. Please ask
 // Drasta's published articles. Summaries are in our own words with a link to the original;
 // full text is used only where the owner confirms they hold the rights.
 // Owner's rule (20 Dec 2026): only their mindfulness, meditation and Buddhist articles, never their articles on medicines.
+// url is empty when the piece is not online (shown without a link)
 export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string }
 export const ARTICLES: Article[] = [
   {
@@ -25,6 +26,15 @@ export const ARTICLES: Article[] = [
     url: 'https://risingnepaldaily.com/news/65669',
     // Our own summary (owner sent the link, 20 Dec 2026). The full text stays on the paper's site.
     summary: "Drasta writes that we look after our bodies and homes but forget the mind, which shapes how we experience everything. Drawing on four months they took away from work to meditate, and on the Buddha's teaching, they compare the mind to a room that needs regular tidying. Meditation is for every age, and 'no time' is really a question of priorities. The article also points to research on meditation. Where to start: notice your breath in everyday moments, while scrolling, eating or walking, and sit with your eyes closed for 10 minutes each morning before you check your phone.",
+  },
+  {
+    id: 'five-thieves',
+    title: 'The Five Thieves That Steal Your Peace',
+    publication: 'Lumbini 25 (Lumbini Nepal Buddha Dharma Society journal)',
+    date: '2025',
+    url: '',
+    // Our own summary of the owner's article (from their manuscript, 20 Dec 2026), the five hindrances.
+    summary: "Drasta describes the five hindrances (pancha nivarana) as thieves that steal peace in meditation, like a storm on a calm lake, and gives an image, a Dhammapada verse and a remedy for each. 1) Sensual desire, the siren's song: craving for food, comfort or the phone. Notice it, label it ('Ah, sensual desire'), let it go and return to the breath (Dhammapada 401). 2) Ill will, the poisoned arrow: anger, irritation, self-criticism. The remedy is loving-kindness and forgiveness practice (Dhammapada 5: hatred is never appeased by hatred, only by non-hatred). 3) Sloth and torpor, the heavy wet blanket: drowsiness and dullness. Sit up straight, take a few deep breaths, keep the eyes slightly open, walk or stretch; if truly tired, sleep first and meditate after rest (Dhammapada 280). 4) Restlessness and worry, the monkey mind: what-ifs and should-haves. Anchor on the breath or the feel of the hands in the lap, notice the swing, smile and come back; set aside a 'worry time' for later (Dhammapada 62). 5) Doubt, the foggy path: 'Is this working? Am I doing it right?' Cultivate faith and curiosity, recall small benefits already felt, and remember every meditator meets doubt (Dhammapada 411). Meditation is about progress, not perfection: each time you notice a hindrance and gently come back, practice grows stronger. It closes with taking refuge in the Buddha, the Dhamma and the Sangha: the Knower of the Truth, the Truth and the Seekers of the Truth.",
   },
 ];
 

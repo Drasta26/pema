@@ -65,12 +65,18 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
           <h2 className="flex-1 font-display text-[18px] text-stone-900">Drasta's articles</h2>
           <button type="button" onClick={onClose} aria-label="Close Drasta's articles" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
-        {!result && ARTICLES.map(a => (
-          <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className="block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-2">
-            <span className="flex items-center gap-1 font-display text-[16px] text-stone-900">{a.title} <ExternalLink className="w-3.5 h-3.5 text-orange-600" /></span>
-            <span className="block text-[13px] text-stone-500">{a.publication}, {a.date}</span>
-          </a>
-        ))}
+        {!result && ARTICLES.map(a => {
+          const inner = (
+            <>
+              <span className="flex items-center gap-1 font-display text-[16px] [@media(max-height:620px)]:text-[15px] text-stone-900">{a.title} {a.url && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-orange-600" />}</span>
+              <span className="block text-[13px] text-stone-500 [@media(max-height:620px)]:text-[12px]">{a.publication}, {a.date}</span>
+            </>
+          );
+          const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-1.5';
+          return a.url
+            ? <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={box}>{inner}</a>
+            : <div key={a.id} className={box}>{inner}</div>;
+        })}
         <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Ask Drasta about the articles or about using PeMA. Short answers, from those only.</p>
 
         <form onSubmit={e => { e.preventDefault(); submit(); }} className="flex gap-2">
@@ -89,7 +95,8 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
         {result && (
           <div className="rounded-2xl border border-orange-100 bg-white/70 p-3 space-y-2" aria-live="polite">
             <p className="text-[15px] text-stone-800 leading-snug">{result.answer}</p>
-            {result.source && (
+            {result.source && !result.source.url && <p className="text-[13px] text-orange-700">From "{result.source.title}", {result.source.publication}</p>}
+            {result.source?.url && (
               <a href={result.source.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[13px] text-orange-700">
                 From "{result.source.title}", {result.source.publication} <ExternalLink className="w-3.5 h-3.5" />
               </a>
