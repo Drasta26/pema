@@ -51,7 +51,7 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
         </span>
         <span className="flex-1">
           <span className="block font-display text-[16px] text-stone-900">60-second reset</span>
-          <span className="block text-[13px] text-stone-500">Six slow breaths, works offline</span>
+          <span className="block text-[13px] text-stone-500">Six slow breaths, guided by voice</span>
         </span>
         <ChevronRight className="w-5 h-5 text-orange-500" />
       </button>

@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { lineClipId } from '../voiceClips';
+import { playLine, type PlayingLine } from '../voicePlayer';
 
 interface QuickResetProps {
   onExit: () => void;
@@ -11,7 +13,8 @@ const EXHALE = 6;
 const TOTAL = 60; // six slow breaths
 
 // One-tap, no-typing reset: six breaths with a longer out-breath. Runs fully
-// on the device with no AI call.
+// on the device with no AI call. Drasta's voice says each breath in and out, so nobody has to watch the
+// screen (owner, 20 Dec). If the clips cannot be fetched, the reset carries on silently.
 export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
   const [elapsed, setElapsed] = useState(0);
 
@@ -24,6 +27,26 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
     return () => clearTimeout(timer);
   }, [elapsed]);
 
+  // Voice guide: one short line at the start of each breath in and each breath out, and one at the end
+  const speaking = useRef<PlayingLine | null>(null);
+  const alive = useRef(true);
+  const say = (key: 'start' | 'in' | 'out' | 'end') => {
+    import('../library')
+      .then(({ RESET_LINES }) => lineClipId(RESET_LINES[key]))
+      .then(id => (alive.current || key === 'end' ? playLine(id, () => {}) : null))
+      .then(line => { if (!line) return; if (!alive.current && key !== 'end') { line.stop(); return; } speaking.current = line; })
+      .catch(() => {});
+  };
+  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => {
+    if (elapsed >= TOTAL) { say('end'); return; }
+    const at = elapsed % (INHALE + EXHALE);
+    if (elapsed === 0) say('start');
+    else if (at === 0) say('in');
+    else if (at === INHALE) say('out');
+  }, [elapsed]);
+  const leave = () => { alive.current = false; speaking.current?.stop(); onExit(); };
+
   const inCycle = elapsed % (INHALE + EXHALE);
   const isInhale = inCycle < INHALE;
   const phaseLeft = isInhale ? INHALE - inCycle : INHALE + EXHALE - inCycle;
@@ -33,7 +56,7 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
     <div className="px-4 py-5 space-y-6 animate-slide-in text-center">
       <button
         type="button"
-        onClick={onExit}
+        onClick={leave}
         className="flex items-center gap-1 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back

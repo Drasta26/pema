@@ -1,6 +1,6 @@
 import type React from 'react';
-import { ShieldCheck } from 'lucide-react';
-import { summarise, milestone } from '../progress';
+import { Flame, ShieldCheck } from 'lucide-react';
+import { summarise, milestone, streak } from '../progress';
 import { moodLabel } from '../moods';
 
 interface JourneyLog {
@@ -25,6 +25,7 @@ export default function Journey({ history, onOpenData, shareSlot }: { history: J
   }
   const s = summarise(history, new Date());
   const kind = milestone(s.total);
+  const run = streak(history, new Date());
 
   return (
     <div className="h-full px-4 py-2 flex flex-col gap-3 animate-fade-in">
@@ -73,6 +74,13 @@ export default function Journey({ history, onOpenData, shareSlot }: { history: J
           </div>
         ))}
       </div>
+
+      {/* A small streak under Recent (owner, 20 Dec). Shown only while it is running: never a "you missed a day". */}
+      {run > 0 && (
+        <p className="self-center flex items-center gap-1.5 rounded-full bg-white/70 border border-orange-100 px-3 py-1 text-[13px] text-stone-700">
+          <Flame className="w-4 h-4 text-orange-500" aria-hidden="true" /> {run === 1 ? '1 day in a row' : `${run} days in a row`}
+        </p>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         {shareSlot}

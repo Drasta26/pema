@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { summarise, milestone, minutesFor } from './progress.ts';
+import { streak } from './progress.ts';
 
 const now = new Date('2026-11-18T20:00:00');
 const day = (d: number) => new Date(now.getTime() - d * 86400000).toISOString();
@@ -35,3 +36,12 @@ test('kind milestones', () => {
   assert.match(milestone(12)!, /Ten/);
 });
 test('reset counts as one minute', () => assert.equal(minutesFor('60-second reset'), 1));
+
+test('streak counts days in a row, and today does not break it', () => {
+  const t = (d: number) => ({ date: day(d), technique: 'Box breathing' });
+  assert.equal(streak([t(0), t(1), t(2), t(4)], now), 3);
+  assert.equal(streak([t(1), t(2)], now), 2);   // nothing yet today: still running
+  assert.equal(streak([t(2), t(3)], now), 0);   // a missed day: no streak shown
+  assert.equal(streak([t(0), t(0)], now), 1);
+  assert.equal(streak([], now), 0);
+});

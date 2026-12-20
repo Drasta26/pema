@@ -8,7 +8,7 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
   const ask = (kind: SessionKind) => { window.location.href = sessionMailto(SESSIONS.email, kind); };
   const offers = ([
     ['one-to-one', 'One-to-one session', 'Time with Drasta, online: guided practice and your questions.', SESSIONS.oneToOnePrice, SESSIONS.oneToOneFree],
-    ['training', 'Mindfulness training', 'For a group, a team or a community. Shaped around what you need.', SESSIONS.trainingPrice, ''],
+    ['training', 'Mindfulness at work, conferences or team away day', 'Drasta comes to your team or event, in person or online. Shaped around what you need.', SESSIONS.trainingPrice, ''],
   ] as const).filter(o => o[3].trim());
 
   return (
