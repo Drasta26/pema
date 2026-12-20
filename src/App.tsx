@@ -346,7 +346,7 @@ export default function App() {
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
           {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => setCurrentScreen('spa')} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />
+            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div className="group px-4 pt-3 space-y-3 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">

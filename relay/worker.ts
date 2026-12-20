@@ -4,6 +4,7 @@
 // Plain fetch (no SDK) keeps the file small enough to paste into the Cloudflare dashboard.
 import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, LINES, REMINDER_IDS, RESET_LINES } from "../src/library";
 import { detectCrisis } from "../src/safety";
+import { SPA_LINES } from "../src/spaLines";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MODEL = "claude-sonnet-5-5";
@@ -121,7 +122,25 @@ async function voiceSession(env: Env, session: any) {
   await Promise.all(REMINDER_IDS.map(id => ensureLine(env, LINES[id].t, made)));
   // The 60-second reset's voice guide: fixed library wording, recorded once in the same way
   await Promise.all(Object.values(RESET_LINES).map(text => ensureLine(env, text, made)));
+  await recordSpa(env, made);
   return { intro, steps, exit };
+}
+
+// The Mental SPA narration in the current voice. A few lines per request, so no request does too much;
+// once every line is saved a marker is kept and nothing more is checked.
+const SPA_PER_REQUEST = 2;
+async function recordSpa(env: Env, made: Map<string, Promise<boolean>>) {
+  const marker = `group:spa:${VOICE_STYLE}:${SPA_LINES.flat().length}`;
+  if (await env.VOICE_CACHE!.get(marker, "arrayBuffer")) return;
+  let fresh = 0;
+  for (const text of SPA_LINES.flat()) {
+    const id = await lineId(env, text);
+    if (await env.VOICE_CACHE!.get(id, "arrayBuffer")) continue;
+    if (fresh >= SPA_PER_REQUEST) return;
+    fresh++;
+    if (!(await ensureLine(env, text, made))) return;
+  }
+  await env.VOICE_CACHE!.put(marker, new Uint8Array([1]).buffer);
 }
 
 // Serves a saved clip. It never records anything, so it costs no credits.
@@ -164,7 +183,9 @@ function reply(status: number, body: unknown, origin?: string) {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const allowed = String(env.ALLOWED_ORIGINS || "https://drasta26.github.io").split(",").map(s => s.trim()).filter(Boolean);
+    const allowed = String(env.ALLOWED_ORIGINS || "https://drasta26.github.io").split(",").map(s => s.trim()).filter(Boolean)
+      // Only the published app may call: test addresses (localhost, home network) are never accepted, whatever the setting says
+      .filter(o => o.startsWith("https://"));
     const origin = request.headers.get("origin") || "";
     const ok = allowed.includes(origin);
     if (request.method === "OPTIONS") return ok ? new Response(null, { status: 204, headers: cors(origin) }) : new Response(null, { status: 403 });

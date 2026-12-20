@@ -1,6 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { MENTAL_SPA_STEPS } from '../content';
+import { SPA_LINES } from '../spaLines';
+import { clipBlob, lineClipId } from '../voiceClips';
+import { playLine, type PlayingLine } from '../voicePlayer';
+
+// The narration in the current session voice: one saved clip per sentence, fetched from the relay.
+// Resolves to null when any clip is missing (offline, or not recorded yet): the older bundled recording plays instead.
+let spaClips: Promise<string[][] | null> | null = null;
+const loadSpaClips = () => (spaClips ??= (async () => {
+  const ids = await Promise.all(SPA_LINES.map(step => Promise.all(step.map(lineClipId))));
+  const blobs = await Promise.all(ids.flat().map(clipBlob));
+  if (blobs.every(Boolean)) return ids;
+  spaClips = null;   // try again next visit
+  return null;
+})().catch(() => { spaClips = null; return null; }));
+const SENTENCE_GAP_MS = 1400;
 
 interface MentalSpaProps {
   onExit: () => void;
@@ -18,6 +33,11 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   });
   const [needsTap, setNeedsTap] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const lineRef = useRef<PlayingLine | null>(null);
+  const turn = useRef(0);
+  const playingRef = useRef(true);
+  playingRef.current = isPlaying;
+  const stopLines = () => { turn.current++; lineRef.current?.stop(); lineRef.current = null; };
   const step = MENTAL_SPA_STEPS[index];
   const isLast = index === MENTAL_SPA_STEPS.length - 1;
 
@@ -44,30 +64,53 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   useEffect(() => {
     const audio = (audioRef.current ??= new Audio());
     audio.pause();
+    stopLines();
     if (!voiceOn) return;
-    audio.src = step.audio;
-    audio.currentTime = 0;
-    // Some phones only allow sound after a tap; offer one if the browser blocks it
-    audio.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
+    const mine = turn.current;
+    loadSpaClips().then(ids => {
+      if (mine !== turn.current) return;
+      if (!ids) {
+        audio.src = step.audio;
+        audio.currentTime = 0;
+        // Some phones only allow sound after a tap; offer one if the browser blocks it
+        audio.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
+        return;
+      }
+      const say = async (n: number) => {
+        if (mine !== turn.current || n >= ids[index].length) return;
+        const line = await playLine(ids[index][n], () => setTimeout(() => say(n + 1), SENTENCE_GAP_MS));
+        if (mine !== turn.current) { line?.stop(); return; }
+        lineRef.current = line;
+        if (!line) { say(n + 1); return; }
+        setNeedsTap(line.blocked);
+        if (!playingRef.current) line.pause();
+      };
+      say(0);
+    });
   }, [index, voiceOn]);
 
   // Pause and resume the voice with the practice; stop it when leaving
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !voiceOn) return;
+    if (!voiceOn) return;
+    const line = lineRef.current;
+    if (line && !line.ended) { if (isPlaying) line.resume().catch(() => {}); else line.pause(); return; }
+    if (!audio || !audio.src) return;
     if (isPlaying) audio.play().catch(() => {});
     else audio.pause();
   }, [isPlaying]);
-  useEffect(() => () => audioRef.current?.pause(), []);
+  useEffect(() => () => { audioRef.current?.pause(); stopLines(); }, []);
 
   const toggleVoice = () => {
     const next = !voiceOn;
     setVoiceOn(next);
     try { localStorage.setItem('pema.spaVoice', next ? 'on' : 'off'); } catch { /* storage unavailable */ }
-    if (!next) audioRef.current?.pause();
+    if (!next) { audioRef.current?.pause(); stopLines(); }
   };
 
   const playVoice = () => {
+    const line = lineRef.current;
+    if (line) { line.resume().then(() => setNeedsTap(false)).catch(() => {}); return; }
     const audio = audioRef.current;
     if (!audio) return;
     audio.play().then(() => setNeedsTap(false)).catch(() => {});
