@@ -7,8 +7,8 @@ import { sessionMailto, type SessionKind } from '../sessions';
 export default function SessionsPanel({ onClose }: { onClose: () => void }) {
   const ask = (kind: SessionKind) => { window.location.href = sessionMailto(SESSIONS.email, kind); };
   const offers = ([
-    ['one-to-one', 'One-to-one session', 'Half an hour with Drasta, online: guided practice and your questions.', SESSIONS.oneToOnePrice],
-    ['training', 'Mindfulness training', 'For a group, a team or a community. Shaped around what you need.', SESSIONS.trainingPrice],
+    ['one-to-one', 'One-to-one session', 'Time with Drasta, online: guided practice and your questions.', SESSIONS.oneToOnePrice, SESSIONS.oneToOneFree],
+    ['training', 'Mindfulness training', 'For a group, a team or a community. Shaped around what you need.', SESSIONS.trainingPrice, ''],
   ] as const).filter(o => o[3].trim());
 
   return (
@@ -22,13 +22,12 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
         <p className="font-display text-[20px] text-amber-950">PeMA is free, and stays free</p>
         <p className="text-[14px] text-stone-600">If you'd like to go further with a person beside you, Drasta offers a little time. Only if it helps.</p>
 
-        {offers.map(([kind, title, detail, price]) => (
-          <div key={kind} className="rounded-2xl border border-orange-100 bg-white/70 p-3 text-left space-y-2">
-            <div className="flex items-baseline gap-2">
-              <h3 className="flex-1 font-display text-[16px] text-stone-900">{title}</h3>
-              <span className="text-[14px] text-orange-700">{price}</span>
-            </div>
+        {offers.map(([kind, title, detail, price, free]) => (
+          <div key={kind} className="rounded-2xl border border-orange-100 bg-white/70 p-3 text-left space-y-1.5">
+            <h3 className="font-display text-[16px] text-stone-900">{title}</h3>
             <p className="text-[13px] text-stone-600">{detail}</p>
+            <p className="text-[14px] text-orange-700">{price}</p>
+            {free && <p className="text-[13px] text-stone-700">{free}</p>}
             {SESSIONS.email && (
               <button type="button" onClick={() => ask(kind)} className="w-full h-11 rounded-2xl border border-orange-200 bg-white/80 flex items-center justify-center gap-2 text-[15px] text-orange-700 cursor-pointer">
                 <Mail className="w-4 h-4" /> Ask by email
