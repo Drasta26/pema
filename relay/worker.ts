@@ -5,6 +5,7 @@
 import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, LINES, REMINDER_IDS, RESET_LINES } from "../src/library";
 import { detectCrisis } from "../src/safety";
 import { SPA_LINES } from "../src/spaLines";
+import { takeMark } from "../src/retakes";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MODEL = "claude-sonnet-5-5";
@@ -61,7 +62,8 @@ const VOICE_SETTINGS = { speed: 0.88, stability: 0.5, similarity_boost: 0.92, st
 
 // The same words always map to the same saved clip, whoever the session is for
 export async function lineId(env: Env, text: string): Promise<string> {
-  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const words = text.toLowerCase().replace(/\s+/g, " ").trim();
+  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${words}${takeMark(words)}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -151,7 +153,8 @@ const LIBRARY_PER_REQUEST = 8;
 export async function recordLibrary(env: Env): Promise<void> {
   if (!env.ELEVENLABS_API_KEY || !env.VOICE_ID || !env.VOICE_CACHE) return;
   const texts = Object.values(LINES).map(l => l.t);
-  const marker = `group:library:${VOICE_STYLE}:${await lineId(env, texts.join("|"))}`;
+  // The marker names this exact set of recordings (words and takes), so a changed or re-recorded line starts a new check
+  const marker = `group:library:${VOICE_STYLE}:${await lineId(env, texts.map(t => t + takeMark(t.toLowerCase())).join("|"))}`;
   if (await env.VOICE_CACHE.get(marker, "arrayBuffer")) return;
   const saved = await Promise.all(texts.map(async t => !!(await env.VOICE_CACHE!.get(await lineId(env, t), "arrayBuffer"))));
   const missing = texts.filter((_, i) => !saved[i]);
