@@ -153,6 +153,7 @@ export default function App() {
       setSession(sessionObj);
       setCurrentScreen('player');
     } catch (err: any) {
+      if (err?.name === 'CrisisSignal') { showCrisisSupport('checkin'); return; }
       setErrorMessage(err.message || "An unexpected error occurred. Please try launching again.");
       console.error(err);
     } finally {
@@ -175,6 +176,7 @@ export default function App() {
       updatedSession.id = session.id;
       setSession(updatedSession);
     } catch (err: any) {
+      if (err?.name === 'CrisisSignal') { showCrisisSupport('player'); return; }
       setErrorMessage(err.message || "Could not adapt session dynamically.");
       console.error(err);
     } finally {
@@ -428,6 +430,7 @@ export default function App() {
             <SessionExit
               session={session}
               onSaveFeedback={handleSaveExitReview}
+              onSupport={() => showCrisisSupport('exit')}
               shareSlot={() => (
                 <div className="flex justify-center">
                   <ShareButton label="Share this calm" headline="I took five calm minutes for myself today." detail="A personalised meditation with PeMA." />

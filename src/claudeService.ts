@@ -8,6 +8,10 @@ import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget 
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
 
+export class CrisisSignal extends Error {
+  constructor() { super("support"); this.name = "CrisisSignal"; }
+}
+
 // Ask the relay for a session object. The relay chooses the prompt for the mode and returns the tool input.
 async function callClaude(mode: "start" | "adapt", userQuery: string): Promise<any> {
   const res = await fetch(SESSION_RELAY, {
@@ -15,6 +19,8 @@ async function callClaude(mode: "start" | "adapt", userQuery: string): Promise<a
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ mode, query: userQuery }),
   });
+  // The relay saw risk in the words (its patterns or the AI's own reading): show support, never a fallback session
+  if (res.status === 422) throw new CrisisSignal();
   if (!res.ok) throw new Error(`relay ${res.status}`);
   const data = await res.json();
   return { ...(data?.session ?? {}), __voice: await withOwnChant(readVoice(data?.voice)) };
@@ -162,6 +168,7 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
 
     return finalResult;
   } catch (err: any) {
+    if (err instanceof CrisisSignal) throw err;
     // Log the error type only, never the check-in text
     console.error("Claude request failed; using an on-device session", err?.message);
     const fallbackSess = await generateRuleBasedSession(targetState);
@@ -215,6 +222,7 @@ Return a full, revised session object, adjusting steps so the user can continue 
       enhancements: data.enhancements || currentSession.enhancements
     };
   } catch (err: any) {
+    if (err instanceof CrisisSignal) throw err;
     console.error("Claude request failed; adapting on the device", err?.message);
     return withOfflineVoice(offlineAdapt(currentSession, feedbackType, userText), adaptTarget(feedbackType, userText), ["r01"]);
   }

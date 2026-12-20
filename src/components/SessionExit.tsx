@@ -7,12 +7,14 @@ interface SessionExitProps {
   session: MeditationSession;
   onSaveFeedback: (feedback: { rating: 'up' | 'down' | null; notes: string; endState?: EmotionalState }) => void;
   onReturnToStart: () => void;
+  // Opens the support screen with helpline numbers; offered quietly at the end of every session
+  onSupport?: () => void;
   // Optional: offer a private, shareable card of this moment
   shareSlot?: (endState?: EmotionalState) => React.ReactNode;
 }
 
 // Two calm pages: "How do you feel now?" (one tap), then a short closing moment.
-export default function SessionExit({ session, onSaveFeedback, onReturnToStart, shareSlot }: SessionExitProps) {
+export default function SessionExit({ session, onSaveFeedback, onReturnToStart, onSupport, shareSlot }: SessionExitProps) {
   const [endState, setEndState] = useState<EmotionalState | undefined>(undefined);
   const [notes, setNotes] = useState('');
   const [saved, setSaved] = useState(false);
@@ -70,7 +72,10 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
             placeholder="A note for yourself (optional)"
             className="w-full h-12 px-4 rounded-2xl bg-white/80 border border-orange-100 text-[15px] text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-400"
           />
-          <p className="mt-1 text-center text-[12px] text-stone-500">Saved only on this device.</p>
+          <p className="mt-1 text-center text-[12px] text-stone-500">
+            Saved only on this device.
+            {onSupport && <> <button type="button" onClick={onSupport} className="py-2 -my-2 underline underline-offset-2 text-orange-800 cursor-pointer">Need to talk to someone?</button></>}
+          </p>
         </div>
 
         <button type="submit" className="futuristic-btn h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer flex items-center justify-center gap-2">
