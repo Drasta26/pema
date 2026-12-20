@@ -46,19 +46,19 @@ Every line is recorded once in द्रष्टा (Drasta)'s voice the first 
 
 | Id | Line | Pause |
 |---|---|---|
-| p01 | This practice helps you slow down. | 2s |
-| p02 | This practice helps you feel more settled. | 2s |
-| p03 | This practice helps you rest. | 2s |
-| p04 | This practice helps you soften and let go. | 2s |
-| p05 | This practice helps you be kind to yourself. | 2s |
-| p06 | This practice helps you cool down and step back. | 2s |
-| p07 | This practice helps you focus on one thing. | 2s |
-| p08 | This practice helps you come back to the present moment. | 2s |
-| p09 | This practice helps you enjoy what is going well. | 2s |
-| p10 | This practice helps you settle your energy. | 2s |
-| p11 | This practice helps you rest in the moment. | 2s |
-| p12 | This practice helps you notice your breath. | 2s |
-| p13 | This practice helps you feel steady and grounded. | 2s |
+| p01 | This practice should help you slow down. | 2s |
+| p02 | This practice should help you feel more settled. | 2s |
+| p03 | This practice should help you rest. | 2s |
+| p04 | This practice should help you soften and let go. | 2s |
+| p05 | This practice should help you be kind to yourself. | 2s |
+| p06 | This practice should help you cool down and step back. | 2s |
+| p07 | This practice should help you focus on one thing. | 2s |
+| p08 | This practice should help you come back to the present moment. | 2s |
+| p09 | This practice should help you enjoy what is going well. | 2s |
+| p10 | This practice should help you settle your energy. | 2s |
+| p11 | This practice should help you rest in the moment. | 2s |
+| p12 | This practice should help you notice your breath. | 2s |
+| p13 | This practice should help you feel steady and grounded. | 2s |
 
 ## Settling in (good for step 1)
 

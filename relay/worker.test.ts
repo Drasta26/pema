@@ -121,7 +121,7 @@ test('every library line is one short sentence that becomes exactly one saved cl
   assert.ok(Object.keys(LINES).length >= 110);
   assert.ok(Object.values(LINES).every(l => l.p >= 2 && l.p <= 8), 'pauses leave room to breathe');
   assert.equal(Object.keys(LINES).length, GROUPS.flatMap(g => Object.keys(g.lines)).length, 'ids are unique');
-  for (const id of IDS('purpose')) assert.match(LINES[id].t, /^This practice helps you /);
+  for (const id of IDS('purpose')) assert.match(LINES[id].t, /^This practice should help you /);
 });
 
 test('Claude can only name library lines', () => {

@@ -13,7 +13,7 @@ Labels:
 In the app, wording stays non-clinical either way: no practice claims to treat anything.
 
 ## The big caveat
-Nearly all of this research is on courses lasting several weeks. One-off short sessions show small effects (65 trials, g = 0.21, close to zero after correcting for unpublished null studies; Schumer 2018). PeMA's soft wording ("This practice helps you slow down") fits that. Keep it soft.
+Nearly all of this research is on courses lasting several weeks. One-off short sessions show small effects (65 trials, g = 0.21, close to zero after correcting for unpublished null studies; Schumer 2018). PeMA's soft wording ("This practice should help you slow down", owner's wording 20 Dec) fits that. Keep it soft.
 
 About 8% of people in meditation studies report an unwanted effect such as anxiety or low mood (Farias 2020). Every session therefore says early on: "You can open your eyes or stop at any time."
 
@@ -36,7 +36,7 @@ About 8% of people in meditation studies report an unwanted effect such as anxie
 
 Box breathing is offered only as an option for anxious feelings (one arm of Balban 2023). The 60-second reset is Plausible: slow breathing studies use five minutes or more.
 
-Sleep wind-down wording rules: it says "helps you wind down before sleep" and nothing more. Never say it treats insomnia, helps you fall asleep faster or improves sleep. Someone with lasting sleep problems should see their GP; PeMA is not a sleep treatment.
+Sleep wind-down wording rules: it says "should help you wind down before sleep" and nothing more. Never say it treats insomnia, helps you fall asleep faster or improves sleep. Someone with lasting sleep problems should see their GP; PeMA is not a sleep treatment.
 
 10- and 20-minute sessions (20 Dec 2026): the personal five-minute session with quiet blocks added from the same library (natural breath, body scan, noticing, counting, kindness, rest) and longer silences. No claim is made that longer is better: the research is on courses of weeks, and length here is the person's own choice.
 
