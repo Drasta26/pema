@@ -52,7 +52,8 @@ export function toLines(text: string): Line[] {
 
 // How Drasta's voice is recorded: slow, warm and soft, like a quiet companion guiding in the background (owner's requests, 19 Dec 2026).
 // VOICE_STYLE is part of every clip's name, so changing it here (and in src/voiceClips.ts) re-records each line once.
-export const VOICE_STYLE = "calm3";
+export const VOICE_STYLE = "calm4";
+// calm4 (20 Dec): same settings as calm3; the clone was retrained from three clips of the owner's own guided meditation, so every line is recorded again.
 // calm3 (20 Dec): the owner found the voice had drifted from their own. Stay close to the clone (high similarity,
 // speaker boost) at a near-natural pace; the unhurried feel comes from longer pauses between lines in the app.
 const VOICE_SETTINGS = { speed: 0.88, stability: 0.5, similarity_boost: 0.92, style: 0, use_speaker_boost: true };
