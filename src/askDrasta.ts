@@ -13,7 +13,8 @@ export const ASK_REFUSAL =
 export const ASK_BUSY = "Ask Drasta has had a lot of questions today. Please ask again tomorrow.";
 
 // Drasta's published articles. Summaries are in our own words with a link to the original;
-// full text is used only where the owner confirms they hold the rights. Empty until the owner sends the details.
+// full text is used only where the owner confirms they hold the rights.
+// Owner's rule (20 Dec 2026): only their mindfulness, meditation and Buddhist articles, never their articles on medicines.
 export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string }
 export const ARTICLES: Article[] = [
   {
