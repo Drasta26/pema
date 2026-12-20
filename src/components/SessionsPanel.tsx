@@ -3,7 +3,7 @@ import { SESSIONS } from '../links';
 import { sessionMailto, type SessionKind } from '../sessions';
 
 // Paid time with Drasta, for people who want more than the app. Never pushy: PeMA itself stays free,
-// the free taster is shown up front, prices are given by email (owner, 20 Dec), and nothing is paid until a time is agreed.
+// the free taster is shown up front, and people ask by email (owner, 20 Dec: no "for prices" wording and no line about paying through Ko-fi).
 export default function SessionsPanel({ onClose }: { onClose: () => void }) {
   const ask = (kind: SessionKind) => { window.location.href = sessionMailto(SESSIONS.email, kind); };
   const offers = ([
@@ -43,8 +43,7 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
         )}
 
         <p className="text-[12px] text-stone-500 [@media(max-height:620px)]:hidden">
-          {SESSIONS.email && 'Asking opens your own email app, so Drasta sees your email address and can reply. '}
-          You pay only once a time is agreed{SESSIONS.payBy ? `, through ${SESSIONS.payBy}` : ''}.
+          {SESSIONS.email && 'Asking opens your own email app, so Drasta sees your email address and can reply.'}
         </p>
         <p className="text-[12px] text-stone-500">These sessions are mindfulness practice, not therapy or medical care. If you need urgent help, please contact your local emergency or crisis service.</p>
       </div>
