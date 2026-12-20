@@ -1,3 +1,5 @@
+import { FIVE_THIEVES } from "./articles/fiveThieves";
+
 // "Ask Drasta": short answers about PeMA and Drasta's own articles, nothing else (owner's plan, 20 Dec 2026).
 // Shared by the app (limits, request checks) and the relay (prompt, sources, schema).
 // The crisis check runs before every question, in the app and again in the relay. No medical advice.
@@ -16,7 +18,8 @@ export const ASK_BUSY = "Ask Drasta has had a lot of questions today. Please ask
 // full text is used only where the owner confirms they hold the rights.
 // Owner's rule (20 Dec 2026): only their mindfulness, meditation and Buddhist articles, never their articles on medicines.
 // url is empty when the piece is not online (shown without a link)
-export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string }
+// fullText (paragraphs) only for pieces the owner has cleared to show in full; credit says where it first appeared.
+export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string; fullText?: string[]; credit?: string }
 export const ARTICLES: Article[] = [
   {
     id: 'mind-needs-you',
@@ -33,7 +36,9 @@ export const ARTICLES: Article[] = [
     publication: 'Lumbini 25 (Lumbini Nepal Buddha Dharma Society journal)',
     date: '2025',
     url: '',
-    // Our own summary of the owner's article (from their manuscript, 20 Dec 2026), the five hindrances.
+    // Shown in full with the owner's permission (20 Dec 2026), credited to Lumbini 25. The summary stays for the list.
+    fullText: FIVE_THIEVES,
+    credit: 'By Drasta. First published in Lumbini 25, the journal of the Lumbini Nepal Buddha Dharma Society, 2025. Shared here with permission.',
     summary: "Drasta describes the five hindrances (pancha nivarana) as thieves that steal peace in meditation, like a storm on a calm lake, and gives an image, a Dhammapada verse and a remedy for each. 1) Sensual desire, the siren's song: craving for food, comfort or the phone. Notice it, label it ('Ah, sensual desire'), let it go and return to the breath (Dhammapada 401). 2) Ill will, the poisoned arrow: anger, irritation, self-criticism. The remedy is loving-kindness and forgiveness practice (Dhammapada 5: hatred is never appeased by hatred, only by non-hatred). 3) Sloth and torpor, the heavy wet blanket: drowsiness and dullness. Sit up straight, take a few deep breaths, keep the eyes slightly open, walk or stretch; if truly tired, sleep first and meditate after rest (Dhammapada 280). 4) Restlessness and worry, the monkey mind: what-ifs and should-haves. Anchor on the breath or the feel of the hands in the lap, notice the swing, smile and come back; set aside a 'worry time' for later (Dhammapada 62). 5) Doubt, the foggy path: 'Is this working? Am I doing it right?' Cultivate faith and curiosity, recall small benefits already felt, and remember every meditator meets doubt (Dhammapada 411). Meditation is about progress, not perfection: each time you notice a hindrance and gently come back, practice grows stronger. It closes with taking refuge in the Buddha, the Dhamma and the Sangha: the Knower of the Truth, the Truth and the Seekers of the Truth.",
   },
 ];
@@ -51,7 +56,7 @@ export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free m
 
 export function askSources(): string {
   const articles = ARTICLES.length
-    ? ARTICLES.map(a => `<article id="${a.id}" title="${a.title}" publication="${a.publication}" date="${a.date}">\n${a.summary}\n</article>`).join("\n")
+    ? ARTICLES.map(a => `<article id="${a.id}" title="${a.title}" publication="${a.publication}" date="${a.date}">\n${a.fullText ? a.fullText.join("\n") : a.summary}\n</article>`).join("\n")
     : "(No articles added yet.)";
   return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>`;
 }
@@ -106,4 +111,28 @@ export function asksLeft(raw: string | null, day = today()): number {
 }
 export function countAsk(raw: string | null, day = today()): string {
   return JSON.stringify({ day, n: ASK_PER_DAY - asksLeft(raw, day) + 1 });
+}
+
+// Splits an article into short pages (no scrolling: one page at a time). Long paragraphs break between sentences.
+export function articlePages(paragraphs: string[], maxWords = 90): string[][] {
+  const pieces = paragraphs.flatMap(p => {
+    if (p.split(/\s+/).length <= maxWords) return [p];
+    const out: string[] = [];
+    let cur = "";
+    for (const sentence of p.match(/[^.!?]+[.!?]*["”’)]*\s*/g) || [p]) {
+      if (cur && (cur + sentence).split(/\s+/).filter(Boolean).length > maxWords) { out.push(cur.trim()); cur = ""; }
+      cur += sentence;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  });
+  const pages: string[][] = [];
+  let page: string[] = [], words = 0;
+  for (const piece of pieces) {
+    const n = piece.split(/\s+/).length;
+    if (page.length && words + n > maxWords) { pages.push(page); page = []; words = 0; }
+    page.push(piece); words += n;
+  }
+  if (page.length) pages.push(page);
+  return pages;
 }

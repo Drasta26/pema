@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ExternalLink, Loader2, Send, Square, Volume2, X } from 'lucide-react';
-import { ARTICLES, ASK_MAX_CHARS, asksLeft, countAsk } from '../askDrasta';
+import { ARTICLES, ASK_MAX_CHARS, asksLeft, countAsk, type Article } from '../askDrasta';
+import ArticleReader from './ArticleReader';
 import { askDrasta, askVoice, type AskAnswer } from '../claudeService';
 import { detectCrisis } from '../safety';
 import { unlockAudio } from '../audioUnlock';
@@ -17,6 +18,7 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
   const [error, setError] = useState('');
   const [voice, setVoice] = useState<'idle' | 'loading' | 'playing'>('idle');
   const playing = useRef<PlayingLine | null>(null);
+  const [reading, setReading] = useState<Article | null>(null);
 
   useEffect(() => () => playing.current?.stop(), []);
 
@@ -65,6 +67,7 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
           <h2 className="flex-1 font-display text-[18px] text-stone-900">Drasta's articles</h2>
           <button type="button" onClick={onClose} aria-label="Close Drasta's articles" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
+        {reading ? <ArticleReader article={reading} onBack={() => setReading(null)} /> : <>
         {!result && ARTICLES.map(a => {
           const inner = (
             <>
@@ -73,6 +76,7 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
             </>
           );
           const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-1.5';
+          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5">Read it here</span></button>;
           return a.url
             ? <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={box}>{inner}</a>
             : <div key={a.id} className={box}>{inner}</div>;
@@ -115,6 +119,7 @@ export default function AskPanel({ onClose, onCrisis }: { onClose: () => void; o
           {left > 0 ? `${left} question${left === 1 ? '' : 's'} left today. ` : 'No questions left today. Please come back tomorrow. '}
           Questions go to an AI and are not stored. This is not medical or therapy advice.
         </p>
+        </>}
       </div>
     </div>
   );

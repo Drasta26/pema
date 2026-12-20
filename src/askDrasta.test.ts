@@ -29,3 +29,15 @@ test('instructions keep it to PeMA and the articles, no medical advice, risk fla
 test('fixed refusal never trips the crisis check', () => {
   assert.equal(detectCrisis(ASK_REFUSAL), false);
 });
+
+test('articles are split into short pages, nothing lost, Lumbini piece credited with refuge spelled right', async () => {
+  const { ARTICLES, articlePages } = await import('./askDrasta.ts');
+  const a = ARTICLES.find(x => x.id === 'five-thieves')!;
+  const pages = articlePages(a.fullText!);
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  for (const p of pages) assert.ok(words(p.join(' ')) <= 90, `page too long: ${words(p.join(' '))}`);
+  assert.equal(words(pages.flat().join(' ')), words(a.fullText!.join(' ')));
+  assert.match(a.credit!, /First published in Lumbini 25/);
+  assert.ok(a.fullText!.at(-1)!.includes('I take refuge in'));
+  assert.ok(!a.fullText!.join(' ').includes('refuse in'));
+});
