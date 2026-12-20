@@ -43,14 +43,14 @@ export default function YourDataPanel({ historyCount, onExport, onRestore, onDel
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-base text-stone-900">Your data</h2>
-          <button type="button" onClick={onClose} aria-label="Close your data" className="p-1 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer">
+          <button type="button" onClick={onClose} aria-label="Close your data" className="p-2 -m-1 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <p className="text-xs text-stone-700 leading-relaxed">
           Your history is stored only on this device. There are no accounts and no tracking. To personalise a session, your check-in passes through PeMA's relay to Anthropic's AI, which chooses lines Drasta has already recorded. PeMA never stores or logs your check-in. Guided videos play from YouTube only when you tap play.{' '}
-          <button type="button" onClick={() => setShowPrivacy(true)} className="underline underline-offset-2 text-orange-800 cursor-pointer">Read the privacy notice</button>
+          <button type="button" onClick={() => setShowPrivacy(true)} className="py-1.5 -my-1.5 underline underline-offset-2 text-orange-800 cursor-pointer">Read the privacy notice</button>
         </p>
 
         <div className="flex flex-wrap gap-2">

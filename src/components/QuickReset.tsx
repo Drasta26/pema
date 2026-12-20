@@ -81,7 +81,7 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
       <button
         type="button"
         onClick={leave}
-        className="flex items-center gap-1 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
+        className="flex items-center gap-1 py-2 -my-2 pr-3 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back
       </button>
