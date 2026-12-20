@@ -4,6 +4,8 @@
 // Rules for every line: one short sentence, everyday words, calm and secular, no health claims, and none of
 // the banned words (journey, embrace, serenity, deep within, allow yourself). Changing a line's wording means
 // it is recorded again, so edit with care.
+// One exception to "secular", at the owner's request (20 Dec 2026): the Om sound in "Sound on the breath".
+// It is always offered together with humming (u04) and silent (u05) options, so the practice is open to everyone.
 
 export interface LibLine { t: string; p: number } // text, and seconds of silence after it
 
@@ -38,6 +40,7 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     p11: { t: "This practice helps you rest in the moment.", p: 2 },
     p12: { t: "This practice helps you notice your breath.", p: 2 },
     p13: { t: "This practice helps you feel steady and grounded.", p: 2 },
+    p14: { t: "This practice helps you settle with sound.", p: 2 },
   } },
   { label: "Settling in (good for step 1)", use: "step", lines: {
     s01: { t: "Find a position that feels comfortable, sitting or lying down.", p: 3 },
@@ -47,6 +50,7 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     s05: { t: "Let your jaw relax.", p: 3 },
     s06: { t: "Feel the chair, bed or floor holding you up.", p: 4 },
     s07: { t: "There's nowhere else you need to be for these few minutes.", p: 4 },
+    s08: { t: "You can open your eyes or stop at any time.", p: 3 },
   } },
   { label: "Gentle breathing (any feeling)", use: "step", lines: {
     b01: { t: "Take a slow breath in through your nose.", p: 3 },
@@ -68,6 +72,14 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     e01: { t: "Breathe in gently for four.", p: 4 },
     e02: { t: "Now breathe out slowly for six.", p: 6 },
     e03: { t: "Let each breath out be a little longer than the breath in.", p: 4 },
+  } },
+  { label: "Sound on the breath: Om or humming (anxious, fearful; an option for stressed or restless). Always include u04 and u05", use: "step", lines: {
+    u01: { t: "Breathe in gently through your nose.", p: 3 },
+    u02: { t: "As you breathe out, make a long, soft sound: Om.", p: 8 },
+    u03: { t: "Feel the sound in your chest and face.", p: 8 },
+    u04: { t: "If you prefer, hum quietly with your lips closed.", p: 8 },
+    u05: { t: "If you can't make a sound right now, say it silently.", p: 8 },
+    u06: { t: "Carry on for a few more breaths, in your own way.", p: 8 },
   } },
   { label: "Cooling breath (angry, irritated)", use: "step", lines: {
     k01: { t: "Breathe in through your nose, and out slowly through your mouth.", p: 5 },
@@ -214,13 +226,13 @@ ${SAFETY}
 How to build the session:
 - reflection: 1 or 2 ids that fit how the person feels.
 - purpose: exactly 1 id.
-- steps: 5 or 6 steps, each 1 to 3 ids in the order they are spoken. Structure: 1 settle in, 2 breathing, 3 grounding or body, 4 a quiet moment, 5 and 6 a gentle ending. Keep it calm and short; never use the same id twice in one session.\n- Grounding that uses the eyes (g02) needs g01 first if the person's eyes were closed. b07 is a good line near the end.
+- steps: 5 or 6 steps, each 1 to 3 ids in the order they are spoken. Structure: 1 settle in (always include s08 in step 1), 2 breathing, 3 grounding or body, 4 a quiet moment, 5 and 6 a gentle ending. Keep it calm and short; never use the same id twice in one session.\n- Grounding that uses the eyes (g02) needs g01 first if the person's eyes were closed. b07 is a good line near the end.
 - exit: 1 to 3 closing ids, for example c03, c05, then c04. A gentle order: one more breath, notice how you feel, then open your eyes.
 - The session lasts about 5 minutes. Set breathPacing to suit the practice (seconds per phase; type is one of box, extended, cooling, counting, gentle, none).
 - Free text is allowed only in techniqueName and enhancements. Use short plain words, avoid the words journey, embrace, serenity, deep within, allow yourself, and make no medical claims.
 
 Which lines suit which feeling:
-- 'Anxious / Overthinking': long breath out (e) first (best evidence for calming), box breathing (x) only as an option, then grounding (g); purpose p13 or p01
+- 'Anxious / Overthinking' (including fear or worry): long breath out (e) first (good evidence for calming), then sound on the breath (u02, u03, u04, u05 over two steps), then grounding (g); box breathing (x) only as an option; purpose p13, p14 or p01\n- Sound on the breath (u) is also an option for 'Stressed / Overwhelmed' and 'Restless / Distracted'. Whenever u02 is used, u04 and u05 must be in the same session.
 - 'Stressed / Overwhelmed': body scan (y) and long breath out (e)
 - 'Sad / Low mood': kindness (l) with gentle breathing (b)
 - 'Angry / Irritated': cooling breath (k) and noticing (o)
