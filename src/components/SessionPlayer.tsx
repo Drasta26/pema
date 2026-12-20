@@ -264,6 +264,7 @@ export default function SessionPlayer({
   const stepVoiceDone = !voice || voiceDoneStep === currentStepIndex;
   const exitPlayed = useRef(false);
 
+  const [exitDone, setExitDone] = useState(false);
   const stopVoice = () => {
     runId.current++;
     pendingLine.current = null;
@@ -283,6 +284,7 @@ export default function SessionPlayer({
       if (run !== runId.current) return;
       if (part === 'intro') playPart(voice?.steps[stepRef.current], 'step');
       else if (part === 'step') setVoiceDoneStep(stepRef.current);
+      else if (part === 'exit') setExitDone(true);
     };
     const playLine = async (i: number) => {
       if (run !== runId.current) return;
@@ -381,6 +383,17 @@ export default function SessionPlayer({
     playPart(voice.exit, 'exit');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, lastStep, stepVoiceDone, voiceLive, sessionTimeRemaining, stepElapsed, stepSlot]);
+
+  // When the time is up and the closing words are said, move on to "How do you feel now?" by itself:
+  // one tap fewer, and nobody has to find a button with their eyes closed (owner, 20 Dec: fewest taps)
+  useEffect(() => {
+    if (!finished) return;
+    // Normally 5 seconds after the closing words; in any case within 40 seconds, so nobody is left waiting
+    const waitingForWords = !!voice && voiceLive && !voiceBlocked && !exitDone;
+    const t = window.setTimeout(onExitSession, waitingForWords ? 40000 : 5000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finished, exitDone, voiceLive, voiceBlocked]);
 
   // Pause and sound off also pause the voice; resuming continues the current line
   useEffect(() => {
