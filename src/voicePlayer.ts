@@ -18,9 +18,15 @@ export interface PlayingLine {
   stop(): void;
 }
 
-const VOICE_LEVEL = 0.8;        // a little under full volume: a companion in the background, not a narrator
+// Owner (20 Dec): pace and softness are right; the voice should be slightly deeper, and quieter, as if guiding
+// from the background.
+const VOICE_LEVEL = 0.65;       // well under full volume: a companion in the background, not a narrator
 const SOFTEN_ABOVE_HZ = 4500;   // ease the crisp top end
 const SOFTEN_BY_DB = -2;
+const DEEPEN_CENTS = -80;       // under a semitone lower: slightly deeper (and about 4% slower)
+const DEEPEN_RATE = Math.pow(2, DEEPEN_CENTS / 1200);
+const WARM_BELOW_HZ = 220;      // a little more body in the low end
+const WARM_BY_DB = 2.5;
 
 const decoded = new Map<string, Promise<AudioBuffer | null>>();
 function buffer(ctx: AudioContext, id: string): Promise<AudioBuffer | null> {
@@ -50,9 +56,14 @@ function voiceChain(ctx: AudioContext): AudioNode {
   soften.type = 'highshelf';
   soften.frequency.value = SOFTEN_ABOVE_HZ;
   soften.gain.value = SOFTEN_BY_DB;
+  const warm = ctx.createBiquadFilter();
+  warm.type = 'lowshelf';
+  warm.frequency.value = WARM_BELOW_HZ;
+  warm.gain.value = WARM_BY_DB;
   const level = ctx.createGain();
   level.gain.value = VOICE_LEVEL;
-  soften.connect(level);
+  soften.connect(warm);
+  warm.connect(level);
   level.connect(ctx.destination);
   chain = { ctx, input: soften };
   return soften;
@@ -74,6 +85,7 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
     const start = () => {
       source = ctx.createBufferSource();
       source.buffer = buf;
+      source.playbackRate.value = DEEPEN_RATE;
       source.connect(voiceChain(ctx));
       source.onended = finish;
       startedAt = ctx.currentTime;
@@ -86,7 +98,7 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
       source = null;
     };
     line.blocked = false;
-    line.pause = () => { if (source) { offset += ctx.currentTime - startedAt; halt(); } };
+    line.pause = () => { if (source) { offset += (ctx.currentTime - startedAt) * DEEPEN_RATE; halt(); } };
     line.resume = async () => { if (!source && !line.ended && !stopped) { await awakeContext(); start(); } };
     line.stop = () => { stopped = true; halt(); };
     start();
@@ -101,6 +113,10 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
     a.onended = finish;
     a.onerror = finish;
     a.src = url;
+    // The same slightly deeper, quieter voice as the Web Audio path
+    (a as any).preservesPitch = false;
+    a.playbackRate = DEEPEN_RATE;
+    a.volume = VOICE_LEVEL;
     const play = () => a.play().then(() => { line.blocked = false; }).catch((e: any) => {
       // Only a refusal counts; being interrupted by the next line does not
       if (e?.name === 'NotAllowedError') line.blocked = true;

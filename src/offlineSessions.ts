@@ -12,8 +12,8 @@ const gentle: BreathPacing = { inhale: 4, hold1: 0, exhale: 4, hold2: 0, type: "
 
 export const OFFLINE_PLANS: Record<EmotionalState, Plan> = {
   // Exhale-focused breathing first: in a randomised trial it lifted mood more than box breathing (Balban 2023)
-  "Anxious / Overthinking": { name: "Long breath out and soft sound", reflection: ["r03"], purpose: "p13",
-    steps: [["s01", "s08", "s03"], ["e01", "e02", "e03"], ["u01", "u02", "u03"], ["u04", "u05", "u06"], ["g01", "g02", "g03"], ["g08", "b07"]], exit: CLOSE,
+  "Anxious / Overthinking": { name: "Long breath out and grounding", reflection: ["r03"], purpose: "p13",
+    steps: [["s01", "s08", "s03"], ["e01", "e02", "e03"], ["g01", "g02", "g03"], ["g04", "g05", "g06"], ["g08", "b07"]], exit: CLOSE,
     pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "extended" } },
   "Stressed / Overwhelmed": { name: "Body scan and long breath out", reflection: ["r06"], purpose: "p02",
     steps: [["s01", "s08", "s04"], ["e01", "e02", "e03"], ["y01", "y02", "y03"], ["y05", "y08"], ["y09", "b07"]], exit: CLOSE,
