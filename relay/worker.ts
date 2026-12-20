@@ -216,6 +216,8 @@ export default {
     if (msg.stop_reason === "refusal") return reply(502, { error: "declined" }, origin);
     const block = (msg.content || []).find((b: any) => b.type === "tool_use");
     if (!block) return reply(502, { error: "no session" }, origin);
+    // Second net: the AI read risk that the word patterns missed, so the app shows helplines, not a session
+    if (block.input?.risk === true) return reply(422, { crisis: true }, origin);
     // Claude only chose library lines; the session is built from those recorded lines alone
     const session = assemble(block.input);
     if (!session) return reply(502, { error: "no session" }, origin);
