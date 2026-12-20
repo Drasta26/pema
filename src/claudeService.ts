@@ -24,7 +24,9 @@ async function callClaude(mode: "start" | "adapt", userQuery: string): Promise<a
 export async function withOwnChant(voice: SessionVoice | undefined): Promise<SessionVoice | undefined> {
   if (!voice) return voice;
   const cue = await lineClipId(OM_CHANT_AFTER);
-  const steps = voice.steps.map(step => step.flatMap(c => (c.id === cue ? [c, { id: OM_CHANT_ID, pause: 6 }] : [c])));
+  // The recording is four chants (72 seconds); three rounds give about three and a half minutes of chanting
+  const chant = [{ id: OM_CHANT_ID, pause: 0 }, { id: OM_CHANT_ID, pause: 0 }, { id: OM_CHANT_ID, pause: 4 }];
+  const steps = voice.steps.map(step => step.flatMap(c => (c.id === cue ? [c, ...chant] : [c])));
   return { ...voice, steps };
 }
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MeditationSession, FeedbackType, BreathPacing, VoiceClip } from '../types';
-import { clipUrl, lineClipId } from '../voiceClips';
+import { clipUrl, lineClipId, OM_CHANT_ID } from '../voiceClips';
 import { unlockAudio } from '../audioUnlock';
 import { playLine as startLine, type PlayingLine } from '../voicePlayer';
 import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, HelpCircle, Activity, Smile, MessageCircle } from 'lucide-react';
@@ -14,6 +14,7 @@ interface SessionPlayerProps {
 }
 
 // Silences between spoken lines are this much longer than the library's written pauses
+const CHANT_SESSION_SECONDS = 345;
 const PAUSE_STRETCH = 1.6;
 
 export default function SessionPlayer({
@@ -57,6 +58,8 @@ export default function SessionPlayer({
         duration = mins * 60;
       }
     }
+    // An Om session with Drasta's own chant: a short instruction, then about three and a half minutes of chanting
+    if (session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) duration = CHANT_SESSION_SECONDS;
     initialDurationRef.current = duration;
     setSessionTimeRemaining(duration);
   }, [session.id]);
@@ -331,7 +334,10 @@ export default function SessionPlayer({
     return () => window.clearInterval(id);
   }, [isPlaying, finished]);
   const stepElapsed = elapsed.step === currentStepIndex && elapsed.of === session ? elapsed.secs : 0;
-  const stepSlot = Math.max(5, Math.floor(initialDurationRef.current / Math.max(1, session.steps.length)));
+  // In an Om session the steps do not share the time equally: the instruction moves on as soon as it has been
+  // said, so most of the session is the chant itself (owner, 20 Dec: about 5 minutes including the instruction)
+  const chantSession = !!voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID));
+  const stepSlot = chantSession ? 8 : Math.max(5, Math.floor(initialDurationRef.current / Math.max(1, session.steps.length)));
   const lastStep = currentStepIndex >= session.steps.length - 1;
   const stepReady = stepVoiceDone || voiceBlocked || !audioEnabled;
   useEffect(() => {
@@ -481,7 +487,9 @@ export default function SessionPlayer({
             style={{ transform: `scale(${getCircleScale()})`, width: '80%', height: '80%' }}
           />
           <div className="absolute rounded-full bg-white/90 backdrop-blur-md border border-white/60 flex flex-col items-center justify-center w-20 h-20 shadow-lg z-10">
-            {sessionTimeRemaining > 0 ? (
+            {sessionTimeRemaining > 0 && chantSession ? (
+              <span id="pacer-om" role="img" aria-label="Om" className="text-[44px] leading-none text-orange-700">ॐ</span>
+            ) : sessionTimeRemaining > 0 ? (
               <>
                 <span id="pacer-countdown-sec" className="text-lg font-display font-medium text-orange-700 tabular-nums">{secondsRemaining}s</span>
                 <span id="pacer-phase-label" className="text-[12px] font-semibold text-amber-900 text-center px-1 leading-tight">{getPhaseText()}</span>
@@ -496,6 +504,7 @@ export default function SessionPlayer({
         </div>
 
         {sessionTimeRemaining > 0 ? (
+          <div className="flex items-center gap-2">
           <button
             id="toggle-playback-btn"
             onClick={togglePlayback}
@@ -506,6 +515,15 @@ export default function SessionPlayer({
             {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             <span>{isPlaying ? 'Pause' : 'Resume'}</span>
           </button>
+          {/* "You can stop at any time" needs a way to stop on every step, not only the last */}
+          <button
+            id="end-early-btn"
+            onClick={onExitSession}
+            className="px-3 py-1.5 rounded-xl text-xs font-display font-semibold text-stone-600 border border-stone-300/70 bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer"
+          >
+            End
+          </button>
+          </div>
         ) : (
           <button
             id="completion-exit-btn"
