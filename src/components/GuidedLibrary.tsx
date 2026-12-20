@@ -87,7 +87,7 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
             {/* YouTube's privacy-enhanced (no-cookie) player, started only when the viewer taps play */}
             <iframe
               className="w-full h-full"
-              src={`https://www.youtube-nocookie.com/embed/${playing.id}?rel=0&playsinline=1`}
+              src={`https://www.youtube-nocookie.com/embed/${playing.id}?rel=0&playsinline=1&autoplay=1`}
               title={playing.title}
               allow="encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
