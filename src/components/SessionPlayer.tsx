@@ -13,6 +13,9 @@ interface SessionPlayerProps {
   onExitSession: () => void;
 }
 
+// Silences between spoken lines are this much longer than the library's written pauses
+const PAUSE_STRETCH = 1.6;
+
 export default function SessionPlayer({
   session,
   onAdaptiveFeedback,
@@ -283,7 +286,8 @@ export default function SessionPlayer({
       // Paused during a silence: wait, and carry on from here on resume
       if (!liveRef.current) { pendingLine.current = () => playLine(i); return; }
       if (!clips || i >= clips.length) return after();
-      const next = () => { gapTimer.current = window.setTimeout(() => playLine(i + 1), clips[i].pause * 1000); };
+      // Short lines, long pauses: the way Drasta guides in person (owner, 20 Dec)
+      const next = () => { gapTimer.current = window.setTimeout(() => playLine(i + 1), clips[i].pause * 1000 * PAUSE_STRETCH); };
       if (!clips[i].id) return next();
       // Plays by itself: the Begin tap already woke the sound. Only if the device still refuses does the
       // "Hear Drasta" button appear; tapping it carries on from this line.
