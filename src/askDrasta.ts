@@ -1,5 +1,6 @@
 import { FIVE_THIEVES } from "./articles/fiveThieves";
-import { MIND_SPA } from "./articles/mindSpa";
+import { MIND_SPA, MIND_SPA_REFERENCES } from "./articles/mindSpa";
+import { TALK_NOTES } from "./articles/talkNotes";
 
 // "Ask Drasta": short answers about PeMA and Drasta's own articles, nothing else (owner's plan, 20 Dec 2026).
 // Shared by the app (limits, request checks) and the relay (prompt, sources, schema).
@@ -20,7 +21,7 @@ export const ASK_BUSY = "Ask Drasta has had a lot of questions today. Please ask
 // Owner's rule (20 Dec 2026): only their mindfulness, meditation and Buddhist articles, never their articles on medicines.
 // url is empty when the piece is not online (shown without a link)
 // fullText (paragraphs) only for pieces the owner has cleared to show in full; credit says where it first appeared.
-export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string; fullText?: string[]; credit?: string }
+export interface Article { id: string; title: string; publication: string; date: string; url: string; summary: string; fullText?: string[]; credit?: string; references?: string[] }
 export const ARTICLES: Article[] = [
   {
     id: 'mind-needs-you',
@@ -39,6 +40,7 @@ export const ARTICLES: Article[] = [
     url: '',
     // Shown in full with the owner's permission (20 Dec 2026). Year from the owner's email to the editor (March 2024): owner to confirm.
     fullText: MIND_SPA,
+    references: MIND_SPA_REFERENCES,
     credit: 'By Drasta. First published in Lumbini, the journal of the Lumbini Nepal Buddha Dharma Society, 2024. Shared here with permission.',
     summary: "Why meditate: meditation is to the mind what food and a shower are to the body. Drasta's story of four months away from work to meditate; the mind as a busy highway of thoughts; meditation for freedom from greed, hatred and illusion ('GHI'); a simple seven-step practice (sit, release tension feet to head, gratitude, a gentle intention, breath for about 15 minutes, body awareness, compassion); and MERI tips to keep practising: Motivation, Environment, Routine, Investigation.",
   },
@@ -70,7 +72,7 @@ export function askSources(): string {
   const articles = ARTICLES.length
     ? ARTICLES.map(a => `<article id="${a.id}" title="${a.title}" publication="${a.publication}" date="${a.date}">\n${a.fullText ? a.fullText.join("\n") : a.summary}\n</article>`).join("\n")
     : "(No articles added yet.)";
-  return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>`;
+  return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>\n<talk_notes>\n${TALK_NOTES}\n</talk_notes>`;
 }
 
 export function askSystem(): string {
@@ -78,7 +80,7 @@ export function askSystem(): string {
 
 Never pass on health or medical claims from the articles (for example about blood pressure, immunity, anxiety or depression); if asked, say gently that PeMA is mindfulness practice, not a treatment, and to ask a doctor or pharmacist about health.
 
-Answer ONLY from the sources below: <about_pema> (how the app works) and <articles> (Drasta's own articles). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
+Answer ONLY from the sources below: <about_pema> (how the app works), <articles> (Drasta's own articles) and <talk_notes> (background from Drasta's talks: use their ideas, but never name or cite the talks; set source to an empty string when you use them). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
 
 Practical questions about meditating are on topic: for example struggling to meditate, the mind wandering, feeling sleepy, restlessness, doubt, no time, or where to start. Answer them with the tips in Drasta's articles, and where it fits suggest one PeMA practice from <about_pema> (for example the 60-second reset, a 5-minute check-in session or the Mental SPA). Keep it gentle and practical.
 
@@ -133,9 +135,10 @@ export function articlePages(paragraphs: string[], maxWords = 90): string[][] {
     if (p.split(/\s+/).length <= maxWords) return [p];
     const out: string[] = [];
     let cur = "";
-    for (const sentence of p.match(/[^.!?]+[.!?]*["”’)]*\s*/g) || [p]) {
-      if (cur && (cur + sentence).split(/\s+/).filter(Boolean).length > maxWords) { out.push(cur.trim()); cur = ""; }
-      cur += sentence;
+    // Break only where a sentence ends and a space follows, so numbers like 10.1001 stay whole
+    for (const sentence of p.split(/(?<=[.!?]["”’)]*)\s+/)) {
+      if (cur && (cur + " " + sentence).split(/\s+/).filter(Boolean).length > maxWords) { out.push(cur.trim()); cur = ""; }
+      cur += (cur ? " " : "") + sentence;
     }
     if (cur.trim()) out.push(cur.trim());
     return out;

@@ -5,7 +5,7 @@ import { articlePages, type Article } from '../askDrasta';
 // One of Drasta's articles in full, one short page at a time (no scrolling), with where it was first published.
 export default function ArticleReader({ article, onBack }: { article: Article; onBack: () => void }) {
   // Shorter pages on shorter screens, so a page never runs under the menu
-  const pages = useMemo(() => articlePages(article.fullText || [], window.innerHeight < 640 ? 38 : window.innerHeight < 760 ? 60 : 90), [article]);
+  const pages = useMemo(() => articlePages([...(article.fullText || []), ...(article.references || [])], window.innerHeight < 640 ? 38 : window.innerHeight < 760 ? 60 : 90), [article]);
   const [i, setI] = useState(0);
   const last = pages.length - 1;
   return (

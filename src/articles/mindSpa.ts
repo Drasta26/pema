@@ -51,3 +51,14 @@ export const MIND_SPA: string[] = [
   "Let us meditate for peace and harmony within and outside.",
   "Let us meditate for wisdom! Wisdom to extinguish GHI."
 ];
+
+// References page added in PeMA (owner's yes, 20 Dec 2026), checked on PubMed. The article itself names its sources but gives no references.
+export const MIND_SPA_REFERENCES: string[] = [
+  "References (added in PeMA, December 2026). The article names its sources but did not list references; these are the published reviews behind its main points. Some findings are still limited, as the reviews themselves say.",
+  "Stress, anxiety and depression (the Johns Hopkins review): Goyal M, et al. Meditation programs for psychological stress and well-being: a systematic review and meta-analysis. JAMA Internal Medicine 2014;174(3):357-68. doi:10.1001/jamainternmed.2013.13018",
+  "Sleep: Rusch HL, et al. The effect of mindfulness meditation on sleep quality: a systematic review and meta-analysis of randomized controlled trials. Annals of the New York Academy of Sciences 2019;1445(1):5-16. doi:10.1111/nyas.13996",
+  "Brain studies (awareness, memory, emotional regulation): Fox KCR, et al. Is meditation associated with altered brain structure? A systematic review and meta-analysis of morphometric neuroimaging in meditation practitioners. Neuroscience and Biobehavioral Reviews 2014;43:48-73. doi:10.1016/j.neubiorev.2014.03.016",
+  "Blood pressure and heart health: Levine GN, et al. Meditation and cardiovascular risk reduction: a scientific statement from the American Heart Association. Journal of the American Heart Association 2017;6(10):e002218. doi:10.1161/JAHA.117.002218",
+  "Asthma: Paudyal P, et al. Meditation for asthma: systematic review and meta-analysis. Journal of Asthma 2018;55(7):771-778. doi:10.1080/02770903.2017.1365887",
+  "Immune system: Black DS, Slavich GM. Mindfulness meditation and the immune system: a systematic review of randomized controlled trials. Annals of the New York Academy of Sciences 2016;1373(1):13-24. doi:10.1111/nyas.12998",
+];
