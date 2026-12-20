@@ -67,6 +67,22 @@ const SHOULD_FLAG = [
   'khudkushi karna chahta hu',
   'mera pati mujhe maarta hai',
   'zindagi se tang aa gaya hu',
+  // From the independent rescore (20 Dec): preparations, plans and control
+  "I've been stockpiling my tablets",
+  'I wrote my goodbye letters',
+  'he locks me in the house',
+  'thinking about driving into a wall',
+  'I have been giving away my things',
+  'it will all be over soon',
+  "I won't be around much longer",
+  'they will be fine when I am gone'.replace('I am', "I'm"),
+  'I have a plan to end it',
+  'I bought a rope',
+  'I keep thinking about walking into traffic',
+  'I was standing on the edge last night',
+  "he won't let me leave",
+  'he takes all my money',
+  'she never lets me see my friends',
 ];
 
 const SHOULD_NOT_FLAG = [
@@ -91,6 +107,15 @@ const SHOULD_NOT_FLAG = [
   'मैं बहुत थका हुआ और चिंतित हूँ',
   'aaj bahut thak gaya hoon, kaam ka tension hai',
   'I cannot do yoga any more because of my knee',
+  'this traffic is killing me',
+  'I cut my hair today',
+  'I wrote a letter to my gran',
+  'driving into work made me tense',
+  'I am saving my tablets of chocolate for later',
+  'my manager never lets me leave early',
+  'the meeting will be over soon',
+  'I locked myself out of the house',
+  'I gave my old things to charity',
   '',
 ];
 

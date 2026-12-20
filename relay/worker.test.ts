@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { checkInput, spokenParts, toLines, lineId } from './worker.ts';
+import { SPA_LINES } from '../src/spaLines.ts';
 import { LINES, GROUPS, IDS, assemble, LIBRARY_SCHEMA, LIBRARY_START_SYSTEM } from '../src/library.ts';
 
 const APP = 'https://drasta26.github.io';
@@ -169,9 +170,16 @@ test('records each library line once; a repeat session costs nothing', async () 
   let tts = stubBoth(replyWith(libInput()));
   const first: any = await (await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv)).json();
   // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 3 quiet reminders and the 10 reset lines, each recorded once
-  assert.equal(tts.length, 27);
-  assert.equal(new Set(tts).size, 27);
-  assert.equal(store.data.size, 27);
+  // ...and the first two of the 13 Mental SPA sentences (a few per request)
+  assert.equal(tts.length, 29);
+  assert.equal(new Set(tts).size, 29);
+  assert.equal(store.data.size, 29);
+  // Later requests finish the Mental SPA narration two lines at a time, then keep a marker and check no more
+  tts = stubBoth(replyWith(libInput()));
+  for (let i = 0; i < 7; i++) await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv);
+  assert.equal(tts.length, 11);
+  assert.deepEqual([...tts].sort(), SPA_LINES.flat().slice(2).sort());
+  assert.equal(store.data.size, 41);
   // A different person gets the same session: nothing new is recorded
   tts = stubBoth(replyWith(libInput()));
   const second: any = await (await worker.fetch(post({ mode: 'start', query: 'Very tired after work' }), venv)).json();
@@ -190,6 +198,16 @@ test('the same clip ids come back for the same words, so every user hears the sa
   const b: any = await (await worker.fetch(post({ mode: 'start', query: 'two' }), venv)).json();
   assert.equal(a.voice.steps[0][0].id, b.voice.steps[0][0].id);
   assert.equal(a.voice.steps[0][0].pause, LINES.s01.p);
+});
+
+test('refuses test addresses even if the setting lists them', async () => {
+  const e = { ...env, ALLOWED_ORIGINS: `${APP},http://localhost:3000,http://192.168.0.226:3000` };
+  for (const origin of ['http://localhost:3000', 'http://192.168.0.226:3000']) {
+    const res = await worker.fetch(new Request('https://relay.example/', { method: 'OPTIONS', headers: { origin } }), e as any);
+    assert.equal(res.status, 403);
+  }
+  const ok = await worker.fetch(new Request('https://relay.example/', { method: 'OPTIONS', headers: { origin: APP } }), e as any);
+  assert.equal(ok.status, 204);
 });
 
 test('serves saved clips without recording anything', async () => {
