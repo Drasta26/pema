@@ -17,14 +17,13 @@ export const SOCIALS: { label: string; url: string }[] = [
 
 // Paid one-to-one sessions and mindfulness trainings with Drasta (owner's decision, 20 Dec 2026). The app itself
 // stays free. Leave both prices empty and the "Sessions with Drasta" card stays hidden. Prices are shown as written.
-// Owner (20 Dec 2026): no prices shown. A first 10-minute taster is free; for longer sessions people email for prices.
+// Owner (20 Dec 2026): no prices shown. A first 10-minute taster is free; for longer sessions people email. Owner (20 Dec, later): do not say "for prices", and no line about paying through Ko-fi.
 // Trainings are shown as "Mindfulness at work, conferences or team away day" (owner, 20 Dec). No price was given, so they are quoted on request. bookingUrl is optional (a booking page);
 // without it people ask by email.
 export const SESSIONS = {
   email: FEEDBACK_EMAIL,
-  oneToOnePrice: 'For half-hour or one-hour sessions, email for prices.',
+  oneToOnePrice: 'For half-hour or one-hour sessions, email Drasta.',
   oneToOneFree: 'Your first 10-minute taster session is free.',
   trainingPrice: 'Price on request',
   bookingUrl: '',
-  payBy: 'Ko-fi',
 };
