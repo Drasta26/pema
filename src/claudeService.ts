@@ -160,7 +160,7 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
       state: data.detectedState as EmotionalState,
       techniqueName: data.techniqueName || defaultMeta.technique,
       stateReflection: data.stateReflection || "I hear you.",
-      purpose: data.purpose || "This practice helps you slow down.",
+      purpose: data.purpose || "This practice should help you slow down.",
       steps: data.steps,
       durationText: data.durationText || "Duration: 5 minutes",
       breathPacing: data.breathPacing || defaultMeta.pacing,

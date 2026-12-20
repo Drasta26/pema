@@ -1,5 +1,7 @@
 // Address of the PeMA relay, and Drasta's saved voice lines fetched from it.
 // Kept apart from claudeService.ts so the session player can play clips without loading the AI code up front.
+import { takeMark } from "./retakes";
+
 export const SESSION_RELAY: string = import.meta.env?.VITE_SESSION_RELAY ?? "https://pema-relay.rentuk.workers.dev/";
 
 // Drasta's own recordings (not the voice clone), shipped with the app and kept for offline use by sw.js.
@@ -38,7 +40,8 @@ export const VOICE_STYLE = "calm4";
 
 /** The saved-clip id for a library line: must match lineId() in relay/worker.ts. */
 export async function lineClipId(text: string): Promise<string> {
-  const key = `${VOICE_ID}|${VOICE_MODEL}|${VOICE_STYLE}|${text.toLowerCase().replace(/\s+/g, " ").trim()}`;
+  const words = text.toLowerCase().replace(/\s+/g, " ").trim();
+  const key = `${VOICE_ID}|${VOICE_MODEL}|${VOICE_STYLE}|${words}${takeMark(words)}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
