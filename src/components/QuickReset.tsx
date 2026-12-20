@@ -12,6 +12,7 @@ const INTRO = 6;   // "Sit comfortably. We will do counted breathing."
 const INHALE = 4;
 const EXHALE = 6;
 const TOTAL = 60;  // six slow breaths
+const DONE = 4;    // "Well done" stays on screen while the closing words are said
 
 type Cue = 'sit' | 'plan' | 'in' | 'out' | 'two' | 'three' | 'four' | 'five' | 'six' | 'end';
 // When each count is spoken after the start of a breath in or out (ms). "Breathe in" stands for one.
@@ -27,7 +28,7 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
   const [elapsed, setElapsed] = useState(-INTRO);
 
   useEffect(() => {
-    if (elapsed >= TOTAL) {
+    if (elapsed >= TOTAL + DONE) {
       onComplete();
       return;
     }
@@ -60,20 +61,24 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
   const clearTimers = () => { timers.current.forEach(t => clearTimeout(t)); timers.current = []; };
   useEffect(() => { cueIds().catch(() => {}); return () => { alive.current = false; clearTimers(); }; }, []);
   useEffect(() => {
-    if (elapsed >= TOTAL) { say('end'); return; }
+    if (elapsed === TOTAL) { say('end'); return; }
+    if (elapsed > TOTAL) return;
     if (elapsed === -INTRO) { say('sit'); later(2300, 'plan'); return; }
     if (elapsed < 0) return;
     const at = elapsed % (INHALE + EXHALE);
     if (at === 0) { say('in'); IN_COUNTS.forEach((c, i) => later(COUNT_FROM_MS + i * COUNT_EVERY_MS, c)); }
     else if (at === INHALE) { say('out'); OUT_COUNTS.forEach((c, i) => later(COUNT_FROM_MS + i * COUNT_EVERY_MS, c)); }
   }, [elapsed]);
-  const leave = () => { alive.current = false; clearTimers(); speaking.current?.stop(); onExit(); };
+  // Back during "Well done" still counts the practice: all six breaths were done.
+  const leave = () => { alive.current = false; clearTimers(); speaking.current?.stop(); if (elapsed >= TOTAL) onComplete(); else onExit(); };
 
   const settling = elapsed < 0;
-  const t = Math.max(0, elapsed);
+  const done = elapsed >= TOTAL;
+  const t = Math.min(TOTAL, Math.max(0, elapsed));
   const inCycle = t % (INHALE + EXHALE);
-  const isInhale = !settling && inCycle < INHALE;
-  const phaseLeft = isInhale ? INHALE - inCycle : INHALE + EXHALE - inCycle;
+  const isInhale = !settling && !done && inCycle < INHALE;
+  // The screen counts up with the voice ("Breathe in" stands for one), never down.
+  const count = isInhale ? inCycle + 1 : inCycle - INHALE + 1;
   const breath = Math.floor(t / (INHALE + EXHALE)) + 1;
 
   return (
@@ -88,12 +93,13 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
 
       <div className="space-y-1">
         <h2 className="font-display text-2xl text-stone-900">60-second reset</h2>
-        <p className="text-xs text-stone-500">{settling ? 'Counted breathing' : `Breath ${Math.min(breath, 6)} of 6`}</p>
+        <p className="text-xs text-stone-500">{settling ? 'Counted breathing' : done ? 'Six breaths done' : `Breath ${Math.min(breath, 6)} of 6`}</p>
       </div>
 
-      <div className="flex items-center justify-center h-56">
+      {/* The circle breathes; the words sit on top at a fixed size, so they stay readable when it shrinks. */}
+      <div className="relative flex items-center justify-center h-56">
         <div
-          className="rounded-full flex items-center justify-center shadow-xl"
+          className="rounded-full shadow-xl"
           style={{
             width: 200,
             height: 200,
@@ -101,18 +107,19 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
             transform: `scale(${isInhale ? 1 : 0.6})`,
             transition: settling ? 'none' : `transform ${isInhale ? INHALE : EXHALE}s ease-in-out`,
           }}
-        >
-          <span className="w-24 h-24 rounded-full bg-white/90 flex flex-col items-center justify-center">
-            {settling ? (
-              <span className="text-[13px] text-stone-700 leading-tight px-1">Sit comfortably</span>
-            ) : (
-              <>
-                <span className="font-display text-xl text-orange-600">{phaseLeft}</span>
-                <span className="text-[13px] text-stone-700">{isInhale ? 'Breathe in' : 'Breathe out'}</span>
-              </>
-            )}
-          </span>
-        </div>
+        />
+        <span id="reset-words" className="absolute w-24 h-24 rounded-full bg-white/90 flex flex-col items-center justify-center">
+          {settling ? (
+            <span className="text-[13px] text-stone-700 leading-tight px-1">Sit comfortably</span>
+          ) : done ? (
+            <span className="font-display text-lg text-orange-600 leading-tight">Well done</span>
+          ) : (
+            <>
+              <span className="font-display text-xl text-orange-600">{count}</span>
+              <span className="text-[13px] text-stone-700">{isInhale ? 'Breathe in' : 'Breathe out'}</span>
+            </>
+          )}
+        </span>
       </div>
 
       <div className="mx-auto w-48 h-1.5 rounded-full bg-orange-100 overflow-hidden">
