@@ -11,7 +11,7 @@ Lets PeMA personalise sessions with Claude without users ever entering a key. Th
 - Caps sizes: 3,000 characters to start a session, 12,000 to adapt one (it includes the current session).
 - Rate-limits each visitor to about 10 requests a minute (approximate, per Cloudflare location).
 - Backstop safety check: crisis text is never sent to the AI (the app checks first).
-- Ask Drasta: `POST /ask` {question} (300 characters max) answers questions about PeMA and Drasta's articles with claude-haiku-5-5; crisis words never reach the AI; at most 300 questions a day for everyone. `POST /ask/voice` {id} records an answer in Drasta's voice only for answers the relay itself wrote (kept in KV as `ask:text:<id>`).
+- Ask Drasta: `POST /ask` {question} (300 characters max) answers questions about PeMA and Drasta's articles with claude-haiku-5-5; crisis words never reach the AI; at most 300 questions a day for everyone. `POST /ask/voice` {id} records an answer in Drasta's voice only for answers the relay itself wrote (kept in KV as `ask:text:<id>`). Spoken questions send {question, spoken: true, history: up to 2 earlier {q, a}} and get a short conversational answer. Ask answers are recorded in their own natural voice (style `talk1`, normal speed), at most 100 new recordings a day (`ask:voice:<date>`).
 - Never logs or stores check-ins or sessions.
 
 The site check stops other websites, not scripts that fake the origin, so the monthly spend limit on the key is the real cost control.
