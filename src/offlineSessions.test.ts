@@ -34,3 +34,15 @@ test("offline wording and tips have no health claims", () => {
   const s = offlineSession("Tired / Burnout");
   for (const t of Object.values(s.enhancements!).flat()) assert.doesNotMatch(t, banned);
 });
+
+test('the Om practice from the Practise page is built from approved lines, with the chant cue alone in its step', async () => {
+  const { omSession, OM_PLAN } = await import('./offlineSessions.ts');
+  const { LINES } = await import('./library.ts');
+  const s = omSession();
+  assert.equal(s.techniqueName, 'Om chanting');
+  assert.equal(s.breathPacing.type, 'none');
+  assert.equal(s.steps.length, 5);
+  assert.deepEqual(OM_PLAN.steps[3], ['u07']);
+  assert.match(s.steps[0], /stop at any time/);
+  for (const id of [...OM_PLAN.reflection, OM_PLAN.purpose, ...OM_PLAN.steps.flat(), ...OM_PLAN.exit]) assert.ok(LINES[id], id);
+});

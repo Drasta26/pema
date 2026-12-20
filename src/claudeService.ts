@@ -4,7 +4,7 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // the owner's Anthropic key as a secret. Users need no key or setup; the relay never logs or stores
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
 import { SESSION_RELAY, OM_CHANT_ID, OM_CHANT_AFTER, lineClipId } from "./voiceClips";
-import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget } from "./offlineSessions";
+import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
 
@@ -226,6 +226,13 @@ Return a full, revised session object, adjusting steps so the user can continue 
     console.error("Claude request failed; adapting on the device", err?.message);
     return withOfflineVoice(offlineAdapt(currentSession, feedbackType, userText), adaptTarget(feedbackType, userText), ["r01"]);
   }
+}
+
+// Om chanting chosen directly on the Practise page: built on the device, with the owner's own chant
+export async function generateOmSession(): Promise<MeditationSession> {
+  const session = omSession();
+  const voice = await withOwnChant(await omVoice());
+  return voice ? { ...session, voice } : session;
 }
 
 // On-device session made only from the approved library lines
