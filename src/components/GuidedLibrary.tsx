@@ -61,8 +61,8 @@ export default function Practise({ onStartSpa, onStartReset }: PractiseProps) {
           <h2 className="font-display text-[17px] text-stone-900">Guided by द्रष्टा (Drasta)</h2>
           <span className="text-[12px] text-stone-500">Swipe for more →</span>
         </div>
-        {/* Four at a time (two by two); swipe sideways for more */}
-        <div className="grid grid-rows-2 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
+        {/* Four at a time (two by two), or one row of two on short screens so nothing slips under the menu; swipe sideways for more */}
+        <div className="grid grid-rows-2 [@media(max-height:600px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
           {GUIDED_VIDEOS.map((v, i) => (
             <button
               key={v.id}
