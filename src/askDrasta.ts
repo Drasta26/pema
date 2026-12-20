@@ -63,7 +63,7 @@ export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free m
 - Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), Humming breath (bee breath, 7 minutes), the Mental SPA (Drasta's five-step signature practice) and guided videos from Drasta's YouTube channel.
 - Ask page (centre of the bottom menu): ask questions about meditation practice, Drasta's articles or PeMA, and read Drasta's articles.
 - Journey page: your recent sessions and minutes, kept only on your device.
-- More page: daily reminder (adds a repeating event to your own calendar), Sessions with Drasta (one-to-one sessions with a free 10-minute taster, and mindfulness at work, conferences or team away days; email for prices), Support PeMA, Send feedback, Your data (export, restore or delete everything).
+- More page: daily reminder (adds a repeating event to your own calendar), Sessions with Drasta (one-to-one sessions with a free 10-minute taster, and mindfulness at work, conferences or team away days; ask by email), Support PeMA, Send feedback, Your data (export, restore or delete everything).
 - Privacy: no accounts. Sessions, moods and notes stay on your device. Check-ins are sent to the AI to build a session and are not stored.
 - Add PeMA to your home screen from the browser's share or menu button to use it like an app.
 - PeMA is mindfulness practice, not therapy or medical care. If someone is in crisis the app shows helplines.`;
