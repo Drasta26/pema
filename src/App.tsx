@@ -30,7 +30,8 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, Home, Sparkles, PlayCircle, Menu, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
+import { SunriseIcon, SitIcon, PathIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
   id: string;
@@ -457,21 +458,21 @@ export default function App() {
 
         {/* Bottom menu, only on the home pages; sessions use the full screen */}
         {currentScreen === 'checkin' && (
-          <nav className="app-footer w-full z-10 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]" aria-label="Pages">
+          <nav className="glass-dock z-10 grid grid-cols-4 gap-1 p-1 mx-3 mt-1 mb-[calc(0.5rem+env(safe-area-inset-bottom))]" aria-label="Pages">
             {([
-              ['checkin', 'Check-in', Home],
-              ['practise', 'Practise', Sparkles],
-              ['history', 'Journey', Calendar],
-              ['more', 'More', Menu],
+              ['checkin', 'Check-in', SunriseIcon],
+              ['practise', 'Practise', SitIcon],
+              ['history', 'Journey', PathIcon],
+              ['more', 'More', TilesIcon],
             ] as const).map(([key, label, Icon]) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => { setTab(key); setShowDataPanel(false); setMorePanel(null); }}
                 aria-current={tab === key ? 'page' : undefined}
-                className={`flex flex-col items-center gap-0.5 pt-2 pb-1 text-[13px] cursor-pointer transition-colors ${tab === key ? 'text-orange-700 font-semibold' : 'text-stone-500'}`}
+                className={`glass-dock-item flex flex-col items-center gap-0.5 pt-1.5 pb-1 text-[12px] leading-tight cursor-pointer ${tab === key ? 'is-active text-orange-800 font-semibold' : 'text-stone-600'}`}
               >
-                <Icon className={`w-5 h-5 ${tab === key ? 'text-orange-600' : 'text-stone-400'}`} />
+                <Icon active={tab === key} className="glass-dock-icon w-7 h-7" />
                 {label}
               </button>
             ))}
@@ -480,7 +481,7 @@ export default function App() {
 
         {/* Tagline as a floating glass pill above the menu, on the home pages */}
         {currentScreen === 'checkin' && tab !== 'practise' && (
-          <div className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none [@media(max-height:640px)]:hidden">
+          <div className="absolute inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex justify-center pointer-events-none [@media(max-height:640px)]:hidden">
             <p className="tagline-pill text-[12px] text-amber-900 px-4 py-1 rounded-full">Your app. Your data. Your choice.</p>
           </div>
         )}
