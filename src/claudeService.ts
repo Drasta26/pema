@@ -287,8 +287,10 @@ async function withOfflineVoice(session: MeditationSession, practice: EmotionalS
 export interface AskAnswer { answer: string; refused?: boolean; source?: { title: string; publication: string; url: string }; voiceId?: string }
 const relayPath = (p: string) => new URL(p, SESSION_RELAY).toString();
 
-export async function askDrasta(question: string): Promise<AskAnswer> {
-  const res = await fetch(relayPath("/ask"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question }) });
+// spoken: the person talked to Ask, so the answer comes back as natural speech; history: the last turns of that talk
+export async function askDrasta(question: string, opts: { spoken?: boolean; history?: { q: string; a: string }[] } = {}): Promise<AskAnswer> {
+  const body = opts.spoken ? { question, spoken: true, history: opts.history ?? [] } : { question };
+  const res = await fetch(relayPath("/ask"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   if (res.status === 422) throw new CrisisSignal();
   if (!res.ok) throw new Error(`relay ${res.status}`);
   const d = await res.json();

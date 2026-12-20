@@ -6,7 +6,7 @@ import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, L
 import { detectCrisis } from "../src/safety";
 import { SPA_LINES } from "../src/spaLines";
 import { takeMark } from "../src/retakes";
-import { askSystem, ASK_SCHEMA, ASK_REFUSAL, ASK_BUSY, ASK_DAILY_TOTAL, ARTICLES, checkQuestion } from "../src/askDrasta";
+import { askSystem, ASK_SCHEMA, ASK_REFUSAL, ASK_BUSY, ASK_DAILY_TOTAL, ARTICLES, checkQuestion, checkHistory } from "../src/askDrasta";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MODEL = "claude-sonnet-5-5";
@@ -62,11 +62,19 @@ export const VOICE_STYLE = "calm4";
 // calm3 (20 Dec): the owner found the voice had drifted from their own. Stay close to the clone (high similarity,
 // speaker boost) at a near-natural pace; the unhurried feel comes from longer pauses between lines in the app.
 const VOICE_SETTINGS = { speed: 0.88, stability: 0.5, similarity_boost: 0.92, style: 0, use_speaker_boost: true };
+interface Voice { style: string; settings: typeof VOICE_SETTINGS }
+const GUIDE_VOICE: Voice = { style: VOICE_STYLE, settings: VOICE_SETTINGS };
+// Ask's answers only (owner, 20 Dec): natural, everyday conversation at normal speed, not the slow guiding voice.
+// Sessions, meditations and the reset keep GUIDE_VOICE. Changing the style name re-records Ask answers only.
+export const ASK_VOICE_STYLE = "talk1";
+const ASK_VOICE: Voice = { style: ASK_VOICE_STYLE, settings: { speed: 1.0, stability: 0.4, similarity_boost: 0.9, style: 0.1, use_speaker_boost: true } };
+// New Ask recordings per day for everyone together (ElevenLabs is paid per character)
+export const ASK_VOICE_DAILY = 100;
 
 // The same words always map to the same saved clip, whoever the session is for
-export async function lineId(env: Env, text: string): Promise<string> {
+export async function lineId(env: Env, text: string, style = VOICE_STYLE): Promise<string> {
   const words = text.toLowerCase().replace(/\s+/g, " ").trim();
-  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${VOICE_STYLE}|${words}${takeMark(words)}`;
+  const key = `${env.VOICE_ID}|${env.VOICE_MODEL || "eleven_multilingual_v2"}|${style}|${words}${takeMark(words)}`;
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
   return [...new Uint8Array(hash)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
@@ -88,18 +96,19 @@ async function recordingTurn<T>(job: () => Promise<T>): Promise<T> {
 
 // Returns the saved clip id, recording the line in Drasta's voice only if it has never been recorded before.
 // Only text Claude has just written for a session reaches here; the relay never voices text sent in by anyone.
-async function ensureLine(env: Env, text: string, made: Map<string, Promise<boolean>>): Promise<string | null> {
-  const id = await lineId(env, text);
+async function ensureLine(env: Env, text: string, made: Map<string, Promise<boolean>>, voice: Voice = GUIDE_VOICE, mayRecord?: () => Promise<boolean>): Promise<string | null> {
+  const id = await lineId(env, text, voice.style);
   if (!made.has(id)) {
     made.set(id, (async () => {
       if (await env.VOICE_CACHE!.get(id, "arrayBuffer")) return true;
+      if (mayRecord && !(await mayRecord())) return false;
       try {
         // ElevenLabs allows only a few recordings at once: take turns, and try again if told to wait
         for (let attempt = 0; attempt < 4; attempt++) {
           const r = await recordingTurn(() => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${env.VOICE_ID}?output_format=mp3_44100_64`, {
             method: "POST",
             headers: { "content-type": "application/json", "xi-api-key": env.ELEVENLABS_API_KEY as string },
-            body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2", voice_settings: VOICE_SETTINGS }),
+            body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2", voice_settings: voice.settings }),
           }));
           if (r.ok) {
             await env.VOICE_CACHE!.put(id, await r.arrayBuffer());
@@ -181,13 +190,19 @@ const enc = (t: string) => new TextEncoder().encode(t).buffer as ArrayBuffer;
 const dec = (b: ArrayBuffer | null) => (b ? new TextDecoder().decode(b) : null);
 
 // Everyone's questions together are capped per day (approximate: KV is not a strict counter)
-async function takeDailyAsk(env: Env): Promise<boolean> {
+async function takeDaily(env: Env, name: string, max: number): Promise<boolean> {
   if (!env.VOICE_CACHE) return true;
-  const key = `ask:count:${new Date().toISOString().slice(0, 10)}`;
+  const key = `ask:${name}:${new Date().toISOString().slice(0, 10)}`;
   const n = Number(dec(await env.VOICE_CACHE.get(key, "arrayBuffer")) || 0);
-  if (n >= ASK_DAILY_TOTAL) return false;
+  if (n >= max) return false;
   await env.VOICE_CACHE.put(key, enc(String(n + 1)));
   return true;
+}
+
+const xml = (t: string) => t.replace(/[<>]/g, " ");
+function askMessage(question: string, history: { q: string; a: string }[], spoken: boolean): string {
+  const earlier = history.map(t => `<earlier><question>${xml(t.q)}</question><answer>${xml(t.a)}</answer></earlier>`).join("\n");
+  return `${earlier ? earlier + "\n" : ""}<question mode="${spoken ? "spoken" : "typed"}">${xml(question)}</question>`;
 }
 
 export async function ask(env: Env, input: unknown, origin: string): Promise<Response> {
@@ -195,7 +210,11 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
   if (!question) return reply(400, { error: "bad request" }, origin);
   // Crisis words never reach the AI: the app shows the support screen
   if (detectCrisis(question)) return reply(422, { crisis: true }, origin);
-  if (!(await takeDailyAsk(env))) return reply(200, { answer: ASK_BUSY, refused: true }, origin);
+  const history = checkHistory(input);
+  if (!history) return reply(400, { error: "bad request" }, origin);
+  if (history.some(t => detectCrisis(t.q))) return reply(422, { crisis: true }, origin);
+  const spoken = (input as any)?.spoken === true;
+  if (!(await takeDaily(env, "count", ASK_DAILY_TOTAL))) return reply(200, { answer: ASK_BUSY, refused: true }, origin);
 
   // Drasta's private background notes live only in the relay's store, never in the public code
   const privateNotes = env.VOICE_CACHE ? dec(await env.VOICE_CACHE.get("ask:private-notes", "arrayBuffer")) || "" : "";
@@ -208,7 +227,7 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
       output_config: { effort: "low", format: { type: "json_schema", schema: ASK_SCHEMA } },
       // Same instructions and sources for everyone: cached
       system: [{ type: "text", text: askSystem(privateNotes), cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: `<question>${question}</question>` }],
+      messages: [{ role: "user", content: askMessage(question, history, spoken) }],
     }),
   });
   if (!upstream.ok) return reply(upstream.status === 429 ? 429 : 502, { error: "upstream" }, origin);
@@ -224,7 +243,7 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
   // Keep the answer's words so the voice button can speak exactly this answer, and nothing anyone sends in
   let voiceId: string | undefined;
   if (env.ELEVENLABS_API_KEY && env.VOICE_ID && env.VOICE_CACHE) {
-    voiceId = await lineId(env, answer);
+    voiceId = await lineId(env, answer, ASK_VOICE_STYLE);
     await env.VOICE_CACHE.put(`ask:text:${voiceId}`, enc(answer));
   }
   return reply(200, { answer, source: article ? { title: article.title, publication: article.publication, url: article.url } : undefined, voiceId }, origin);
@@ -236,7 +255,7 @@ export async function askVoice(env: Env, input: unknown, origin: string): Promis
   if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id) || !env.VOICE_CACHE || !env.ELEVENLABS_API_KEY || !env.VOICE_ID) return reply(400, { error: "bad request" }, origin);
   const text = dec(await env.VOICE_CACHE.get(`ask:text:${id}`, "arrayBuffer"));
   if (!text) return reply(404, { error: "not found" }, origin);
-  const clip = await ensureLine(env, text, new Map());
+  const clip = await ensureLine(env, text, new Map(), ASK_VOICE, () => takeDaily(env, "voice", ASK_VOICE_DAILY));
   return clip ? reply(200, { id: clip }, origin) : reply(502, { error: "voice" }, origin);
 }
 
@@ -291,7 +310,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === "/ask" || path === "/ask/voice") {
       const raw = await request.text();
-      if (raw.length > 2048) return reply(413, { error: "too large" }, origin);
+      if (raw.length > 4096) return reply(413, { error: "too large" }, origin);
       let parsed: unknown;
       try { parsed = JSON.parse(raw); } catch { return reply(400, { error: "bad json" }, origin); }
       return path === "/ask" ? ask(env, parsed, origin) : askVoice(env, parsed, origin);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { checkInput, spokenParts, toLines, lineId } from './worker.ts';
+import worker, { checkInput, spokenParts, toLines, lineId, ASK_VOICE_STYLE, ASK_VOICE_DAILY } from './worker.ts';
 import { SPA_LINES } from '../src/spaLines.ts';
 import { LINES, GROUPS, IDS, assemble, LIBRARY_SCHEMA, LIBRARY_START_SYSTEM } from '../src/library.ts';
 
@@ -355,4 +355,45 @@ test('ask: private notes come only from the relay store and reach the AI instruc
   const calls = stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Breathe.', source: '' }));
   await worker.fetch(askPost({ question: 'Any tips?' }), { ...env, VOICE_CACHE: kv } as any);
   assert.match(calls[0].system[0].text, /<private_notes>\nPRIVATE-NOTE-XYZ/);
+});
+
+test('ask talk: spoken questions ask for a natural spoken answer and carry the last turns', async () => {
+  const calls = stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Try it at bedtime too.', source: '' }));
+  const res = await worker.fetch(askPost({ question: 'And at night?', spoken: true, history: [{ q: 'How do I start?', a: 'Begin with five minutes.' }] }), env);
+  assert.equal(res.status, 200);
+  const sent = calls[0];
+  assert.match(sent.messages[0].content, /<earlier><question>How do I start\?<\/question><answer>Begin with five minutes\.<\/answer><\/earlier>/);
+  assert.match(sent.messages[0].content, /<question mode="spoken">And at night\?<\/question>/);
+  assert.match(sent.system[0].text, /mode="spoken"/);
+});
+
+test('ask talk: crisis words in earlier turns show support, and history is size-checked', async () => {
+  const calls = stubAnthropic(askReply({}));
+  const crisis = await worker.fetch(askPost({ question: 'ok', spoken: true, history: [{ q: 'I want to kill myself', a: '' }] }), env);
+  assert.equal(crisis.status, 422);
+  const tooMany = await worker.fetch(askPost({ question: 'ok', spoken: true, history: [{ q: 'a', a: '' }, { q: 'b', a: '' }, { q: 'c', a: '' }] }), env);
+  assert.equal(tooMany.status, 400);
+  const longAnswer = await worker.fetch(askPost({ question: 'ok', spoken: true, history: [{ q: 'a', a: 'x'.repeat(401) }] }), env);
+  assert.equal(longAnswer.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test('ask voice: answers use their own natural voice, sessions keep the guiding voice, and new recordings are capped', async () => {
+  const kv = memKV();
+  const venv: any = { ...env, VOICE_CACHE: kv, ELEVENLABS_API_KEY: 'x', VOICE_ID: 'v' };
+  stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Tap Begin.', source: '' }));
+  const body: any = await (await worker.fetch(askPost({ question: 'How do I start?' }), venv)).json();
+  assert.notEqual(body.voiceId, await lineId(venv, 'Tap Begin.'));
+  assert.equal(body.voiceId, await lineId(venv, 'Tap Begin.', ASK_VOICE_STYLE));
+  let sentSettings: any;
+  globalThis.fetch = (async (_u: any, init: any) => { sentSettings = JSON.parse(init.body).voice_settings; return new Response(new Uint8Array([1]), { status: 200 }); }) as typeof fetch;
+  const ok = await worker.fetch(askPost({ id: body.voiceId }, '/ask/voice'), venv);
+  assert.equal(ok.status, 200);
+  assert.equal(sentSettings.speed, 1.0);
+  // Daily cap on new Ask recordings
+  kv.m.set(`ask:voice:${new Date().toISOString().slice(0, 10)}`, new TextEncoder().encode(String(ASK_VOICE_DAILY)).buffer as ArrayBuffer);
+  stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Sit comfortably.', source: '' }));
+  const b2: any = await (await worker.fetch(askPost({ question: 'How do I sit?' }), venv)).json();
+  globalThis.fetch = (async () => new Response(new Uint8Array([1]), { status: 200 })) as typeof fetch;
+  assert.equal((await worker.fetch(askPost({ id: b2.voiceId }, '/ask/voice'), venv)).status, 502);
 });

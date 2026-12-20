@@ -69,14 +69,28 @@ function voiceChain(ctx: AudioContext): AudioNode {
   return soften;
 }
 
-/** Starts a saved line. Resolves to null when the clip does not exist (the caller moves on). */
-export async function playLine(id: string, onEnded: () => void): Promise<PlayingLine | null> {
+// Ask's spoken answers (owner, 20 Dec): natural conversation at normal speed and pitch, at full level,
+// with none of the guiding voice's deepening or softening.
+let plain: { ctx: AudioContext; input: AudioNode } | null = null;
+function plainChain(ctx: AudioContext): AudioNode {
+  if (plain && plain.ctx === ctx) return plain.input;
+  const level = ctx.createGain();
+  level.gain.value = 1;
+  level.connect(ctx.destination);
+  plain = { ctx, input: level };
+  return level;
+}
+
+/** Starts a saved line. Resolves to null when the clip does not exist (the caller moves on).
+ *  natural: play as recorded (Ask's conversational answers), not as the background guiding voice. */
+export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean } = {}): Promise<PlayingLine | null> {
   let stopped = false;
   const line: PlayingLine = { blocked: false, ended: false, pause() {}, resume: async () => {}, stop() { stopped = true; } };
   const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
 
   // The owner's own recordings (the Om chant) play exactly as recorded; only the cloned lines are deepened
-  const rate = isOwnRecording(id) ? 1 : DEEPEN_RATE;
+  const asRecorded = !!opts.natural || isOwnRecording(id);
+  const rate = asRecorded ? 1 : DEEPEN_RATE;
 
   // --- 1) Web Audio ---
   const viaContext = async (): Promise<boolean> => {
@@ -89,7 +103,7 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
       source = ctx.createBufferSource();
       source.buffer = buf;
       source.playbackRate.value = rate;
-      source.connect(voiceChain(ctx));
+      source.connect(opts.natural ? plainChain(ctx) : voiceChain(ctx));
       source.onended = finish;
       startedAt = ctx.currentTime;
       source.start(0, offset);
@@ -117,9 +131,9 @@ export async function playLine(id: string, onEnded: () => void): Promise<Playing
     a.onerror = finish;
     a.src = url;
     // The same slightly deeper, quieter voice as the Web Audio path
-    (a as any).preservesPitch = false;
+    (a as any).preservesPitch = asRecorded;
     a.playbackRate = rate;
-    a.volume = VOICE_LEVEL;
+    a.volume = opts.natural ? 1 : VOICE_LEVEL;
     const play = () => a.play().then(() => { line.blocked = false; }).catch((e: any) => {
       // Only a refusal counts; being interrupted by the next line does not
       if (e?.name === 'NotAllowedError') line.blocked = true;
