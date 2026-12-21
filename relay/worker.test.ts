@@ -385,15 +385,34 @@ test('ask voice: answers use their own natural voice, sessions keep the guiding 
   const body: any = await (await worker.fetch(askPost({ question: 'How do I start?' }), venv)).json();
   assert.notEqual(body.voiceId, await lineId(venv, 'Tap Begin.'));
   assert.equal(body.voiceId, await lineId(venv, 'Tap Begin.', ASK_VOICE_STYLE));
-  let sentSettings: any;
-  globalThis.fetch = (async (_u: any, init: any) => { sentSettings = JSON.parse(init.body).voice_settings; return new Response(new Uint8Array([1]), { status: 200 }); }) as typeof fetch;
+  const sent: any[] = [];
+  globalThis.fetch = (async (_u: any, init: any) => { sent.push(JSON.parse(init.body)); return new Response(new Uint8Array([1]), { status: 200 }); }) as typeof fetch;
   const ok = await worker.fetch(askPost({ id: body.voiceId }, '/ask/voice'), venv);
   assert.equal(ok.status, 200);
-  assert.equal(sentSettings.speed, 1.1);
+  assert.equal(sent[0].model_id, 'eleven_v4');
+  assert.equal(sent[0].voice_settings.speed, undefined);
   // Daily cap on new Ask recordings
   kv.m.set(`ask:voice:${new Date().toISOString().slice(0, 10)}`, new TextEncoder().encode(String(ASK_VOICE_DAILY)).buffer as ArrayBuffer);
   stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Sit comfortably.', source: '' }));
   const b2: any = await (await worker.fetch(askPost({ question: 'How do I sit?' }), venv)).json();
   globalThis.fetch = (async () => new Response(new Uint8Array([1]), { status: 200 })) as typeof fetch;
   assert.equal((await worker.fetch(askPost({ id: b2.voiceId }, '/ask/voice'), venv)).status, 502);
+});
+
+test('ask voice: falls back to the usual model if Eleven v4 is refused, and uses a separate talking clone when set', async () => {
+  const kv = memKV();
+  const venv: any = { ...env, VOICE_CACHE: kv, ELEVENLABS_API_KEY: 'x', VOICE_ID: 'v', ASK_VOICE_ID: 'talkclone' };
+  stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Shall we try a quick one?', source: '' }));
+  const body: any = await (await worker.fetch(askPost({ question: 'Any tips?' }), venv)).json();
+  assert.notEqual(body.voiceId, await lineId(venv, 'Shall we try a quick one?', ASK_VOICE_STYLE));
+  const calls: { url: string; body: any }[] = [];
+  globalThis.fetch = (async (u: any, init: any) => {
+    calls.push({ url: String(u), body: JSON.parse(init.body) });
+    return calls.length === 1 ? new Response('no', { status: 400 }) : new Response(new Uint8Array([1]), { status: 200 });
+  }) as typeof fetch;
+  assert.equal((await worker.fetch(askPost({ id: body.voiceId }, '/ask/voice'), venv)).status, 200);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].url, /talkclone/);
+  assert.equal(calls[1].body.model_id, 'eleven_multilingual_v2');
+  assert.equal(calls[1].body.voice_settings.speed, 1.1);
 });
