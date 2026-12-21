@@ -24,6 +24,8 @@ export interface Env {
   // Drasta's voice (ElevenLabs). Optional: without them, sessions are text only.
   ELEVENLABS_API_KEY?: string;
   VOICE_ID?: string;
+  // Optional: a separate ElevenLabs clone made from Drasta's everyday talking voice, used only for Ask's answers
+  ASK_VOICE_ID?: string;
   VOICE_MODEL?: string;
   // Store of lines already spoken in Drasta's voice (Cloudflare KV). Each line is recorded once, then reused for everyone.
   VOICE_CACHE?: {
@@ -62,14 +64,25 @@ export const VOICE_STYLE = "calm4";
 // calm3 (20 Dec): the owner found the voice had drifted from their own. Stay close to the clone (high similarity,
 // speaker boost) at a near-natural pace; the unhurried feel comes from longer pauses between lines in the app.
 const VOICE_SETTINGS = { speed: 0.88, stability: 0.5, similarity_boost: 0.92, style: 0, use_speaker_boost: true };
-interface Voice { style: string; settings: typeof VOICE_SETTINGS }
+interface Voice { style: string; settings: Record<string, number | boolean>; model?: string; fallback?: Voice; voiceId?: string }
 const GUIDE_VOICE: Voice = { style: VOICE_STYLE, settings: VOICE_SETTINGS };
 // Ask's answers only (owner, 20 Dec): natural, everyday conversation at normal speed, not the slow guiding voice.
 // Sessions, meditations and the reset keep GUIDE_VOICE. Changing the style name re-records Ask answers only.
 // talk2 (owner, 21 Dec: talk1 still sounded slow and unlike Drasta): the clone was trained on slow meditation audio,
 // so speed 1.1 brings it to an everyday talking pace; similarity up and style off keep it close to Drasta's own voice.
-export const ASK_VOICE_STYLE = "talk2";
-const ASK_VOICE: Voice = { style: ASK_VOICE_STYLE, settings: { speed: 1.1, stability: 0.5, similarity_boost: 0.95, style: 0, use_speaker_boost: true } };
+// talk3 (owner, 21 Dec: still robotic, wants it to sound like them chatting): ElevenLabs' Eleven v4 model, its most
+// natural and expressive one, which reads conversational text with everyday rhythm (no speed or style settings there).
+// Lower stability lets the delivery vary like real talk; similarity is moderate because very high values sound flat.
+// If v4 refuses the request, the talk2 settings on the usual model are used instead.
+export const ASK_VOICE_STYLE = "talk3";
+// With ASK_VOICE_ID set (a clone from Drasta's normal talking voice), Ask uses that clone, and its id is part of
+// the clip names so answers are recorded again in it.
+const askStyle = (env: Env) => (env.ASK_VOICE_ID ? `${ASK_VOICE_STYLE}:${env.ASK_VOICE_ID}` : ASK_VOICE_STYLE);
+function askVoiceFor(env: Env): Voice {
+  const style = askStyle(env), voiceId = env.ASK_VOICE_ID || env.VOICE_ID;
+  const v2: Voice = { style, voiceId, settings: { speed: 1.1, stability: 0.5, similarity_boost: 0.95, style: 0, use_speaker_boost: true } };
+  return { style, voiceId, model: "eleven_v4", settings: { stability: 0.35, similarity_boost: 0.8, use_speaker_boost: true }, fallback: v2 };
+}
 // New Ask recordings per day for everyone together (ElevenLabs is paid per character)
 export const ASK_VOICE_DAILY = 100;
 
@@ -106,16 +119,19 @@ async function ensureLine(env: Env, text: string, made: Map<string, Promise<bool
       if (mayRecord && !(await mayRecord())) return false;
       try {
         // ElevenLabs allows only a few recordings at once: take turns, and try again if told to wait
+        let v = voice;
         for (let attempt = 0; attempt < 4; attempt++) {
-          const r = await recordingTurn(() => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${env.VOICE_ID}?output_format=mp3_44100_64`, {
+          const r = await recordingTurn(() => fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v.voiceId || env.VOICE_ID}?output_format=mp3_44100_64`, {
             method: "POST",
             headers: { "content-type": "application/json", "xi-api-key": env.ELEVENLABS_API_KEY as string },
-            body: JSON.stringify({ text, model_id: env.VOICE_MODEL || "eleven_multilingual_v2", voice_settings: voice.settings }),
+            body: JSON.stringify({ text, model_id: v.model || env.VOICE_MODEL || "eleven_multilingual_v2", voice_settings: v.settings }),
           }));
           if (r.ok) {
             await env.VOICE_CACHE!.put(id, await r.arrayBuffer());
             return true;
           }
+          // A model or setting the account cannot use: try the fallback voice once
+          if (r.status !== 429 && v.fallback) { v = v.fallback; continue; }
           if (r.status !== 429) return false;
           await new Promise(done => setTimeout(done, 700 * (attempt + 1)));
         }
@@ -245,7 +261,7 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
   // Keep the answer's words so the voice button can speak exactly this answer, and nothing anyone sends in
   let voiceId: string | undefined;
   if (env.ELEVENLABS_API_KEY && env.VOICE_ID && env.VOICE_CACHE) {
-    voiceId = await lineId(env, answer, ASK_VOICE_STYLE);
+    voiceId = await lineId(env, answer, askStyle(env));
     await env.VOICE_CACHE.put(`ask:text:${voiceId}`, enc(answer));
   }
   return reply(200, { answer, source: article ? { title: article.title, publication: article.publication, url: article.url } : undefined, voiceId }, origin);
@@ -257,7 +273,7 @@ export async function askVoice(env: Env, input: unknown, origin: string): Promis
   if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id) || !env.VOICE_CACHE || !env.ELEVENLABS_API_KEY || !env.VOICE_ID) return reply(400, { error: "bad request" }, origin);
   const text = dec(await env.VOICE_CACHE.get(`ask:text:${id}`, "arrayBuffer"));
   if (!text) return reply(404, { error: "not found" }, origin);
-  const clip = await ensureLine(env, text, new Map(), ASK_VOICE, () => takeDaily(env, "voice", ASK_VOICE_DAILY));
+  const clip = await ensureLine(env, text, new Map(), askVoiceFor(env), () => takeDaily(env, "voice", ASK_VOICE_DAILY));
   return clip ? reply(200, { id: clip }, origin) : reply(502, { error: "voice" }, origin);
 }
 
