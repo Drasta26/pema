@@ -163,20 +163,20 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
             <p className="text-[15px] [@media(max-height:620px)]:text-[14px] text-stone-800 leading-snug">{result.answer}</p>
             {result.source && !result.source.url && <p className="text-[13px] text-orange-700">From "{result.source.title}", {result.source.publication}</p>}
             {result.source?.url && (
-              <a href={result.source.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[13px] text-orange-700">
+              <a href={result.source.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 py-3 -my-3 text-[13px] text-orange-700">
                 From "{result.source.title}", {result.source.publication} <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
-            <button type="button" onClick={() => { endTalk(); setResult(null); setQuestion(''); }} className="block text-[13px] text-stone-500 underline cursor-pointer">Clear and see the articles</button>
+            <button type="button" onClick={() => { endTalk(); setResult(null); setQuestion(''); }} className="block py-3 -my-3 text-[13px] text-stone-500 underline cursor-pointer">Clear and see the articles</button>
             {result.voiceId && !result.refused && (
               <button type="button" onClick={hear} className="h-10 px-3 rounded-2xl border border-orange-200 bg-white/80 flex items-center gap-2 text-[14px] text-orange-700 cursor-pointer">
                 {voice === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : voice === 'playing' ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                {voice === 'playing' ? 'Stop' : 'Hear Drasta'}
+                {voice === 'playing' ? 'Stop' : voice === 'loading' ? 'Getting the voice ready, a few seconds…' : 'Hear Drasta'}
               </button>
             )}
           </div>
         )}
-        {talking && <p className="text-[13px] text-orange-700" aria-live="polite">{listening ? 'Listening… speak when you are ready.' : busy ? 'Drasta is thinking…' : voice !== 'idle' ? 'Drasta is answering. Then you can carry on talking.' : ''} <button type="button" onClick={endTalk} className="underline text-stone-500 cursor-pointer">End</button></p>}
+        {talking && <p className="text-[13px] text-orange-700" aria-live="polite">{listening ? 'Listening… speak when you are ready.' : busy ? 'Drasta is thinking…' : voice !== 'idle' ? 'Drasta is answering. Then you can carry on talking.' : ''} <button type="button" onClick={endTalk} className="py-3 -my-3 px-2 underline text-stone-500 cursor-pointer">End</button></p>}
         {note && <p className="text-[13px] text-stone-600">{note}</p>}
         {error && <p className="text-[14px] text-orange-700">{error}</p>}
         {!result && <h3 className="flex items-center gap-1.5 pt-1 font-display text-[15px] text-stone-700 [@media(max-height:620px)]:hidden"><BookOpen className="w-4 h-4 text-orange-600" /> Drasta's articles</h3>}

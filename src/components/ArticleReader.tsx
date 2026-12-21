@@ -10,7 +10,7 @@ export default function ArticleReader({ article, onBack }: { article: Article; o
   const last = pages.length - 1;
   return (
     <div className="space-y-2">
-      <button type="button" onClick={onBack} className="flex items-center gap-1 text-[13px] text-orange-700 cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> All articles</button>
+      <button type="button" onClick={onBack} className="flex items-center gap-1 py-3 -my-3 pr-3 text-[13px] text-orange-700 cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> All articles</button>
       {i === 0 && (
         <div>
           <h3 className="font-display text-[18px] [@media(max-height:620px)]:text-[16px] text-stone-900 leading-tight">{article.title}</h3>

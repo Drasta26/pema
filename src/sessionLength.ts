@@ -24,6 +24,14 @@ export function minutesOf(durationText: string | undefined): number {
   return n > 0 && n <= 60 ? n : 5;
 }
 
-const WORDS: Record<number, string> = { 5: "five", 10: "ten", 20: "twenty" };
+const WORDS: Record<number, string> = { 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 10: "ten", 20: "twenty" };
 /** "five", "ten", "twenty"; other lengths as digits. */
 export const minutesWord = (n: number): string => WORDS[n] ?? String(n);
+
+/** "one minute", "five minutes": for the end screen and the share card. */
+export const minutesPhrase = (n: number): string => `${minutesWord(n)} ${n === 1 ? "minute" : "minutes"}`;
+
+/** Whole minutes actually sat, from seconds: at least one, never more than the session's planned length. */
+export function minutesSat(seconds: number, planned: number): number {
+  return Math.min(Math.max(1, planned), Math.max(1, Math.round(seconds / 60)));
+}

@@ -153,7 +153,7 @@ test('builds the session only from library lines and drops anything else', () =>
   const s = assemble(libInput({ steps: [['s01', 'NOPE'], ['b01'], ['b01', 'b02'], ['t01'], ['t02'], ['t03'], ['t04']], purpose: 'r01', reflection: ['r02', 'r03', 'r04'] }));
   assert.equal(s, null, 'a purpose that is not a purpose line is not usable');
   const ok = assemble(libInput({ steps: [['s01', 'NOPE'], ['b01'], ['b01', 'b02'], ['t01'], ['t02'], ['t03'], ['t04']], reflection: ['r02', 'r03', 'r04'] }))!;
-  assert.equal(ok.stateReflection, `${w('r02')} ${w('r03')}`);
+  assert.equal(ok.stateReflection, `${w('r02')}`, 'two "It sounds like" lines are not said back to back');
   assert.equal(ok.steps.length, 6);
   assert.ok(!ok.steps.join(' ').includes('NOPE'));
   assert.equal(ok.steps[1], w('b01'));

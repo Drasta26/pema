@@ -270,7 +270,8 @@ export async function generateSleepSession(): Promise<MeditationSession> {
 
 // On-device session made only from the approved library lines
 async function generateRuleBasedSession(state: EmotionalState, description = ""): Promise<MeditationSession> {
-  if (BEDTIME.test(description)) return generateSleepSession();
+  // Reached from a check-in, so the feeling found there is kept and the session can still be changed mid-way
+  if (BEDTIME.test(description)) return { ...(await generateSleepSession()), state, fixed: false };
   return withOfflineVoice(offlineSession(state), state);
 }
 

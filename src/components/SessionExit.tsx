@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { minutesOf, minutesWord } from '../sessionLength';
+import { minutesOf, minutesPhrase } from '../sessionLength';
 import { ArrowRight, Check } from 'lucide-react';
 import { MeditationSession, EmotionalState } from '../types';
 import { MOODS, moodLabel, isSettled } from '../moods';
 
 interface SessionExitProps {
   session: MeditationSession;
+  // Whole minutes actually sat; the planned length is used when absent
+  minutes?: number;
   onSaveFeedback: (feedback: { rating: 'up' | 'down' | null; notes: string; endState?: EmotionalState }) => void;
   onReturnToStart: () => void;
   // Opens the support screen with helpline numbers; offered quietly at the end of every session
@@ -15,7 +17,7 @@ interface SessionExitProps {
 }
 
 // Two calm pages: "How do you feel now?" (one tap), then a short closing moment.
-export default function SessionExit({ session, onSaveFeedback, onReturnToStart, onSupport, shareSlot }: SessionExitProps) {
+export default function SessionExit({ session, minutes, onSaveFeedback, onReturnToStart, onSupport, shareSlot }: SessionExitProps) {
   const [endState, setEndState] = useState<EmotionalState | undefined>(undefined);
   const [notes, setNotes] = useState('');
   const [saved, setSaved] = useState(false);
@@ -23,15 +25,15 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
   // One tap on a feeling saves and finishes (owner, 20 Dec); a note, if wanted, is typed first
   const save = (e?: React.FormEvent, picked?: EmotionalState) => {
     e?.preventDefault();
-    const before = session.state, after = picked ?? endState;
-    // A simple, honest signal: did the person move towards feeling settled?
-    const rating = after ? (isSettled(after) && !isSettled(before) ? 'up' : null) : null;
+    const after = picked ?? endState;
+    // A simple, honest signal: did the person move towards feeling settled? (Only when a feeling was chosen at the start)
+    const rating = after && !session.fixed ? (isSettled(after) && !isSettled(session.state) ? 'up' : null) : null;
     onSaveFeedback({ rating, notes: notes.trim(), endState: after });
     setSaved(true);
   };
 
   const takeaway = session.enhancements?.journalingPrompts?.[0];
-  const before = moodLabel(session.state);
+  const before = session.fixed ? undefined : moodLabel(session.state);
   const after = moodLabel(endState);
 
   if (!saved) {
@@ -93,7 +95,7 @@ export default function SessionExit({ session, onSaveFeedback, onReturnToStart, 
         <Check className="w-8 h-8 text-white" />
       </div>
       <div className="space-y-2">
-        <h1 className="font-display text-[26px] text-amber-950">You gave yourself {minutesWord(minutesOf(session.durationText))} minutes</h1>
+        <h1 className="font-display text-[26px] text-amber-950">You gave yourself {minutesPhrase(minutes ?? minutesOf(session.durationText))}</h1>
         {before && after ? (
           <p className="text-[16px] text-stone-700">
             {before} <span aria-hidden>→</span><span className="sr-only">to</span> <strong className="text-orange-700">{after}</strong>

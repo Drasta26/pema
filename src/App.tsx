@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { EmotionalState, MeditationSession, FeedbackType } from './types';
 import CheckIn from './components/CheckIn';
 import SessionPlayer from './components/SessionPlayer';
@@ -22,7 +22,7 @@ import { summarise } from './progress';
 import { moodLabel } from './moods';
 import YourDataPanel from './components/YourDataPanel';
 import { stripPauseMarkers } from './sessionText';
-import { minutesOf, minutesWord } from './sessionLength';
+import { minutesOf, minutesPhrase, minutesSat } from './sessionLength';
 // Keys from the old bring-your-own-key version are removed from the device
 try { localStorage.removeItem('pema.anthropicKey'); } catch { /* storage unavailable */ }
 
@@ -47,7 +47,9 @@ interface LocalSessionLog {
 }
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'crisis' | 'spa' | 'reset'>('checkin');
+  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset'>('checkin');
+  // Whole minutes actually spent in the session that has just ended (not its planned length)
+  const [satMinutes, setSatMinutes] = useState(5);
   // Screen to return to if the user says they are safe and continues
   const [crisisFrom, setCrisisFrom] = useState<'checkin' | 'player' | 'exit'>('checkin');
   const [session, setSession] = useState<MeditationSession | null>(null);
@@ -227,15 +229,32 @@ export default function App() {
     }
   };
 
+  // When a session ends: note the time actually sat. A sleep wind-down is saved straight away and ends on a
+  // dark, quiet page, with no question to answer and nothing to tap
+  const satMinutesRef = useRef(5);
+  const handleSessionEnd = (secondsSat: number) => {
+    if (!session) return;
+    const sat = minutesSat(secondsSat, minutesOf(session.durationText));
+    satMinutesRef.current = sat;
+    setSatMinutes(sat);
+    if (/sleep wind-down/i.test(session.techniqueName)) {
+      handleSaveExitReview({ rating: null, notes: '' });
+      setCurrentScreen('sleepEnd');
+    } else {
+      setCurrentScreen('exit');
+    }
+  };
+
   const handleSaveExitReview = (feedback: { rating: 'up' | 'down' | null; notes: string; endState?: EmotionalState }) => {
     if (!session) return;
     
     const newLog: LocalSessionLog = {
       id: session.id,
       date: new Date().toISOString(),
-      state: session.state,
+      // A practice started from Practise has no chosen feeling, so none is saved
+      state: session.fixed ? undefined : session.state,
       technique: session.techniqueName,
-      minutes: minutesOf(session.durationText),
+      minutes: satMinutesRef.current,
       rating: feedback.rating,
       notes: feedback.notes,
       endState: feedback.endState
@@ -252,11 +271,12 @@ export default function App() {
   };
 
   // Practices without an AI session (e.g. the Mental SPA) still count towards the streak
-  const recordPractice = (technique: string) => {
+  const recordPractice = (technique: string, minutes?: number) => {
     const newLog: LocalSessionLog = {
       id: `practice_${Date.now()}`,
       date: new Date().toISOString(),
       technique,
+      ...(minutes ? { minutes } : {}),
       rating: null,
       notes: ''
     };
@@ -436,8 +456,9 @@ export default function App() {
           {currentScreen === 'spa' && (
             <MentalSpa
               onExit={() => setCurrentScreen('checkin')}
-              onComplete={() => {
-                recordPractice('The Mental SPA');
+              onComplete={(secondsSat) => {
+                // Counted by the time actually spent, so tapping through quickly is not five minutes
+                recordPractice('The Mental SPA', minutesSat(secondsSat, 5));
                 setCurrentScreen('checkin');
               }}
             />
@@ -466,18 +487,19 @@ export default function App() {
               session={session}
               onAdaptiveFeedback={handleAdaptiveFeedback}
               isLoadingFeedback={isLoadingFeedback}
-              onExitSession={() => setCurrentScreen('exit')}
+              onExitSession={handleSessionEnd}
             />
           )}
 
           {currentScreen === 'exit' && session && (
             <SessionExit
               session={session}
+              minutes={satMinutes}
               onSaveFeedback={handleSaveExitReview}
               onSupport={() => showCrisisSupport('exit')}
               shareSlot={() => (
                 <div className="flex justify-center">
-                  <ShareButton label="Share this calm" headline={`I took ${minutesWord(minutesOf(session.durationText))} calm minutes for myself today.`} detail="A personalised meditation with PeMA." />
+                  <ShareButton label="Share this calm" headline={`I took ${minutesPhrase(satMinutes).replace(' ', ' calm ')} for myself today.`} detail="A personalised meditation with PeMA." />
                 </div>
               )}
               onReturnToStart={() => {
@@ -485,6 +507,16 @@ export default function App() {
                 setCurrentScreen('checkin');
               }}
             />
+          )}
+
+          {currentScreen === 'sleepEnd' && (
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 px-8 text-center bg-[#12061a] animate-fade-in">
+              <p className="font-display text-[24px] text-amber-100/80">Rest now</p>
+              <p className="text-[15px] text-amber-100/60">Your practice is saved. You can put the phone down.</p>
+              <button type="button" onClick={() => { setSession(null); setCurrentScreen('checkin'); }} className="mt-4 px-5 min-h-11 rounded-2xl border border-amber-100/25 text-[14px] text-amber-100/60 cursor-pointer">
+                Back to home
+              </button>
+            </div>
           )}
 
           {/* Local Session Logs inside mobile feed on dashboard screen */}
@@ -496,7 +528,7 @@ export default function App() {
               shareSlot={summarise(history, new Date()).weekMinutes > 0 ? (
                 <ShareButton
                   label="Share my week"
-                  headline={`This week I gave myself ${summarise(history, new Date()).weekMinutes} mindful minutes.`}
+                  headline={`This week I gave myself ${summarise(history, new Date()).weekMinutes} mindful ${summarise(history, new Date()).weekMinutes === 1 ? 'minute' : 'minutes'}.`}
                   detail="Short, personalised meditations with PeMA."
                 />
               ) : undefined}

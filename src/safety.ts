@@ -30,7 +30,12 @@ const CRISIS_PATTERNS: RegExp[] = [
   /\boff\s+myself\b/,
   // Suicidal thoughts, indirect
   /\b(disappear|vanish|be\s+gone|sleep)\s+forever\b/,
-  /\bwant\s+to\s+(just\s+)?(disappear|vanish|stop\s+existing|not\s+exist)\b/,
+  // "disappear into a good book" is everyday talk (false alarm found in the 21 Dec meditator test)
+  /\bwant\s+to\s+(just\s+)?(disappear|vanish|stop\s+existing|not\s+exist)\b(?!\s+into\s+(a|an|my|the|some)\s+(\w+\s+)?(book|books|novel|story|film|movie|series|show|game|music|song|album|hobby|garden|kitchen|work|crowd|duvet|blanket)\b)/,
+  // Not seeing the point in going on, and thinking about ending it (both missed offline in the 21 Dec test).
+  // "ending it" is narrowed so that ending a job, a contract or a relationship does not raise the support screen
+  /\b(don'?t|do\s+not|dont|can'?t|cannot|can\s+not|cant|no\s+longer)\s+see\s+(the|a|any)\s+point\s+(in|of)\s+(going\s+on|carrying\s+on|living|life|being\s+here|being\s+alive|anything|any\s+of\s+(it|this)|it\s+all|trying)\b/,
+  /\b(think|thinking|thought|thoughts|thinks)\s+(about|of)\s+(just\s+)?ending\s+(it|it\s+all|things|everything|my\s+life)\b(?!\s+with\s+(him|her|them|my)\b)/,
   /\b(stop|cease)\s+(existing|to\s+exist)\b/,
   /\b(never|not)\s+wake\s+up\b/,
   /\b(nobody|no\s*one|noone|none\s+of\s+them)\s+(would|will|'d|wd)\s+(even\s+)?(miss|care|notice)\b/,

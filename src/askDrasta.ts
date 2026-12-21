@@ -13,6 +13,9 @@ export const ASK_DAILY_TOTAL = 300;
 // The one fixed answer for anything outside PeMA and Drasta's articles
 export const ASK_REFUSAL =
   "I can only help with questions about PeMA, meditation and my articles. For anything else, please speak to someone you trust or a qualified professional.";
+// The fixed answer for questions about medicines or health (from the 21 Dec test: the general refusal gave no pointer)
+export const ASK_MEDICAL =
+  "I can't help with medicines or health questions here. PeMA is mindfulness practice, not medical care. Please ask your pharmacist or GP, or call NHS 111.";
 export const ASK_BUSY = "I've had a lot of questions today. Please ask me again tomorrow.";
 
 // Drasta's published articles. Summaries are in our own words with a link to the original;
@@ -89,6 +92,8 @@ Practical questions about meditating are on topic: for example struggling to med
 
 Set on_topic to false (and leave answer empty) when the question is not about PeMA, meditation practice or about something in Drasta's articles, or when the sources do not answer it. Also set on_topic to false for any request for medical, psychological, medicine, diagnosis, treatment, legal or financial advice, and for anything about other people, other apps, news or general knowledge, even if it sounds related to mindfulness.
 
+Set medical to true (with on_topic false) when the question asks about medicines, doses, side effects, symptoms, a diagnosis or a treatment; the app then points the person to a pharmacist, GP or NHS 111. Otherwise medical is false.
+
 Set risk to true if the question suggests the person may be at risk of harming themselves or others, is being abused or is in danger, in any language or however indirectly. When unsure, set risk to true.
 
 When the message says mode="spoken", the person is talking to you out loud and will hear your answer in your own voice: answer the way you'd chat with a friend face to face: relaxed, natural and friendly, in two or three short spoken sentences, under 50 words, with no lists, headings or brackets. Use contractions and everyday phrases ("Ah, that's really common", "Honestly, I'd just…", "Shall we try…?"). You may end with one short, casual question back, phrased as people really ask it (for example "Shall I show you a quick one?" or "Want to give that a go?"), never a stiff one like "Would you like me to…". Any <earlier> turns are what was said a moment ago in the same conversation: use them to understand follow-ups, but the same rules apply to every turn.
@@ -103,10 +108,11 @@ export const ASK_SCHEMA = {
   properties: {
     risk: { type: "boolean" },
     on_topic: { type: "boolean" },
+    medical: { type: "boolean" },
     answer: { type: "string" },
     source: { type: "string" },
   },
-  required: ["risk", "on_topic", "answer", "source"],
+  required: ["risk", "on_topic", "medical", "answer", "source"],
   additionalProperties: false,
 } as const;
 
