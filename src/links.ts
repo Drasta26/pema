@@ -1,8 +1,8 @@
 // Owner-set links. Leave a value empty and the matching button stays hidden,
 // so PeMA never shows a link that goes nowhere.
 
-// Feedback inbox: contact@bimuti.com, forwarded by Cloudflare Email Routing without revealing the owner's address
-export const FEEDBACK_EMAIL = 'contact@bimuti.com';
+// Feedback inbox: drasta@bimuti.com, forwarded by Cloudflare Email Routing without revealing the owner's address
+export const FEEDBACK_EMAIL = 'drasta@bimuti.com';
 
 // "Support privately": the owner's personal Ko-fi page (supporter chooses the amount), same as RentUK
 export const SUPPORT_URL = 'https://ko-fi.com/drasta_uk';

@@ -6,7 +6,7 @@ export default function PrivacyNotice() {
   const item = 'text-[12px] text-stone-700 leading-snug';
   return (
     <div className="space-y-1.5">
-      <p className={item}><strong>Who.</strong> PeMA is a personal project by द्रष्टा (Drasta). Questions: <a className="underline" href={`mailto:${FEEDBACK_EMAIL}`}>{FEEDBACK_EMAIL}</a>.</p>
+      <p className={item}><strong>Who.</strong> PeMA is a personal project by द्रष्टा (Drasta). Questions: <a className="underline" href={`mailto:${FEEDBACK_EMAIL}?subject=PeMA`}>{FEEDBACK_EMAIL}</a>.</p>
       <p className={item}><strong>On your device only.</strong> Your history, moods, notes and settings stay in this browser. There are no accounts, no analytics and no adverts. We cannot see them.</p>
       <p className={item}><strong>Personalised sessions.</strong> When you start or change one, the feeling you choose and any words you type or speak go through PeMA's relay (run on Cloudflare) to Anthropic's AI, which picks lines from PeMA's recorded library. PeMA does not store or log them. Anthropic processes them to give the answer, under its own terms. Please don't type names or other personal details.</p>
       <p className={item}><strong>Ask Drasta.</strong> Questions you ask go the same way, through the relay to Anthropic's AI, and are not stored or logged. The answer's words are kept by the relay so Drasta's voice can read them if you tap Hear Drasta; they hold nothing about you. If you talk to Ask, your phone turns your voice into words (on some phones through Apple or Google); only the words and the last two questions and answers of that talk are sent, so follow-ups make sense, and they are not stored.</p>
