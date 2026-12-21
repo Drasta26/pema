@@ -64,6 +64,7 @@ export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free m
 - Ask page (centre of the bottom menu): ask questions about meditation practice, Drasta's articles or PeMA, by typing or by tapping the microphone and talking, and read Drasta's articles. When you talk, Drasta's voice answers and then listens again, like a conversation.
 - Journey page: your recent sessions and minutes, kept only on your device.
 - More page: daily reminder (adds a repeating event to your own calendar), Sessions with Drasta (one-to-one sessions with a free 10-minute taster, and mindfulness at work, conferences or team away days; ask by email), Support PeMA, Send feedback, Your data (export, restore or delete everything).
+- Contact Drasta (questions, feedback, sessions): email drasta@bimuti.com with the subject "PeMA". Give this address whenever someone asks how to contact Drasta or the app.
 - Privacy: no accounts. Sessions, moods and notes stay on your device. Check-ins are sent to the AI to build a session and are not stored.
 - Add PeMA to your home screen from the browser's share or menu button to use it like an app.
 - PeMA is mindfulness practice, not therapy or medical care. If someone is in crisis the app shows helplines.`;
