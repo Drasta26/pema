@@ -389,7 +389,7 @@ test('ask voice: answers use their own natural voice, sessions keep the guiding 
   globalThis.fetch = (async (_u: any, init: any) => { sentSettings = JSON.parse(init.body).voice_settings; return new Response(new Uint8Array([1]), { status: 200 }); }) as typeof fetch;
   const ok = await worker.fetch(askPost({ id: body.voiceId }, '/ask/voice'), venv);
   assert.equal(ok.status, 200);
-  assert.equal(sentSettings.speed, 1.0);
+  assert.equal(sentSettings.speed, 1.1);
   // Daily cap on new Ask recordings
   kv.m.set(`ask:voice:${new Date().toISOString().slice(0, 10)}`, new TextEncoder().encode(String(ASK_VOICE_DAILY)).buffer as ArrayBuffer);
   stubAnthropic(askReply({ risk: false, on_topic: true, answer: 'Sit comfortably.', source: '' }));
