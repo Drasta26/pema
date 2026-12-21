@@ -50,3 +50,9 @@ test('Mind Spa article in full, credited, every page short, no health claims pas
   assert.ok(!a.fullText!.some(l => l.includes('picture below')));
   assert.match(askSystem(), /Never pass on health or medical claims/);
 });
+
+test('ask: Drasta answers in the first person', () => {
+  assert.match(askSystem(), /You ARE Drasta/);
+  assert.match(askSystem(), /never write "Drasta's view"/);
+  assert.doesNotMatch(ASK_REFUSAL, /Drasta/);
+});

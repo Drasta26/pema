@@ -332,7 +332,7 @@ test('ask: daily total cap', async () => {
   const calls = stubAnthropic(askReply({}));
   const body: any = await (await worker.fetch(askPost({ question: 'How do I start?' }), { ...env, VOICE_CACHE: kv } as any)).json();
   assert.equal(body.refused, true);
-  assert.match(body.answer, /ask again tomorrow/);
+  assert.match(body.answer, /ask me again tomorrow/);
   assert.equal(calls.length, 0);
 });
 
