@@ -1,0 +1,10 @@
+# PeMA
+
+> PeMA (Personalised Mindfulness Assistant) is a free web app for guided meditation, made by द्रष्टा (Drasta), a meditation teacher. You say how you feel and PeMA gives you a short guided session in Drasta's voice.
+
+- Website: https://pema.bimuti.com/
+- Cost: free, no sign-up, no adverts. Optional private support only.
+- Privacy: no accounts; session history stays on the person's device.
+- Practices: sessions of 5, 10 or 20 minutes matched to how you feel; sleep wind-down; 60-second breathing reset; Om chanting; humming bee breath; Mental SPA; guided videos by Drasta; Ask (questions about practice, answered from Drasta's articles).
+- PeMA is mindfulness practice, not therapy or medical care. In a crisis it shows UK helplines.
+- Open source (MIT): https://github.com/Drasta26/pema
