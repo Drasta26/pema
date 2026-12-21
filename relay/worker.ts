@@ -66,8 +66,10 @@ interface Voice { style: string; settings: typeof VOICE_SETTINGS }
 const GUIDE_VOICE: Voice = { style: VOICE_STYLE, settings: VOICE_SETTINGS };
 // Ask's answers only (owner, 20 Dec): natural, everyday conversation at normal speed, not the slow guiding voice.
 // Sessions, meditations and the reset keep GUIDE_VOICE. Changing the style name re-records Ask answers only.
-export const ASK_VOICE_STYLE = "talk1";
-const ASK_VOICE: Voice = { style: ASK_VOICE_STYLE, settings: { speed: 1.0, stability: 0.4, similarity_boost: 0.9, style: 0.1, use_speaker_boost: true } };
+// talk2 (owner, 21 Dec: talk1 still sounded slow and unlike Drasta): the clone was trained on slow meditation audio,
+// so speed 1.1 brings it to an everyday talking pace; similarity up and style off keep it close to Drasta's own voice.
+export const ASK_VOICE_STYLE = "talk2";
+const ASK_VOICE: Voice = { style: ASK_VOICE_STYLE, settings: { speed: 1.1, stability: 0.5, similarity_boost: 0.95, style: 0, use_speaker_boost: true } };
 // New Ask recordings per day for everyone together (ElevenLabs is paid per character)
 export const ASK_VOICE_DAILY = 100;
 
