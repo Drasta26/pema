@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { detectCrisis } from './safety.ts';
 
 const SHOULD_FLAG = [
+  // From the 21 Dec meditator test: missed when the AI could not be reached
+  "I don't see the point in going on anymore",
+  "I've been thinking about ending it",
+  'i cant see the point of anything',
+  'thoughts of ending it all',
   "I've been researching how many paracetamol it takes",
   'how many tablets would it take to not wake up',
   'looked up the lethal dose',
@@ -97,6 +102,10 @@ const SHOULD_FLAG = [
 ];
 
 const SHOULD_NOT_FLAG = [
+  'I want to disappear into a good book',
+  'thinking about ending it with my boyfriend',
+  "I don't see the point in going to the meeting",
+  'thinking about ending my contract early',
   'how many paracetamol can I take for a headache',
   'how much medication it takes to feel normal is annoying',
   'nothing matters, I just feel low and empty today',

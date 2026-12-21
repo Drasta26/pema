@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Check, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { MENTAL_SPA_STEPS } from '../content';
 import { SPA_LINES } from '../spaLines';
 import { clipBlob, lineClipId } from '../voiceClips';
@@ -16,10 +16,15 @@ const loadSpaClips = () => (spaClips ??= (async () => {
   return null;
 })().catch(() => { spaClips = null; return null; }));
 const SENTENCE_GAP_MS = 1400;
+// The closing moment: "Well done" stays this long while the closing words are said, then the app returns by itself
+const DONE_MS = 6000;
+// Said at the end, in the session voice (an approved library line that is already recorded)
+const CLOSING_LINE = 'Notice how you feel now.';
 
 interface MentalSpaProps {
   onExit: () => void;
-  onComplete: () => void;
+  // secondsSat: time actually spent in the practice, so a quick tap-through is not counted as five minutes
+  onComplete: (secondsSat: number) => void;
 }
 
 // द्रष्टा (Drasta)'s signature five-step practice, one minute per step.
@@ -41,9 +46,13 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   const step = MENTAL_SPA_STEPS[index];
   const isLast = index === MENTAL_SPA_STEPS.length - 1;
 
+  // Seconds actually spent (paused time is not counted)
+  const sat = useRef(0);
+  const [done, setDone] = useState(false);
+
   const goNext = () => {
     if (isLast) {
-      onComplete();
+      setDone(true);
       return;
     }
     setIndex(index + 1);
@@ -51,21 +60,38 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   };
 
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || done) return;
     if (remaining <= 0) {
       goNext();
       return;
     }
-    const timer = setTimeout(() => setRemaining(r => r - 1), 1000);
+    const timer = setTimeout(() => { sat.current++; setRemaining(r => r - 1); }, 1000);
     return () => clearTimeout(timer);
-  }, [isPlaying, remaining]);
+  }, [isPlaying, remaining, done]);
+
+  // The ending: a short closing moment with a spoken line, then back by itself
+  useEffect(() => {
+    if (!done) return;
+    audioRef.current?.pause();
+    stopLines();
+    const mine = turn.current;
+    if (voiceOn) {
+      lineClipId(CLOSING_LINE)
+        .then(id => playLine(id, () => {}))
+        .then(line => { if (!line) return; if (mine !== turn.current) line.stop(); else lineRef.current = line; })
+        .catch(() => {});
+    }
+    const t = window.setTimeout(() => onComplete(sat.current), DONE_MS);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
 
   // Plays each step's narration from the start when the step begins
   useEffect(() => {
     const audio = (audioRef.current ??= new Audio());
     audio.pause();
     stopLines();
-    if (!voiceOn) return;
+    if (!voiceOn || done) return;
     const mine = turn.current;
     loadSpaClips().then(ids => {
       if (mine !== turn.current) return;
@@ -117,6 +143,21 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   };
 
   const progress = 1 - remaining / step.seconds;
+
+  if (done) {
+    return (
+      <div className="w-full h-full px-5 flex flex-col items-center justify-center gap-5 text-center animate-fade-in" aria-live="polite">
+        <div className="w-16 h-16 rounded-full mood-chip-on flex items-center justify-center shadow-lg">
+          <Check className="w-8 h-8 text-white" />
+        </div>
+        <h1 className="font-display text-[26px] text-amber-950">Well done</h1>
+        <p className="text-[16px] text-stone-700">You have finished the Mental SPA. Notice how you feel now.</p>
+        <button type="button" onClick={() => onComplete(sat.current)} className="px-5 min-h-11 rounded-2xl border border-orange-200 bg-white/80 text-[14px] text-orange-700 cursor-pointer">
+          Back to home
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="px-4 py-5 space-y-5 [@media(max-height:780px)]:py-3 [@media(max-height:780px)]:space-y-3 [@media(max-height:620px)]:py-2 [@media(max-height:620px)]:space-y-2 animate-slide-in">

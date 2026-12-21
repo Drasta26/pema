@@ -289,7 +289,7 @@ const HOW = `You are a Personalised Meditation Coach. You do NOT write any spoke
 ${SAFETY}
 
 How to build the session:
-- reflection: 1 or 2 ids that fit how the person feels.
+- reflection: 1 or 2 ids that fit how the person feels. Never two that both begin "It sounds like".
 - purpose: exactly 1 id.
 - steps: 5 or 6 steps, each 1 to 3 ids in the order they are spoken. Structure: 1 settle in (always include s08 in step 1), 2 breathing, 3 grounding or body, 4 a quiet moment, 5 and 6 a gentle ending. Keep it calm and short; never use the same id twice in one session.\n- Grounding that uses the eyes (g02) needs g01 first if the person's eyes were closed. b07 is a good line near the end.
 - exit: 1 to 3 closing ids, for example c03, c05, then c04. A gentle order: one more breath, notice how you feel, then open your eyes.
@@ -353,7 +353,9 @@ const strings = (v: unknown, n: number) => (Array.isArray(v) ? v.filter((x): x i
 // Turns the ids Claude chose into a session made only of library lines; null if it is not usable
 // maxSteps: 6 for the AI's sessions; the app's own longer practices (sleep wind-down, 10 and 20 minutes) pass more
 export function assemble(input: any, maxSteps = 6, minutes = 5): Assembled | null {
-  const reflection = pick(input?.reflection, "reflection", 2);
+  // Two reflections that open the same way ("It sounds like… It sounds like…") read as a stutter: keep the first
+  const opening = (l: LibLine) => l.t.split(" ").slice(0, 3).join(" ");
+  const reflection = pick(input?.reflection, "reflection", 2).filter((l, i, all) => i === 0 || opening(l) !== opening(all[0]));
   const purpose = pick([input?.purpose], "purpose", 1)[0];
   const exit = pick(input?.exit, "exit", 3);
   const rawSteps = Array.isArray(input?.steps) ? input.steps : [];

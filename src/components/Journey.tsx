@@ -34,7 +34,7 @@ export default function Journey({ history, onOpenData, shareSlot }: { history: J
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           [s.weekSessions, s.weekSessions === 1 ? 'session this week' : 'sessions this week'],
-          [s.minutes, 'mindful minutes'],
+          [s.minutes, s.minutes === 1 ? 'mindful minute' : 'mindful minutes'],
           [s.days, s.days === 1 ? 'day you showed up' : 'days you showed up'],
         ].map(([n, label]) => (
           <div key={label as string} className="glass-panel rounded-2xl py-3 px-1">

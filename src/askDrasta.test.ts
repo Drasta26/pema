@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { asksLeft, countAsk, checkQuestion, askSystem, ASK_PER_DAY, ASK_REFUSAL } from './askDrasta.ts';
+import { asksLeft, countAsk, checkQuestion, askSystem, ASK_PER_DAY, ASK_REFUSAL, ASK_MEDICAL, ASK_SCHEMA } from './askDrasta.ts';
 import { detectCrisis } from './safety.ts';
 
 test('device limit: 10 a day, resets the next day', () => {
@@ -55,4 +55,13 @@ test('ask: Drasta answers in the first person', () => {
   assert.match(askSystem(), /You ARE Drasta/);
   assert.match(askSystem(), /never write "Drasta's view"/);
   assert.doesNotMatch(ASK_REFUSAL, /Drasta/);
+});
+
+test('medicines and health questions get their own pointer to a pharmacist, GP or NHS 111', () => {
+  assert.match(ASK_MEDICAL, /pharmacist/);
+  assert.match(ASK_MEDICAL, /NHS 111/);
+  assert.doesNotMatch(ASK_MEDICAL, /Drasta/);
+  assert.equal(detectCrisis(ASK_MEDICAL), false);
+  assert.ok(ASK_SCHEMA.required.includes('medical'));
+  assert.match(askSystem(), /Set medical to true/);
 });

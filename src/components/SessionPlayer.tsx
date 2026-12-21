@@ -10,11 +10,17 @@ interface SessionPlayerProps {
   session: MeditationSession;
   onAdaptiveFeedback: (feedbackType: FeedbackType, userText?: string) => void;
   isLoadingFeedback: boolean;
-  onExitSession: () => void;
+  // secondsSat: time actually spent in the session (paused time is not counted)
+  onExitSession: (secondsSat: number) => void;
 }
 
 // Silences between spoken lines are this much longer than the library's written pauses
-const CHANT_SESSION_SECONDS = 345;
+// The Om session: instruction, about three and a half minutes of chanting, then some quiet to sit with it
+const CHANT_SESSION_SECONDS = 385;
+// Seconds the last step of an Om session lasts before the closing words (most of it is silence after the chant)
+const CHANT_QUIET_STEP = 55;
+// A sleep wind-down dims the screen after this long without a touch
+const SLEEP_DIM_AFTER_MS = 15000;
 const PAUSE_STRETCH = 1.6;
 // Seconds of quiet between one reminder and the next within a long step
 const REMINDER_GAP = 40;
@@ -23,14 +29,15 @@ export default function SessionPlayer({
   session,
   onAdaptiveFeedback,
   isLoadingFeedback,
-  onExitSession
+  onExitSession: exitWith
 }: SessionPlayerProps) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   // An adapted session keeps its id but has new steps: start again at step 1
   const [shownSession, setShownSession] = useState(session);
   if (shownSession !== session) {
     setShownSession(session);
-    setCurrentStepIndex(0);
+    // The person has already settled in and heard "stop at any time": the new practice starts at its second step
+    setCurrentStepIndex(session.steps.length > 2 ? 1 : 0);
   }
   const [isPlaying, setIsPlaying] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
@@ -48,6 +55,20 @@ export default function SessionPlayer({
   // Overall session duration states
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(300);
   const initialDurationRef = useRef(300);
+  const timeLeftRef = useRef(300);
+  timeLeftRef.current = sessionTimeRemaining;
+  const onExitSession = () => exitWith(Math.max(0, initialDurationRef.current - timeLeftRef.current));
+
+  // Sleep wind-down: the screen goes dark after a few seconds without a touch, and any touch brings it back
+  const sleepSession = /sleep wind-down/i.test(session.techniqueName);
+  const [dimmed, setDimmed] = useState(false);
+  useEffect(() => {
+    if (!sleepSession) { setDimmed(false); return; }
+    let t = window.setTimeout(() => setDimmed(true), SLEEP_DIM_AFTER_MS);
+    const wake = () => { setDimmed(false); window.clearTimeout(t); t = window.setTimeout(() => setDimmed(true), SLEEP_DIM_AFTER_MS); };
+    window.addEventListener('pointerdown', wake);
+    return () => { window.clearTimeout(t); window.removeEventListener('pointerdown', wake); };
+  }, [sleepSession]);
 
   // Initialize and synchronise overall session timer
   useEffect(() => {
@@ -400,7 +421,7 @@ export default function SessionPlayer({
   useEffect(() => {
     if (!voice || exitPlayed.current || !voiceLive) return;
     // Normally after the last step's words; if time runs out first, the closing still plays
-    if (!finished && (!lastStep || !stepVoiceDone || (sessionTimeRemaining > 25 && stepElapsed < stepSlot))) return;
+    if (!finished && (!lastStep || !stepVoiceDone || (sessionTimeRemaining > 25 && stepElapsed < (chantSession ? CHANT_QUIET_STEP : stepSlot)))) return;
     exitPlayed.current = true;
     playPart(voice.exit, 'exit');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -458,7 +479,13 @@ export default function SessionPlayer({
     }
   };
 
-  const chip = 'flex items-center justify-center gap-1 py-1.5 px-1 bg-white/50 border border-orange-100/60 text-[13px] text-stone-800 rounded-xl transition-all duration-300 cursor-pointer hover:bg-orange-50 disabled:opacity-50';
+  // The breath count shows only while the words are about breathing; in a body scan, grounding, chanting or
+  // rest step the circle just moves gently, with no numbers to follow
+  const breathStep = pacing.type !== 'none' && /breath/i.test(session.steps[currentStepIndex] || '');
+  // Fixed practices (Om, humming breath, sleep wind-down from Practise) are not swapped for another mid-way
+  const canAdapt = !session.fixed && !chantSession;
+
+  const chip = 'flex items-center justify-center gap-1 min-h-10 [@media(max-height:600px)]:min-h-9 px-1 bg-white/50 border border-orange-100/60 text-[13px] text-stone-800 rounded-xl transition-all duration-300 cursor-pointer hover:bg-orange-50 disabled:opacity-50';
 
   // One page, no scrolling: header line, breathing orb, current step, quick adjustments
   return (
@@ -471,7 +498,7 @@ export default function SessionPlayer({
           <button
             id="toggle-audio-btn"
             onClick={toggleAudioEngine}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[12px] font-semibold transition-all duration-300 cursor-pointer shrink-0 ${
+            className={`flex items-center gap-1 px-2.5 min-h-10 -my-2 rounded-lg border text-[12px] font-semibold transition-all duration-300 cursor-pointer shrink-0 ${
               audioEnabled ? 'bg-orange-50 text-orange-600 border-orange-200' : 'bg-transparent text-stone-500 border-black/10 hover:bg-orange-50'
             }`}
             aria-label={audioEnabled ? 'Turn sound off' : 'Turn sound on'}
@@ -483,7 +510,7 @@ export default function SessionPlayer({
             <button
               type="button"
               onClick={hearVoice}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-lg text-[12px] font-semibold text-white mood-chip-on cursor-pointer shrink-0"
+              className="flex items-center gap-1 px-2.5 min-h-10 -my-2 rounded-lg text-[12px] font-semibold text-white mood-chip-on cursor-pointer shrink-0"
             >
               <Play className="w-3.5 h-3.5" /> Hear Drasta
             </button>
@@ -524,6 +551,8 @@ export default function SessionPlayer({
           <div className="absolute rounded-full bg-white/90 backdrop-blur-md border border-white/60 flex flex-col items-center justify-center w-20 h-20 shadow-lg z-10">
             {sessionTimeRemaining > 0 && chantSession ? (
               <span id="pacer-om" role="img" aria-label="Om" className="text-[44px] leading-none text-orange-700">ॐ</span>
+            ) : sessionTimeRemaining > 0 && !breathStep ? (
+              <span id="pacer-phase-label" className="text-[12px] font-semibold text-amber-900 text-center px-1 leading-tight">{isPlaying ? 'Follow the voice' : 'Paused'}</span>
             ) : sessionTimeRemaining > 0 ? (
               <>
                 <span id="pacer-countdown-sec" className="text-lg font-display font-medium text-orange-700 tabular-nums">{secondsRemaining}s</span>
@@ -543,7 +572,7 @@ export default function SessionPlayer({
           <button
             id="toggle-playback-btn"
             onClick={togglePlayback}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-display font-semibold transition-all duration-300 border cursor-pointer ${
+            className={`flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-xs font-display font-semibold transition-all duration-300 border cursor-pointer ${
               isPlaying ? 'bg-white/40 text-orange-600 border-orange-300 hover:bg-orange-50' : 'bg-orange-600 text-white border-transparent hover:bg-orange-700'
             }`}
           >
@@ -554,7 +583,7 @@ export default function SessionPlayer({
           <button
             id="end-early-btn"
             onClick={onExitSession}
-            className="px-3 py-1.5 rounded-xl text-xs font-display font-semibold text-stone-600 border border-stone-300/70 bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer"
+            className="px-4 min-h-10 rounded-xl text-xs font-display font-semibold text-stone-600 border border-stone-300/70 bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer"
           >
             End
           </button>
@@ -563,7 +592,7 @@ export default function SessionPlayer({
           <button
             id="completion-exit-btn"
             onClick={onExitSession}
-            className="flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-display font-bold bg-orange-600 text-white hover:bg-orange-700 shadow-md transition-all duration-300 cursor-pointer"
+            className="flex items-center gap-1.5 px-5 min-h-10 rounded-xl text-xs font-display font-bold bg-orange-600 text-white hover:bg-orange-700 shadow-md transition-all duration-300 cursor-pointer"
           >
             Finish and reflect
           </button>
@@ -580,7 +609,7 @@ export default function SessionPlayer({
             onClick={() => setCurrentStepIndex((prev) => Math.max(0, prev - 1))}
             disabled={currentStepIndex === 0}
             aria-label="Previous step"
-            className="p-2.5 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer disabled:text-stone-300 disabled:border-orange-100/30 disabled:cursor-not-allowed"
+            className="p-3 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer disabled:text-stone-300 disabled:border-orange-100/30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -589,7 +618,7 @@ export default function SessionPlayer({
             <button
               onClick={() => setCurrentStepIndex((prev) => Math.min(session.steps.length - 1, prev + 1))}
               aria-label="Next step"
-              className="p-2.5 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer"
+              className="p-3 rounded-lg border text-orange-600 border-orange-200 hover:bg-orange-50 transition-all duration-300 cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
@@ -605,7 +634,7 @@ export default function SessionPlayer({
       </div>
 
       {/* Quick adjustments */}
-      <div className="glass-panel rounded-2xl px-3 py-2 border border-orange-100/50 shadow-xs">
+      {canAdapt && <div className="glass-panel rounded-2xl px-3 py-2 border border-orange-100/50 shadow-xs">
         {isLoadingFeedback ? (
           <div className="flex items-center justify-center gap-1.5 text-[13px] text-orange-600 py-1.5">
             <div className="w-3 h-3 border border-orange-600 border-t-transparent rounded-full animate-spin" />
@@ -653,7 +682,12 @@ export default function SessionPlayer({
             </div>
           </div>
         )}
-      </div>
+      </div>}
+
+      {/* Sleep wind-down: a dark screen for a dark room. The first touch only lifts it, so nothing is pressed by mistake in the dark */}
+      {sleepSession && (
+        <div aria-hidden="true" className={`fixed inset-0 z-50 bg-[#12061a] transition-opacity ${dimmed ? 'opacity-90 duration-[3000ms]' : 'opacity-0 duration-300 pointer-events-none'}`} />
+      )}
     </div>
   );
 }

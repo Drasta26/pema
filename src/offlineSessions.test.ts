@@ -157,3 +157,29 @@ test('the humming bee breath is built from approved lines, with its cautions, an
   assert.doesNotMatch(all + s.purpose, /vagus|nitric|blood pressure|tinnitus|anxiety|stress relief/i, 'no health claims');
   assert.equal((await lengthen(s, 20)).durationText, 'Duration: 7 minutes');
 });
+
+test("fixed practices from Practise carry no chosen feeling and are marked fixed", async () => {
+  const { omSession, beeSession, sleepSession } = await import("./offlineSessions");
+  for (const s of [omSession(), beeSession(), sleepSession(), sleepSession(20)]) assert.equal(s.fixed, true);
+  assert.equal(offlineSession("Anxious / Overthinking").fixed, undefined);
+});
+
+test("two reflections that open the same way are not said back to back", async () => {
+  const { assemble } = await import("./library");
+  const base = { purpose: "p13", steps: OFFLINE_PLANS["Anxious / Overthinking"].steps, exit: ["c03", "c05", "c04"] };
+  const twice = assemble({ ...base, reflection: ["r03", "r05"] });
+  assert.equal((twice!.stateReflection.match(/It sounds like/g) || []).length, 1);
+  const mixed = assemble({ ...base, reflection: ["r03", "r11"] });
+  assert.match(mixed!.stateReflection, /It sounds like your mind is busy\..*You can slow down here\./);
+});
+
+test("minutes saved are the minutes actually sat", async () => {
+  const { minutesSat, minutesPhrase } = await import("./sessionLength");
+  assert.equal(minutesSat(5, 5), 1);
+  assert.equal(minutesSat(150, 5), 3);
+  assert.equal(minutesSat(300, 5), 5);
+  assert.equal(minutesSat(1300, 20), 20);
+  assert.equal(minutesSat(385, 5), 5);
+  assert.equal(minutesPhrase(1), "one minute");
+  assert.equal(minutesPhrase(10), "ten minutes");
+});

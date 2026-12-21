@@ -91,7 +91,7 @@ export const OM_PLAN: Plan = { name: "Om chanting", reflection: ["r09"], purpose
   steps: [["s01", "s08", "s03"], ["u01", "u02"], ["u04", "u05"], ["u07"], ["u03"]], exit: ["c05", "c04"],
   pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
 export function omSession(): MeditationSession {
-  return build("Neutral / Balanced", OM_PLAN);
+  return { ...build("Neutral / Balanced", OM_PLAN), fixed: true };
 }
 export async function omVoice(): Promise<SessionVoice | undefined> {
   try {
@@ -110,7 +110,7 @@ export const BEE_PLAN: Plan = { name: BEE_NAME, reflection: ["r09"], purpose: "p
   steps: [["v01", "s08"], ["v02", "v03", "v04"], ["v05", "v06", "v07"], ["v08", "v09"], ["v10"], ["v11"], ["v12"], ["b03", "v13"]],
   exit: ["c05", "c04"], pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
 export function beeSession(): MeditationSession {
-  return build("Neutral / Balanced", BEE_PLAN, BEE_PLAN.reflection, BEE_MINUTES);
+  return { ...build("Neutral / Balanced", BEE_PLAN, BEE_PLAN.reflection, BEE_MINUTES), fixed: true };
 }
 export async function beeVoice(): Promise<SessionVoice | undefined> {
   try {
@@ -135,7 +135,7 @@ export const SLEEP_PLAN_LONG: Plan = { ...SLEEP_PLAN,
 const sleepPlan = (minutes: number) => (minutes >= 20 ? SLEEP_PLAN_LONG : SLEEP_PLAN);
 export function sleepSession(minutes: number = SLEEP_MINUTES): MeditationSession {
   const plan = sleepPlan(minutes);
-  return build("Tired / Burnout", plan, plan.reflection, minutes >= 20 ? 20 : SLEEP_MINUTES);
+  return { ...build("Tired / Burnout", plan, plan.reflection, minutes >= 20 ? 20 : SLEEP_MINUTES), fixed: true };
 }
 export async function sleepVoice(minutes: number = SLEEP_MINUTES): Promise<SessionVoice | undefined> {
   const plan = sleepPlan(minutes);
@@ -165,11 +165,11 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
   // The humming bee breath is a fixed practice too: asked for at 10 or 20 minutes, it is the seven-minute one
   if (session.techniqueName === BEE_NAME) {
     const voice = await beeVoice();
-    return { ...beeSession(), ...(voice ? { voice } : {}) };
+    return { ...beeSession(), state: session.state, fixed: session.fixed, ...(voice ? { voice } : {}) };
   }
   if (session.techniqueName === SLEEP_NAME) {
     const voice = await sleepVoice(minutes);
-    return { ...sleepSession(minutes), ...(voice ? { voice } : {}) };
+    return { ...sleepSession(minutes), state: session.state, fixed: session.fixed, ...(voice ? { voice } : {}) };
   }
   const said = [session.stateReflection, session.exitInstructions, ...session.steps].join(" ");
   const blocks = EXTRA_BLOCKS.map(b => b.filter(id => !said.includes(LINES[id].t))).filter(b => b.length > 0).slice(0, EXTRA_COUNT[minutes]);

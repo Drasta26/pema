@@ -45,6 +45,9 @@ export interface MeditationSession {
   durationText: string;
   breathPacing: BreathPacing;
   exitInstructions: string;
+  // A fixed practice started from Practise (Om, humming breath, sleep wind-down): no feeling was chosen,
+  // so none is saved, and the practice is not swapped mid-way
+  fixed?: boolean;
   // Drasta's voice for this session (audio clips from the relay); absent for on-device sessions
   voice?: SessionVoice;
   // Metadata for optional enhancements
