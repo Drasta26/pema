@@ -1,6 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
+import BetaGate from './components/BetaGate.tsx';
 import './index.css';
 
 // The published site must not be shown inside another website (protects against click-tricking pages).
@@ -11,6 +12,8 @@ if (location.hostname === 'pema.bimuti.com' && window.top !== window.self) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BetaGate>
+      <App />
+    </BetaGate>
   </StrictMode>,
 );
