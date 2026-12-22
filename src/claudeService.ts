@@ -75,8 +75,11 @@ const sessionCache = new Map<string, any>();
 // The chosen length (5, 10 or 20 minutes): the personalised session is the core, and longer ones add quiet
 // blocks from the same recorded library on the device (lengthen in offlineSessions.ts)
 export async function generateInitialSession(input: { description?: string; explicitState?: string; minutes?: SessionMinutes }): Promise<MeditationSession> {
-  return lengthen(await fiveMinuteSession(input), input.minutes ?? 5);
+  const session = await lengthen(await fiveMinuteSession(input), input.minutes ?? 5);
+  // Low mood (the AI's reading, or a low or numb feeling chosen or matched on the device): a helpline link at the top
+  return session.supportLink || LOW_STATES.includes(session.state) ? { ...session, supportLink: true } : session;
 }
+const LOW_STATES: EmotionalState[] = ['Sad / Low mood', 'Emotionally numb / Disconnected'];
 
 // Words that mean bedtime: used only when the AI cannot be reached, to choose the sleep wind-down on the device
 export const BEDTIME = /\b(can'?t sleep|cannot sleep|can'?t get to sleep|fall asleep|falling asleep|get to sleep|going to bed|go to bed|in bed|bedtime|bed time|insomnia|wind down for (the )?night|before (i )?sleep|awake at night|lying awake|awake since|wide awake|switch off at night|middle of the night|keep waking|woke up at [1-5]|sleepless)\b/i;
@@ -179,6 +182,7 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
       exitInstructions: data.exitInstructions || "When you're ready, open your eyes.",
       // Voice only matches when the steps are Claude's own
       voice: data.__voice,
+      ...(data.supportLink === true ? { supportLink: true } : {}),
       enhancements: data.enhancements
     };
 
