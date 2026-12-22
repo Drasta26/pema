@@ -90,8 +90,9 @@ function build(state: EmotionalState, plan: Plan, reflection = plan.reflection, 
 export const OM_PLAN: Plan = { name: "Om chanting", reflection: ["r09"], purpose: "p14",
   steps: [["s01", "s08", "s03"], ["u01", "u02"], ["u04", "u05"], ["u07"], ["u03"]], exit: ["c05", "c04"],
   pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
+export const OM_MINUTES = 6;
 export function omSession(): MeditationSession {
-  return { ...build("Neutral / Balanced", OM_PLAN), fixed: true };
+  return { ...build("Neutral / Balanced", OM_PLAN, OM_PLAN.reflection, OM_MINUTES), fixed: true };
 }
 export async function omVoice(): Promise<SessionVoice | undefined> {
   try {
@@ -171,8 +172,14 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
     const voice = await sleepVoice(minutes);
     return { ...sleepSession(minutes), state: session.state, fixed: session.fixed, ...(voice ? { voice } : {}) };
   }
+  return { ...(await withBlocks(session, EXTRA_BLOCKS, EXTRA_COUNT[minutes])), durationText: `Duration: ${minutes} minutes` };
+}
+
+// Adds up to `count` quiet blocks before the last step, leaving out lines the session already says
+async function withBlocks(session: MeditationSession, from: string[][], count: number): Promise<MeditationSession> {
   const said = [session.stateReflection, session.exitInstructions, ...session.steps].join(" ");
-  const blocks = EXTRA_BLOCKS.map(b => b.filter(id => !said.includes(LINES[id].t))).filter(b => b.length > 0).slice(0, EXTRA_COUNT[minutes]);
+  const blocks = from.map(b => b.filter(id => !said.includes(LINES[id].t))).filter(b => b.length > 0).slice(0, Math.max(0, count));
+  if (!blocks.length) return session;
   const last = session.steps.length - 1;
   const steps = [...session.steps.slice(0, last), ...blocks.map(b => b.map(withPause).join(" ")), session.steps[last]];
   let voice = session.voice;
@@ -182,7 +189,27 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
       voice = { ...voice, steps: [...voice.steps.slice(0, last), ...extra, ...voice.steps.slice(last)] };
     } catch { voice = session.voice && { ...session.voice, steps: [...session.voice.steps.slice(0, last), ...blocks.map(() => []), ...session.voice.steps.slice(last)] }; }
   }
-  return { ...session, steps, voice, durationText: `Duration: ${minutes} minutes` };
+  return { ...session, steps, voice };
+}
+
+// A change part-way through (22 Dec test: a five-minute set of steps was spread over the rest of a 20-minute clock,
+// so one short step lasted minutes). The clock carries on, and the new practice is made to fit the time left:
+// quiet blocks are added when there is plenty, and middle steps are left out when there is little.
+const STEP_SECONDS = 60;      // an added step is about a minute, as in the 10-minute session
+const SHORTEST_STEP = 40;     // enough to say a step's lines and leave some quiet
+export async function fitToTime(session: MeditationSession, secondsLeft: number): Promise<MeditationSession> {
+  // The chant and the humming breath have their own fixed shape
+  if (session.steps.length < 3 || session.techniqueName === BEE_NAME || session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
+  // The first step (settling in) is skipped after a change, so it takes no time
+  const playing = session.steps.length - 1;
+  const room = Math.max(1, Math.floor(secondsLeft / SHORTEST_STEP));
+  if (room < playing) {
+    const keep = <T,>(all: T[]): T[] => [all[0], ...all.slice(1, room), all[all.length - 1]];
+    return { ...session, steps: keep(session.steps), voice: session.voice && { ...session.voice, steps: keep(session.voice.steps) } };
+  }
+  // At bedtime only bedtime lines are added
+  const from = session.techniqueName === SLEEP_NAME ? SLEEP_PLAN_LONG.steps.slice(1, -1) : EXTRA_BLOCKS;
+  return withBlocks(session, from, Math.round(secondsLeft / STEP_SECONDS) - playing);
 }
 
 export function offlineSession(state: EmotionalState): MeditationSession {
@@ -195,7 +222,7 @@ export function offlineAdapt(current: MeditationSession, feedback: FeedbackType,
   const target = adaptTarget(feedback, text);
   // "I hear you." opens every change, so the person knows their tap was heard
   const s = build(target, OFFLINE_PLANS[target], ["r01"]);
-  // A change mid-session is a fresh five minutes, whatever length was chosen at the start
+  // The five-minute core; fitToTime makes it fit the time left on the clock
   return { ...s, state: current.state };
 }
 

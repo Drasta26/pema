@@ -31,6 +31,9 @@ export const minutesWord = (n: number): string => WORDS[n] ?? String(n);
 /** "one minute", "five minutes": for the end screen and the share card. */
 export const minutesPhrase = (n: number): string => `${minutesWord(n)} ${n === 1 ? "minute" : "minutes"}`;
 
+/** A session opened and closed within half a minute is not counted. */
+export const worthCounting = (seconds: number): boolean => seconds >= 30;
+
 /** Whole minutes actually sat, from seconds: at least one, never more than the session's planned length. */
 export function minutesSat(seconds: number, planned: number): number {
   return Math.min(Math.max(1, planned), Math.max(1, Math.round(seconds / 60)));

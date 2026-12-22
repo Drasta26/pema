@@ -7,6 +7,7 @@ export interface HistoryEntry {
   date: string;
   state?: EmotionalState;
   technique: string;
+  minutes?: number;
   rating: "up" | "down" | null;
   notes: string;
   endState?: EmotionalState;
@@ -30,6 +31,7 @@ function entry(x: any): HistoryEntry | null {
     rating: x.rating === "up" || x.rating === "down" ? x.rating : null,
     notes: typeof x.notes === "string" ? x.notes.slice(0, 2000) : "",
   };
+  if (Number.isInteger(x.minutes) && x.minutes > 0 && x.minutes <= 60) e.minutes = x.minutes;
   if (isState(x.state)) e.state = x.state;
   if (isState(x.endState)) e.endState = x.endState;
   return e;

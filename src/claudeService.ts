@@ -5,6 +5,7 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
 import { SESSION_RELAY, OM_CHANT_ID, OM_CHANT_AFTER, lineClipId } from "./voiceClips";
 import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice, beeSession, beeVoice, sleepSession, sleepVoice, lengthen, type SessionMinutes } from "./offlineSessions";
+export { fitToTime, lengthen } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
 const hasRelay = () => !!SESSION_RELAY;
 

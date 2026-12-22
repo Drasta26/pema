@@ -65,3 +65,10 @@ test('medicines and health questions get their own pointer to a pharmacist, GP o
   assert.ok(ASK_SCHEMA.required.includes('medical'));
   assert.match(askSystem(), /Set medical to true/);
 });
+
+test('sitting comfortably is a practice question, and still says when to see a professional', () => {
+  const s = askSystem();
+  assert.match(s, /<sitting_tips>/);
+  assert.match(s, /ordinary discomfort from sitting to meditate/);
+  assert.match(s, /speak to a GP or pharmacist/);
+});

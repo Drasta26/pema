@@ -8,7 +8,8 @@ import { MeditationAudioEngine } from './AudioHelper';
 
 interface SessionPlayerProps {
   session: MeditationSession;
-  onAdaptiveFeedback: (feedbackType: FeedbackType, userText?: string) => void;
+  // secondsLeft: time still on the clock, so the changed practice can be made to fit it
+  onAdaptiveFeedback: (feedbackType: FeedbackType, userText: string | undefined, secondsLeft: () => number) => void;
   isLoadingFeedback: boolean;
   // secondsSat: time actually spent in the session (paused time is not counted)
   onExitSession: (secondsSat: number) => void;
@@ -35,12 +36,17 @@ export default function SessionPlayer({
   onSupport
 }: SessionPlayerProps) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [sessionTimeRemaining, setSessionTimeRemaining] = useState(300);
+  const [pace, setPace] = useState<{ seconds: number; steps: number } | null>(null);
   // An adapted session keeps its id but has new steps: start again at step 1
   const [shownSession, setShownSession] = useState(session);
   if (shownSession !== session) {
     setShownSession(session);
     // The person has already settled in and heard "stop at any time": the new practice starts at its second step
-    setCurrentStepIndex(session.steps.length > 2 ? 1 : 0);
+    const first = session.steps.length > 2 ? 1 : 0;
+    setCurrentStepIndex(first);
+    // The clock carries on: the time left is shared between the steps still to come
+    setPace({ seconds: sessionTimeRemaining, steps: Math.max(1, session.steps.length - first) });
   }
   const [isPlaying, setIsPlaying] = useState(true);
   const [audioEnabled, setAudioEnabled] = useState(true);
@@ -55,8 +61,7 @@ export default function SessionPlayer({
   const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [totalPhaseSeconds, setTotalPhaseSeconds] = useState(0);
 
-  // Overall session duration states
-  const [sessionTimeRemaining, setSessionTimeRemaining] = useState(300);
+  // Overall session duration
   const initialDurationRef = useRef(300);
   const timeLeftRef = useRef(300);
   timeLeftRef.current = sessionTimeRemaining;
@@ -383,7 +388,7 @@ export default function SessionPlayer({
   // In an Om session the steps do not share the time equally: the instruction moves on as soon as it has been
   // said, so most of the session is the chant itself (owner, 20 Dec: about 5 minutes including the instruction)
   const chantSession = !!voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID));
-  const stepSlot = chantSession ? 8 : Math.max(5, Math.floor(initialDurationRef.current / Math.max(1, session.steps.length)));
+  const stepSlot = chantSession ? 8 : Math.max(5, Math.floor(pace ? pace.seconds / pace.steps : initialDurationRef.current / Math.max(1, session.steps.length)));
   const lastStep = currentStepIndex >= session.steps.length - 1;
   const stepReady = stepVoiceDone || voiceBlocked || !audioEnabled;
   useEffect(() => {
@@ -475,7 +480,7 @@ export default function SessionPlayer({
 
   const triggerAdaptive = (type: FeedbackType, text?: string) => {
     unlockAudio();
-    onAdaptiveFeedback(type, text);
+    onAdaptiveFeedback(type, text, () => timeLeftRef.current);
     if (text) {
       setCustomFeedbackText('');
       setShowFeedbackInput(false);
@@ -611,7 +616,7 @@ export default function SessionPlayer({
 
       {/* Current step */}
       <div className="glass-panel rounded-2xl px-4 py-2.5 border border-orange-100/50 shadow-xs space-y-2">
-        <p className="text-sm font-serif italic text-stone-800 leading-snug line-clamp-3 min-h-[3.75em] animate-slide-in" key={currentStepIndex}>
+        <p className="text-sm font-serif italic text-stone-800 leading-snug line-clamp-5 min-h-[3.75em] max-[379px]:text-[13px] animate-slide-in" key={currentStepIndex}>
           {session.steps[currentStepIndex].replace(/\[pause \d+s?\]/gi, '').replace(/\s+/g, ' ').trim()}
         </p>
         <div className="flex justify-between items-center">

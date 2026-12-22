@@ -45,7 +45,7 @@ export default function InstallHelp() {
 
   return (
     <div className="install-tip">
-      <div className="glass-panel rounded-2xl p-3 flex items-center gap-3">
+      <div className="glass-panel relative rounded-2xl p-3 pr-11 flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* Same meditation mark as the header */}
         <span aria-hidden className="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-lg mood-chip-on shadow-sm">🧘</span>
         {/* Reads "[Add] PeMA to your home screen", where "Add" is the button. */}
@@ -57,12 +57,12 @@ export default function InstallHelp() {
         >
           Add
         </button>
-        <span className="flex-1 text-[13px] text-stone-700">PeMA to your home screen</span>
+        <span className="flex-1 min-w-[7rem] text-[13px] text-stone-700">PeMA to your home screen</span>
         <button
           type="button"
           onClick={() => setHidden(true)}
           aria-label="Hide install help"
-          className="p-1 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer shrink-0"
+          className="absolute top-1/2 right-2 -translate-y-1/2 w-9 h-9 grid place-items-center rounded-full text-stone-500 hover:text-stone-800 cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
