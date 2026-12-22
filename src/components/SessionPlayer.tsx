@@ -454,6 +454,8 @@ export default function SessionPlayer({
     // follows every 40 seconds or so, so the voice keeps company without filling the silence
     // Towards sleep the voice thins out: no reminders in the second half of a wind-down (22 Dec test)
     if (sleepSession && sessionTimeRemaining < initialDurationRef.current / 2) return;
+    // Nor near the closing words: a reminder used to cut them off (round 2, 22 Dec)
+    if (exitPlayed.current || (lastStep && sessionTimeRemaining < 35)) return;
     if (quiet >= (quietSince.current.said ? REMINDER_GAP : 15) && left >= 12) {
       quietSince.current = { step: currentStepIndex, at: stepElapsed, said: quietSince.current.said + 1 };
       playPart([nextReminder(reminders, voice.steps, currentStepIndex, reminderTurn)], 'reminder');
