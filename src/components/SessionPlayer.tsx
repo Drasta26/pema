@@ -12,6 +12,8 @@ interface SessionPlayerProps {
   isLoadingFeedback: boolean;
   // secondsSat: time actually spent in the session (paused time is not counted)
   onExitSession: (secondsSat: number) => void;
+  // Opens the support screen; shown as a small link above the meditation when the session is for low mood
+  onSupport?: () => void;
 }
 
 // Silences between spoken lines are this much longer than the library's written pauses
@@ -29,7 +31,8 @@ export default function SessionPlayer({
   session,
   onAdaptiveFeedback,
   isLoadingFeedback,
-  onExitSession: exitWith
+  onExitSession: exitWith,
+  onSupport
 }: SessionPlayerProps) {
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   // An adapted session keeps its id but has new steps: start again at step 1
@@ -490,6 +493,13 @@ export default function SessionPlayer({
   // One page, no scrolling: header line, breathing orb, current step, quick adjustments
   return (
     <div className="w-full h-full px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2 animate-fade-in text-stone-800">
+
+      {/* Low mood with no sign of risk (owner, 20 Dec): the meditation runs, with the helplines one tap away */}
+      {session.supportLink && onSupport && (
+        <button id="support-link" type="button" onClick={onSupport} className="shrink-0 self-center -my-0.5 px-3 py-1 text-[13px] text-orange-800 underline underline-offset-2 cursor-pointer">
+          Need to talk to someone?
+        </button>
+      )}
 
       {/* Technique, reflection, time and sound */}
       <div className="glass-panel rounded-2xl px-4 py-2.5 border border-orange-100/50 shadow-sm space-y-1.5">

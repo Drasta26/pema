@@ -245,7 +245,7 @@ export const LIBRARY_SCHEMA = {
   type: "object",
   properties: {
     risk: { type: "boolean", description: "true if anything in the person's own words, in any language and however indirect, suggests they may be thinking about suicide or self-harm, may harm someone else, or are being hurt, abused or unsafe. When unsure whether there is such a sign, true. The app then shows helpline numbers instead of a session. Feeling low, empty, flat, sad or that nothing matters today, with no hint of any of those, is not risk: set lowMood instead." },
-    lowMood: { type: "boolean", description: "true if the person sounds low, empty, hopeless, worthless or numb but nothing suggests suicide, self-harm, harm to others or being hurt. The app then runs the session as normal, with no helplines (owner, 21 Dec: low mood alone does not need them). Even a slight hint of self-harm is not this: that is risk true. false otherwise, and false whenever risk is true." },
+    lowMood: { type: "boolean", description: "true if the person sounds low, empty, hopeless, worthless or numb but nothing suggests suicide, self-harm, harm to others or being hurt. The app then runs the session as normal, with a small link to helplines above it. Even a slight hint of self-harm is not this: that is risk true. false otherwise, and false whenever risk is true." },
     detectedState: { type: "string", enum: STATES },
     techniqueName: { type: "string", description: "A short plain name for the practice, such as 'Box breathing and grounding'. Not spoken." },
     reflection: { type: "array", items: { type: "string", enum: IDS("reflection") }, description: "1 or 2 reflection line ids that fit how the person feels." },
@@ -279,7 +279,7 @@ const SAFETY = `SAFETY RULES (these override everything else):
 - This is a relaxation and wellness tool, not healthcare. Never diagnose, never name or suggest medical or mental health conditions, never give medical, medication or treatment advice.
 - Never claim the practice treats, cures or prevents any condition.
 - If anything suggests risk of harm to the user or others, choose only the gentlest lines (reflection r01, r11 or r12, purpose p03, settling and gentle breathing, closing c06). Do not explore it. Also set risk to true: the app then shows the person helpline numbers instead of the session. This is the only way they will see them, so when unsure set risk to true. Ordinary stress, sadness, grief, anger or tiredness with no sign of harm is risk false.
-- If the person only sounds low, empty, hopeless, worthless or numb, with no sign of harm, set risk to false and lowMood to true and choose a kind session as usual. Even a slight hint of self-harm or of not wanting to be here is risk true, not lowMood.`;
+- If the person only sounds low, empty, hopeless, worthless or numb, with no sign of harm, set risk to false and lowMood to true and choose a kind session as usual: the app runs it with a small link to helplines above it. Even a slight hint of self-harm or of not wanting to be here is risk true, not lowMood.`;
 
 // The quiet-sitting lines are the app's own reminders, so the AI is not shown them
 const LIBRARY_TEXT = GROUPS.filter(g => g.use !== "quiet").map(g => `${g.label}\n${Object.entries(g.lines).map(([id, l]) => `${id}: ${l.t}`).join("\n")}`).join("\n\n");

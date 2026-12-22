@@ -81,12 +81,12 @@ test('returns the support signal, not a session, when the AI sees risk the patte
   assert.deepEqual(await res.json(), { crisis: true });
 });
 
-test('low mood with no sign of risk gets a normal session, with no helpline mark', async () => {
+test('low mood with no sign of risk gets the session, marked for a helpline link at the top', async () => {
   stubAnthropic({ ...toolReply, content: toolReply.content.map((b: any) => b.type === 'tool_use' ? { ...b, input: { ...b.input, risk: false, lowMood: true } } : b) });
   const res = await worker.fetch(post({ mode: 'start', query: 'nothing matters, I just feel low and empty today' }), env);
   assert.equal(res.status, 200);
   const body: any = await res.json();
-  assert.equal(body.session.supportLink, undefined);
+  assert.equal(body.session.supportLink, true);
   assert.ok(body.session.steps.length > 0);
   stubAnthropic(toolReply);
   const plain: any = await (await worker.fetch(post({ mode: 'start', query: 'busy day' }), env)).json();
