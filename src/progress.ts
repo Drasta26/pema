@@ -58,5 +58,5 @@ export function streak(logs: ProgressLog[], now: Date): number {
 // Kind milestones, never targets: shown once reached
 export function milestone(total: number): string | undefined {
   const marks: [number, string][] = [[50, 'Fifty sessions. This is part of who you are now.'], [25, 'Twenty-five sessions of looking after yourself.'], [10, 'Ten sessions. A real habit is forming.'], [3, 'Three sessions in. You keep coming back to yourself.'], [1, 'Your first session. A lovely start.']];
-  return marks.find(([n]) => total >= n)?.[1];
+  return marks.find(([n]) => n === 1 ? total === 1 : total >= n)?.[1];
 }
