@@ -17,7 +17,7 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-2 text-left">
           <CalendarHeart className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-[18px] text-stone-900">Sessions with Drasta</h2>
-          <button type="button" onClick={onClose} aria-label="Close sessions" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close sessions" className="p-3 -m-2 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
         <p className="font-display text-[20px] [@media(max-height:780px)]:text-[17px] [@media(max-height:620px)]:hidden text-amber-950">PeMA is free, and stays free</p>
         <p className="text-[14px] text-stone-600 [@media(max-height:780px)]:hidden">If you'd like to go further with a person beside you, Drasta offers a little time. Only if it helps.</p>

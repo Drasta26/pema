@@ -305,7 +305,7 @@ test('ask: off-topic and medical questions get the fixed refusal', async () => {
   stubAnthropic(askReply({ risk: false, on_topic: false, answer: '', source: '' }));
   const body: any = await (await worker.fetch(askPost({ question: 'Should I stop my sertraline?' }), env)).json();
   assert.equal(body.refused, true);
-  assert.match(body.answer, /I can only help with questions about PeMA/);
+  assert.match(body.answer, /I can't answer that one here/);
 });
 
 test('ask: crisis words never reach the AI', async () => {

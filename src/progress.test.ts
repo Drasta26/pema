@@ -34,6 +34,7 @@ test('kind milestones', () => {
   assert.equal(milestone(0), undefined);
   assert.match(milestone(1)!, /first/);
   assert.match(milestone(12)!, /Ten/);
+  assert.equal(milestone(2), undefined);
 });
 test('reset counts as one minute', () => assert.equal(minutesFor('60-second reset'), 1));
 

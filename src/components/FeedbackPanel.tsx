@@ -17,7 +17,7 @@ export default function FeedbackPanel({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-2">
           <MessageCircle className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-[18px] text-stone-900">How is PeMA for you?</h2>
-          <button type="button" onClick={onClose} aria-label="Close feedback" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close feedback" className="p-3 -m-2 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => send(true)} className={thumb}>

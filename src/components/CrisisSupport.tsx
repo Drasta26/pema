@@ -4,11 +4,13 @@ import { UK_SUPPORT } from '../safety';
 interface CrisisSupportProps {
   onContinue: () => void;
   onBack: () => void;
+  // Set when the person opened this page themselves from a session: the way back to exactly where they were
+  onReturn?: () => void;
 }
 
 // Shown instead of a meditation when crisis language is detected. Nothing is
 // sent to the AI from this screen.
-export default function CrisisSupport({ onContinue, onBack }: CrisisSupportProps) {
+export default function CrisisSupport({ onContinue, onBack, onReturn }: CrisisSupportProps) {
   return (
     <div className="px-4 py-2 space-y-3 animate-slide-in" role="alertdialog" aria-labelledby="crisis-title">
       <div className="text-center space-y-1.5">
@@ -45,7 +47,15 @@ export default function CrisisSupport({ onContinue, onBack }: CrisisSupportProps
         PeMA is a relaxation tool and can't provide crisis support.
       </p>
 
-      <div className="flex flex-col gap-1">
+      {onReturn ? (
+        <button
+          type="button"
+          onClick={onReturn}
+          className="w-full py-2.5 rounded-xl bg-stone-900 text-white text-sm font-semibold cursor-pointer hover:bg-stone-800 transition-colors"
+        >
+          Back to where I was
+        </button>
+      ) : <div className="flex flex-col gap-1">
         <button
           type="button"
           onClick={onBack}
@@ -60,7 +70,7 @@ export default function CrisisSupport({ onContinue, onBack }: CrisisSupportProps
         >
           I'm safe, continue to a calming breath
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -11,6 +11,8 @@ export interface PlayingLine {
   /** True when the device refused to start the sound without a tap. */
   blocked: boolean;
   ended: boolean;
+  /** How long the line lasts as played (a usual length when the device does not say). */
+  seconds: number;
   pause(): void;
   /** Carries on from where it paused; after a refusal, tries again (call from inside a tap). */
   resume(): Promise<void>;
@@ -85,7 +87,7 @@ function plainChain(ctx: AudioContext): AudioNode {
  *  natural: play as recorded (Ask's conversational answers), not as the background guiding voice. */
 export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean } = {}): Promise<PlayingLine | null> {
   let stopped = false;
-  const line: PlayingLine = { blocked: false, ended: false, pause() {}, resume: async () => {}, stop() { stopped = true; } };
+  const line: PlayingLine = { blocked: false, ended: false, seconds: 3, pause() {}, resume: async () => {}, stop() { stopped = true; } };
   const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
 
   // The owner's own recordings (the Om chant) play exactly as recorded; only the cloned lines are deepened
@@ -115,6 +117,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
       source = null;
     };
     line.blocked = false;
+    line.seconds = buf.duration / rate;
     line.pause = () => { if (source) { offset += (ctx.currentTime - startedAt) * rate; halt(); } };
     line.resume = async () => { if (!source && !line.ended && !stopped) { await awakeContext(); start(); } };
     line.stop = () => { stopped = true; halt(); };

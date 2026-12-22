@@ -75,7 +75,7 @@ export default function Journey<L extends JourneyLog>({ history, onOpenData, onR
             {log.state && log.endState ? (
               <p className="text-[15px] text-stone-800">{moodLabel(log.state)} → <strong className="text-orange-700">{moodLabel(log.endState)}</strong></p>
             ) : (
-              <p className="text-[15px] text-stone-800">{log.state ? moodLabel(log.state) : 'Practice complete'}</p>
+              <p className="text-[15px] text-stone-800">{log.state ? moodLabel(log.state) : log.endState ? <>Felt <strong className="text-orange-700">{moodLabel(log.endState)}</strong> after</> : 'Practice complete'}</p>
             )}
             {/* Repeats the same practice (owner, 22 Dec); not shown for older entries that did not keep it */}
             {repeatOf(log) && (

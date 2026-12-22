@@ -15,6 +15,8 @@ interface SessionPlayerProps {
   onExitSession: (secondsSat: number) => void;
   // Opens the support screen; shown as a small link above the meditation when the session is for low mood
   onSupport?: () => void;
+  // True while the helplines are open over the session: it waits, and carries on from the same moment afterwards
+  held?: boolean;
 }
 
 // Silences between spoken lines are this much longer than the library's written pauses
@@ -28,14 +30,29 @@ const PAUSE_STRETCH = 1.6;
 // Seconds of quiet between one reminder and the next within a long step
 const REMINDER_GAP = 40;
 
+// The next reminder in turn, passing over any line that the step before, this one or the next one says itself
+// (in a 20-minute session the same sentence could come round twice within two minutes, 22 Dec test)
+function nextReminder(reminders: VoiceClip[], steps: VoiceClip[][], at: number, turn: { current: number }): VoiceClip {
+  const near = new Set([steps[at - 1], steps[at], steps[at + 1]].flatMap(s => (s ?? []).map(c => c.id)));
+  for (let i = 0; i < reminders.length; i++) {
+    const r = reminders[turn.current++ % reminders.length];
+    if (!near.has(r.id)) return r;
+  }
+  return reminders[turn.current++ % reminders.length];
+}
+
 export default function SessionPlayer({
   session,
   onAdaptiveFeedback,
   isLoadingFeedback,
   onExitSession: exitWith,
-  onSupport
+  onSupport,
+  held = false
 }: SessionPlayerProps) {
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [chosenStep, setCurrentStepIndex] = useState(0);
+  // A change late in a 10- or 20-minute session can bring fewer steps than the one now showing, and this
+  // render still runs with the old number: never read past the end (it left a blank screen, 22 Dec test)
+  const currentStepIndex = Math.min(chosenStep, session.steps.length - 1);
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(300);
   const [pace, setPace] = useState<{ seconds: number; steps: number } | null>(null);
   // An adapted session keeps its id but has new steps: start again at step 1
@@ -48,7 +65,8 @@ export default function SessionPlayer({
     // The clock carries on: the time left is shared between the steps still to come
     setPace({ seconds: sessionTimeRemaining, steps: Math.max(1, session.steps.length - first) });
   }
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [wantsPlay, setIsPlaying] = useState(true);
+  const isPlaying = wantsPlay && !held;
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [customFeedbackText, setCustomFeedbackText] = useState('');
   const [showFeedbackInput, setShowFeedbackInput] = useState(false);
@@ -60,6 +78,8 @@ export default function SessionPlayer({
   const [breathPhase, setBreathPhase] = useState<'inhale' | 'hold1' | 'exhale' | 'hold2'>('inhale');
   const [secondsRemaining, setSecondsRemaining] = useState(0);
   const [totalPhaseSeconds, setTotalPhaseSeconds] = useState(0);
+  // True while the circle is following a spoken "breathe in" or "breathe out", rather than its own count
+  const [voiceLed, setVoiceLed] = useState(false);
 
   // Overall session duration
   const initialDurationRef = useRef(300);
@@ -218,6 +238,7 @@ export default function SessionPlayer({
       setBreathPhase(nextPhase);
       setSecondsRemaining(nextDuration);
       setTotalPhaseSeconds(nextDuration);
+      setVoiceLed(false);
     }
 
     const intervalId = setInterval(() => {
@@ -304,7 +325,7 @@ export default function SessionPlayer({
   const [voiceBlocked, setVoiceBlocked] = useState(false);
   // The session has ended on the clock: the closing words may still finish
   const finished = sessionTimeRemaining <= 0;
-  const voiceLive = audioEnabled && (isPlaying || finished);
+  const voiceLive = audioEnabled && !held && (isPlaying || finished);
   const liveRef = useRef(voiceLive);
   liveRef.current = voiceLive;
   const pendingLine = useRef<(() => void) | null>(null);
@@ -351,6 +372,17 @@ export default function SessionPlayer({
       voiceRef.current = line;
       setVoiceBlocked(line.blocked);
       if (!liveRef.current) line.pause();
+      // The circle ran on its own clock, so it could say "Breathe out" while Drasta said "breathe in" (22 Dec test).
+      // On a spoken breath cue it now joins the voice, and stays with it until the next cue
+      const cue = part === 'step' ? cues.current[clips[i].id as string] : undefined;
+      if (cue && !line.blocked) {
+        const nextCue = cues.current[clips[i + 1]?.id ?? ''];
+        const secs = Math.ceil(line.seconds + (nextCue ? clips[i].pause * PAUSE_STRETCH + 1 : session.breathPacing[cue]));
+        setBreathPhase(cue);
+        setTotalPhaseSeconds(secs);
+        setSecondsRemaining(secs);
+        setVoiceLed(true);
+      }
     };
     playLine(0);
   };
@@ -399,13 +431,16 @@ export default function SessionPlayer({
   // In a longer silence after a step's words, one quiet reminder in Drasta's voice ("If your mind wanders…"),
   // so the voice keeps guiding through the whole session. Never in the last few seconds of a step.
   const [reminders, setReminders] = useState<VoiceClip[]>([]);
+  const cues = useRef<Record<string, 'inhale' | 'hold1' | 'exhale' | 'hold2'>>({});
   useEffect(() => {
     // The library loads with the session code, not on the first screen
     import('../library')
       // Five-minute sessions keep the three breath reminders; longer ones add the quiet-sitting lines
-      .then(({ LINES, REMINDER_IDS, SHORT_REMINDERS }) => Promise.all(
-        REMINDER_IDS.slice(0, initialDurationRef.current > 330 ? REMINDER_IDS.length : SHORT_REMINDERS)
-          .map(async id => ({ id: await lineClipId(LINES[id].t), pause: 0 }))))
+      .then(async ({ LINES, REMINDER_IDS, SHORT_REMINDERS, BREATH_CUES }) => {
+        cues.current = Object.fromEntries(await Promise.all(Object.entries(BREATH_CUES).map(async ([id, phase]) => [await lineClipId(LINES[id].t), phase] as const)));
+        return Promise.all(REMINDER_IDS.slice(0, initialDurationRef.current > 330 ? REMINDER_IDS.length : SHORT_REMINDERS)
+          .map(async id => ({ id: await lineClipId(LINES[id].t), pause: 0 })));
+      })
       .then(setReminders).catch(() => setReminders([]));
   }, [session.id]);
   const quietSince = useRef<{ step: number; at: number; said: number } | null>(null);
@@ -417,9 +452,13 @@ export default function SessionPlayer({
     const left = stepSlot - stepElapsed;
     // The first reminder comes after 15 quiet seconds; in the long steps of 10- and 20-minute sessions another
     // follows every 40 seconds or so, so the voice keeps company without filling the silence
+    // Towards sleep the voice thins out: no reminders in the second half of a wind-down (22 Dec test)
+    if (sleepSession && sessionTimeRemaining < initialDurationRef.current / 2) return;
+    // Nor near the closing words: a reminder used to cut them off (round 2, 22 Dec)
+    if (exitPlayed.current || (lastStep && sessionTimeRemaining < 35)) return;
     if (quiet >= (quietSince.current.said ? REMINDER_GAP : 15) && left >= 12) {
       quietSince.current = { step: currentStepIndex, at: stepElapsed, said: quietSince.current.said + 1 };
-      playPart([reminders[reminderTurn.current++ % reminders.length]], 'reminder');
+      playPart([nextReminder(reminders, voice.steps, currentStepIndex, reminderTurn)], 'reminder');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice, reminders, voiceLive, isPlaying, finished, stepVoiceDone, currentStepIndex, stepElapsed, stepSlot]);
@@ -438,13 +477,13 @@ export default function SessionPlayer({
   // When the time is up and the closing words are said, move on to "How do you feel now?" by itself:
   // one tap fewer, and nobody has to find a button with their eyes closed (owner, 20 Dec: fewest taps)
   useEffect(() => {
-    if (!finished) return;
+    if (!finished || held) return;
     // Normally 5 seconds after the closing words; in any case within 40 seconds, so nobody is left waiting
     const waitingForWords = !!voice && voiceLive && !voiceBlocked && !exitDone;
     const t = window.setTimeout(onExitSession, waitingForWords ? 40000 : 5000);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [finished, exitDone, voiceLive, voiceBlocked]);
+  }, [finished, held, exitDone, voiceLive, voiceBlocked]);
 
   // Pause and sound off also pause the voice; resuming continues the current line
   useEffect(() => {
@@ -470,7 +509,7 @@ export default function SessionPlayer({
 
   const togglePlayback = () => {
     unlockAudio();
-    setIsPlaying(!isPlaying);
+    setIsPlaying(!wantsPlay);
   };
 
   const toggleAudioEngine = () => {
@@ -488,8 +527,8 @@ export default function SessionPlayer({
   };
 
   // The breath count shows only while the words are about breathing; in a body scan, grounding, chanting or
-  // rest step the circle just moves gently, with no numbers to follow
-  const breathStep = pacing.type !== 'none' && /breath/i.test(session.steps[currentStepIndex] || '');
+  // rest step the circle just moves gently, with no numbers to follow. Box breathing's "Pause again for four" counts too
+  const breathStep = pacing.type !== 'none' && (voiceLed || /breath|\bfor four\b/i.test(session.steps[currentStepIndex] || ''));
   // Fixed practices (Om, humming breath, sleep wind-down from Practise) are not swapped for another mid-way
   const canAdapt = !session.fixed && !chantSession;
 
@@ -501,7 +540,7 @@ export default function SessionPlayer({
 
       {/* Low mood with no sign of risk (owner, 20 Dec): the meditation runs, with the helplines one tap away */}
       {session.supportLink && onSupport && (
-        <button id="support-link" type="button" onClick={onSupport} className="shrink-0 self-center -my-0.5 px-3 py-1 text-[13px] text-orange-800 underline underline-offset-2 cursor-pointer">
+        <button id="support-link" type="button" onClick={onSupport} className="shrink-0 self-center min-h-10 -my-2 px-3 text-[13px] text-orange-800 underline underline-offset-2 cursor-pointer">
           Need to talk to someone?
         </button>
       )}
@@ -570,7 +609,7 @@ export default function SessionPlayer({
               <span id="pacer-phase-label" className="text-[12px] font-semibold text-amber-900 text-center px-1 leading-tight">{isPlaying ? 'Follow the voice' : 'Paused'}</span>
             ) : sessionTimeRemaining > 0 ? (
               <>
-                <span id="pacer-countdown-sec" className="text-lg font-display font-medium text-orange-700 tabular-nums">{secondsRemaining}s</span>
+                {!(voiceLed && isPlaying) && <span id="pacer-countdown-sec" className="text-lg font-display font-medium text-orange-700 tabular-nums">{secondsRemaining}s</span>}
                 <span id="pacer-phase-label" className="text-[12px] font-semibold text-amber-900 text-center px-1 leading-tight">{getPhaseText()}</span>
               </>
             ) : (
@@ -640,7 +679,7 @@ export default function SessionPlayer({
           ) : (
             <button
               onClick={onExitSession}
-              className="px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-[13px] font-display font-semibold rounded-lg transition-all duration-300 cursor-pointer"
+              className="px-3 min-h-10 bg-orange-600 hover:bg-orange-700 text-white text-[13px] font-display font-semibold rounded-lg transition-all duration-300 cursor-pointer"
             >
               End practice
             </button>

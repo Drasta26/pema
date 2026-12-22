@@ -41,7 +41,7 @@ export default function SessionExit({ session, minutes, onSaveFeedback, onReturn
       <form onSubmit={save} className="w-full h-full px-4 py-2 flex flex-col justify-evenly gap-3 animate-fade-in">
         <div className="text-center space-y-1">
           <h1 className="font-display text-[26px] text-amber-950">Welcome back</h1>
-          <p className="text-[15px] text-stone-600 line-clamp-2">{session.exitInstructions || 'Slowly bring your awareness back.'}</p>
+          <p className="text-[15px] text-stone-600 line-clamp-4 [@media(max-height:600px)]:line-clamp-3">{session.exitInstructions || 'Slowly bring your awareness back.'}</p>
         </div>
 
         <div className="space-y-2 order-2">
@@ -78,7 +78,7 @@ export default function SessionExit({ session, minutes, onSaveFeedback, onReturn
           />
           <p className="mt-1 text-center text-[12px] text-stone-500">
             Saved only on this device.
-            {onSupport && <> <button type="button" onClick={onSupport} className="py-2 -my-2 underline underline-offset-2 text-orange-800 cursor-pointer">Need to talk to someone?</button></>}
+            {onSupport && <> <button type="button" onClick={onSupport} className="py-3 -my-3 underline underline-offset-2 text-orange-800 cursor-pointer">Need to talk to someone?</button></>}
           </p>
         </div>
 
