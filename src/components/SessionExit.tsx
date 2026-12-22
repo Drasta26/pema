@@ -110,7 +110,7 @@ export default function SessionExit({ session, minutes, onSaveFeedback, onReturn
           <p className="font-serif italic text-[15px] text-stone-800 leading-snug">{takeaway}</p>
         </div>
       )}
-      <div className="w-full space-y-2">
+      <div className="w-full space-y-4">
         {shareSlot?.(endState)}
         <button type="button" onClick={onReturnToStart} className="futuristic-btn w-full h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer">
           Back to home

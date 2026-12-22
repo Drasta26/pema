@@ -24,14 +24,14 @@ export default function YourDataPanel({ historyCount, onExport, onRestore, onDel
 
   if (showPrivacy) {
     return (
-      <div className="px-4 pt-3">
-        <div className="glass-panel rounded-2xl p-4 space-y-2">
+      <div className="h-full px-4 pt-3 [@media(max-height:620px)]:pt-1">
+        <div className="glass-panel h-full flex flex-col gap-2 rounded-2xl p-4 [@media(max-height:620px)]:p-3">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setShowPrivacy(false)} aria-label="Back to your data" className="p-3 -m-3 rounded-full text-stone-500 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
             <h2 className="flex-1 font-display text-base text-stone-900">Privacy notice</h2>
             <button type="button" onClick={onClose} aria-label="Close privacy notice" className="p-3 -m-2 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
           </div>
-          <PrivacyNotice />
+          <PrivacyNotice onDone={() => setShowPrivacy(false)} />
         </div>
       </div>
     );
@@ -48,7 +48,7 @@ export default function YourDataPanel({ historyCount, onExport, onRestore, onDel
           </button>
         </div>
 
-        <p className="text-xs text-stone-700 leading-relaxed">
+        <p className={`text-xs text-stone-700 leading-relaxed ${confirming ? '[@media(max-height:620px)]:hidden' : ''}`}>
           Your history is stored only on this device. There are no accounts and no tracking. To personalise a session, your check-in passes through PeMA's relay to Anthropic's AI, which chooses lines Drasta has already recorded. PeMA never stores or logs your check-in. Guided videos play from YouTube only when you tap play.{' '}
           <button type="button" onClick={() => setShowPrivacy(true)} className="py-3 -my-3 underline underline-offset-2 text-orange-800 cursor-pointer">Read the privacy notice</button>
         </p>

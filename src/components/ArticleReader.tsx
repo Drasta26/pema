@@ -1,52 +1,72 @@
-import { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
-import { articlePages, type Article } from '../askDrasta';
+import { useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { fillPages, wordCount, type Article } from '../askDrasta';
+import { PageNav, useMeasured } from './Pages';
 
-// One of Drasta's articles in full, one short page at a time (no scrolling), with where it was first published.
+const TEXT = 'space-y-2 text-[15px] [@media(max-height:620px)]:text-[14px] text-stone-800 leading-snug';
+
+// One of Drasta's articles in full, one page at a time (no scrolling), with where it was first published.
+// Each page is filled to the space it really has on this screen, so a page never runs under the menu.
 export default function ArticleReader({ article, onBack }: { article: Article; onBack: () => void }) {
-  // Shorter pages on shorter screens, so a page never runs under the menu
-  // The first page also holds the title, so it is shorter than the rest
-  const pages = useMemo(() => {
-    const [first, rest] = window.innerHeight < 640 ? [38, 60] : window.innerHeight < 760 ? [60, 95] : [90, 125];
-    return articlePages([...(article.fullText || []), ...(article.references || [])], rest, first);
-  }, [article]);
-  const last = pages.length - 1;
-  // Opens where the person left off, kept only on this device
+  const paragraphs = useMemo(() => [...(article.fullText || []), ...(article.references || [])], [article]);
+  const area = useRef<HTMLDivElement>(null);
+  const rulerTitle = useRef<HTMLDivElement>(null);
+  const rulerText = useRef<HTMLDivElement>(null);
+  const [pages, setPages] = useState<string[][]>([]);
+
+  // Opens where the person left off, kept only on this device as the number of words before the page,
+  // so the place holds when the screen or text size changes. "3/19" (page of pages) is the older form.
   const placeKey = `pema.read.${article.id}`;
-  const [i, setPage] = useState(() => {
+  const [place, setPlace] = useState(() => {
     try {
-      const [at, of] = (localStorage.getItem(placeKey) || '').split('/').map(Number);
-      return of === pages.length && at > 0 && at < of ? at : 0;
+      const saved = localStorage.getItem(placeKey) || '';
+      if (saved.startsWith('w')) return Number(saved.slice(1)) || 0;
+      const [at, of] = saved.split('/').map(Number);
+      return at > 0 && at < of ? Math.round((at / of) * wordCount(paragraphs.join(' '))) : 0;
     } catch { return 0; }
   });
-  const setI = (n: number) => {
-    setPage(n);
-    try { localStorage.setItem(placeKey, `${n}/${pages.length}`); } catch { /* storage unavailable: starts at page 1 next time */ }
+
+  useMeasured(area, () => {
+    const room = area.current?.clientHeight ?? 0;
+    const title = rulerTitle.current, text = rulerText.current;
+    if (!room || !title || !text) return;
+    setPages(fillPages(paragraphs, (page, first) => {
+      text.replaceChildren(...page.map(p => Object.assign(document.createElement('p'), { textContent: p })));
+      return text.offsetHeight + (first ? title.offsetHeight : 0) <= room;
+    }));
+    text.replaceChildren();
+  });
+
+  const starts = pages.reduce<number[]>((all, page) => [...all, all[all.length - 1] + wordCount(page.join(' '))], [0]).slice(0, -1);
+  const i = Math.max(0, starts.filter(s => s <= place).length - 1);
+  const setPage = (n: number) => {
+    setPlace(starts[n]);
+    try { localStorage.setItem(placeKey, `w${starts[n]}`); } catch { /* storage unavailable: starts at page 1 next time */ }
   };
   const finish = () => {
     try { localStorage.removeItem(placeKey); } catch { /* storage unavailable */ }
     onBack();
   };
+  const title = (
+    <>
+      <h3 className="font-display text-[18px] [@media(max-height:620px)]:text-[16px] text-stone-900 leading-tight">{article.title}</h3>
+      {article.credit && <p className="text-[12px] text-stone-500 mt-1">{article.credit}</p>}
+    </>
+  );
   return (
-    <div className="space-y-2">
-      <button type="button" onClick={onBack} className="flex items-center gap-1 py-3 -my-3 pr-3 text-[13px] text-orange-700 cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> All articles</button>
-      {i === 0 && (
-        <div>
-          <h3 className="font-display text-[18px] [@media(max-height:620px)]:text-[16px] text-stone-900 leading-tight">{article.title}</h3>
-          {article.credit && <p className="text-[12px] text-stone-500 mt-0.5">{article.credit}</p>}
+    <div className="flex-1 min-h-0 flex flex-col gap-2">
+      <button type="button" onClick={onBack} className="shrink-0 self-start flex items-center gap-1 py-3 -my-3 pr-3 text-[13px] text-orange-700 cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> All articles</button>
+      <div ref={area} className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        {i === 0 && <div className="pt-1 pb-2">{title}</div>}
+        <div className={TEXT} aria-live="polite">
+          {pages[i]?.map((p, k) => <p key={k}>{p}</p>)}
         </div>
-      )}
-      <div className="space-y-2 text-[15px] [@media(max-height:620px)]:text-[14px] text-stone-800 leading-snug" aria-live="polite">
-        {pages[i]?.map((p, k) => <p key={k}>{p}</p>)}
+        <div aria-hidden="true" className="invisible pointer-events-none absolute inset-x-0 top-0 h-0 overflow-hidden">
+          <div ref={rulerTitle} className="pt-1 pb-2">{title}</div>
+          <div ref={rulerText} className={TEXT} />
+        </div>
       </div>
-      {i === last && article.credit && <p className="text-[12px] text-stone-500">{article.credit}</p>}
-      <div className="flex items-center gap-2 pt-1">
-        <button type="button" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label="Previous page" className="w-11 h-11 rounded-2xl border border-orange-200 bg-white/80 flex items-center justify-center text-orange-700 disabled:opacity-40 cursor-pointer"><ChevronLeft className="w-5 h-5" /></button>
-        <span className="flex-1 text-center text-[13px] text-stone-500">Page {i + 1} of {pages.length}</span>
-        <button type="button" onClick={() => (i === last ? finish() : setI(i + 1))} aria-label={i === last ? 'Finish reading' : 'Next page'} className="futuristic-btn h-11 px-4 rounded-2xl flex items-center justify-center gap-1 text-white text-[15px] cursor-pointer">
-          {i === last ? 'Done' : <>Next <ChevronRight className="w-4 h-4" /></>}
-        </button>
-      </div>
+      <PageNav page={i} count={Math.max(1, pages.length)} onPage={setPage} onDone={finish} />
     </div>
   );
 }

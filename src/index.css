@@ -505,6 +505,11 @@ body {
   .glass-dock-item, .glass-dock-icon { transition: none; }
 }
 
+/* While someone writes on a short phone, the install tip makes room for their words */
+@media (max-height: 700px) {
+  .checkin-page.has-words .install-tip { display: none; }
+}
+
 /* Very short phones (an iPhone SE in Safari): with the install tip showing, tighten the check-in so the tip is never cut */
 @media (max-height: 580px) {
   .checkin-page:has(.install-tip) { gap: 0.4rem; }

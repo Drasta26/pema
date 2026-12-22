@@ -63,7 +63,7 @@ export const ARTICLES: Article[] = [
 export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free mindfulness app made by द्रष्टा (Drasta), personally. It stays free; optional donations through Ko-fi help cover costs.
 - Check-in: say or type how you feel, pick 5, 10 or 20 minutes, tap Begin. PeMA builds a short guided meditation for that feeling from lines recorded in Drasta's voice. Pause or End at any time.
 - After a session: one tap on how you feel now saves it; an optional note can be typed first.
-- Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), Humming breath (bee breath, 7 minutes), the Mental SPA (Drasta's five-step signature practice), a silent timer (5 to 60 minutes, a bell at the start and end, no voice) and guided videos from Drasta's YouTube channel.
+- Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), Humming breath (bee breath, 7 minutes), the Mental SPA (Drasta's five-step signature practice), a silent timer (5 to 60 minutes, a bell at the start and end, an optional softer bell every 1 to 15 minutes and up to a minute to settle first, no voice) and guided videos from Drasta's YouTube channel.
 - Om chanting in PeMA: about 6 minutes. After a short how-to you chant along with Drasta's own recording (three rounds of four chants), then sit quietly. You can hum, or say it silently, instead.
 - Longer guided sits: the videos on Practise include beginners' meditations of 15 minutes, 30 minutes and one hour.
 - Not in PeMA: a separate grief or loss practice, alternate nostril breathing, courses, groups or retreats. For grief or a sad day, tell Check-in in your own words for a short, kind session, and people to talk to are listed under "Need to talk to someone?" at the end of a session. For anything to do with groups or time with Drasta, email drasta@bimuti.com.
@@ -172,21 +172,20 @@ export function countAsk(raw: string | null, day = today()): string {
   return JSON.stringify({ day, n: ASK_PER_DAY - asksLeft(raw, day) + 1 });
 }
 
-// Splits an article into short pages (no scrolling: one page at a time). Pages are filled sentence by sentence, so
-// a short paragraph before a long one no longer leaves a nearly empty page. firstMax: words on the first page.
-export function articlePages(paragraphs: string[], maxWords = 90, firstMax = maxWords): string[][] {
-  const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
+export const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+// Splits an article into pages (no scrolling: one page at a time), filled sentence by sentence, so a short paragraph
+// before a long one never leaves a nearly empty page. `fits` says whether a page still fits its space.
+export function fillPages(paragraphs: string[], fits: (page: string[], first: boolean) => boolean): string[][] {
   const pages: string[][] = [];
-  let page: string[] = [], words = 0;
+  let page: string[] = [];
   for (const paragraph of paragraphs) {
     let open = false;   // this paragraph has already begun on the current page
     // Break only where a sentence ends and a space follows, so numbers like 10.1001 stay whole
     for (const sentence of paragraph.split(/(?<=[.!?]["”’)]*)\s+/).filter(Boolean)) {
-      const n = count(sentence);
-      if (page.length && words + n > (pages.length ? maxWords : firstMax)) { pages.push(page); page = []; words = 0; open = false; }
-      if (open) page[page.length - 1] += ` ${sentence}`; else page.push(sentence);
+      const next = open ? [...page.slice(0, -1), `${page[page.length - 1]} ${sentence}`] : [...page, sentence];
+      if (page.length && !fits(next, pages.length === 0)) { pages.push(page); page = [sentence]; } else page = next;
       open = true;
-      words += n;
     }
   }
   if (page.length) pages.push(page);

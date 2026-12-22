@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Mic, Square, Wind } from 'lucide-react';
 import { EmotionalState } from '../types';
 import { MOODS, greeting, reminderFor } from '../moods';
@@ -57,6 +57,15 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
     startListening();
   };
 
+  // The box grows with what is typed, up to about five lines, so words are never squashed against its edges
+  const box = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = '';
+    if (description && el.scrollHeight > el.clientHeight) el.style.height = `${Math.min(el.scrollHeight + 2, 128)}px`;
+  }, [description]);
+
   const handleSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!canBegin) return;
@@ -64,7 +73,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
   };
 
   return (
-    <div className="checkin-page w-full h-full px-4 py-1 animate-fade-in flex flex-col justify-evenly gap-3">
+    <div className={`checkin-page ${description ? 'has-words' : ''} w-full h-full px-4 py-1 animate-fade-in flex flex-col justify-evenly gap-3`}>
       <div className="text-center">
         <p className="text-[13px] text-stone-500">{greeting(now.getHours())}</p>
         <h1 className="font-display text-[26px] leading-tight text-amber-950">How are you feeling?</h1>
@@ -104,6 +113,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
         <div className="relative">
         <textarea
           id="mood-description-input"
+          ref={box}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           onKeyDown={(e) => {
@@ -115,7 +125,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
           enterKeyHint="go"
           rows={2}
           placeholder={listening ? 'Listening… say how you feel' : canSpeak ? 'Or type or say it in your own words (optional)' : 'Or say it in your own words (optional)'}
-          className={`w-full ${canSpeak ? 'pl-4 pr-14' : 'px-4'} py-2.5 rounded-2xl bg-white/80 border border-orange-100 text-[15px] text-stone-800 placeholder-stone-400 resize-none leading-snug focus:outline-none focus:ring-2 focus:ring-orange-400`}
+          className={`w-full ${canSpeak ? 'pl-4 pr-14' : 'px-4'} py-2.5 rounded-2xl bg-white/80 border border-orange-100 text-[15px] text-stone-800 placeholder-stone-400 resize-none block leading-snug focus:outline-none focus:ring-2 focus:ring-orange-400`}
         />
         {canSpeak && (
           <button

@@ -57,7 +57,7 @@ export default function InstallHelp() {
         >
           Add
         </button>
-        <span className="flex-1 min-w-[7rem] text-[13px] text-stone-700">PeMA to your home screen</span>
+        <span className="flex-1 min-w-[5.5rem] leading-snug text-[13px] text-stone-700">PeMA to your home screen</span>
         <button
           type="button"
           onClick={() => setHidden(true)}

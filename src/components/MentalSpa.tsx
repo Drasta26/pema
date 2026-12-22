@@ -160,15 +160,17 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   }
 
   return (
-    <div className="px-4 py-5 space-y-5 [@media(max-height:780px)]:py-3 [@media(max-height:780px)]:space-y-3 [@media(max-height:620px)]:py-2 [@media(max-height:620px)]:space-y-2 animate-slide-in">
+    <div className="h-full px-4 py-4 [@media(max-height:620px)]:py-2 flex flex-col animate-slide-in">
       <button
         type="button"
         onClick={onExit}
-        className="flex items-center gap-1 py-2 -my-2 pr-3 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
+        className="self-start flex items-center gap-1 py-2 -my-2 pr-3 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back
       </button>
 
+      {/* Centred in the space that is left; the guidance keeps room for four lines, so nothing jumps between steps */}
+      <div className="flex-1 min-h-0 flex flex-col justify-center gap-5 [@media(max-height:780px)]:gap-4 [@media(max-height:620px)]:gap-2.5">
       <div className="text-center space-y-1">
         <span className="block text-xs text-blue-600">The Mental SPA</span>
         <span className="block text-xs text-stone-500">Step {index + 1} of {MENTAL_SPA_STEPS.length}</span>
@@ -193,7 +195,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
           </div>
         </div>
         <h2 className="font-display text-2xl [@media(max-height:620px)]:text-xl text-stone-900">{step.title}</h2>
-        <p className="text-sm text-stone-700 leading-relaxed [@media(max-height:620px)]:leading-snug">{step.guidance}</p>
+        <p className="min-h-[4lh] text-sm text-stone-700 leading-relaxed [@media(max-height:620px)]:leading-snug">{step.guidance}</p>
         {voiceOn && needsTap && (
           <button type="button" onClick={playVoice} className="mx-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200 text-xs text-orange-700 cursor-pointer">
             <Volume2 className="w-3.5 h-3.5" /> Tap to hear द्रष्टा (Drasta)
@@ -201,12 +203,12 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
         )}
       </div>
 
-      <div className="flex justify-center gap-3 [@media(max-height:620px)]:gap-2">
+      <div className="flex justify-center gap-3 max-[359px]:gap-2 whitespace-nowrap">
         <button
           type="button"
           onClick={toggleVoice}
           aria-label={voiceOn ? 'Turn voice guidance off' : 'Turn voice guidance on'}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-orange-200 bg-white/80 text-sm text-orange-600 cursor-pointer hover:bg-white"
+          className="flex items-center gap-1.5 px-3 min-h-10 rounded-full border border-orange-200 bg-white/80 text-sm text-orange-600 cursor-pointer hover:bg-white"
         >
           {voiceOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           {voiceOn ? 'Voice' : 'Muted'}
@@ -214,7 +216,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
         <button
           type="button"
           onClick={() => setIsPlaying(!isPlaying)}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full border border-orange-200 bg-white/80 text-sm text-orange-600 cursor-pointer hover:bg-white"
+          className="flex items-center gap-1.5 px-4 max-[359px]:px-3 min-h-10 rounded-full border border-orange-200 bg-white/80 text-sm text-orange-600 cursor-pointer hover:bg-white"
         >
           {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           {isPlaying ? 'Pause' : 'Resume'}
@@ -222,10 +224,11 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
         <button
           type="button"
           onClick={goNext}
-          className="futuristic-btn flex items-center gap-1.5 px-4 py-2 rounded-full text-sm text-white cursor-pointer"
+          className="futuristic-btn flex items-center gap-1.5 px-4 max-[359px]:px-3 min-h-10 rounded-full text-sm text-white cursor-pointer"
         >
           {isLast ? 'Finish' : 'Next step'} <SkipForward className="w-4 h-4" />
         </button>
+      </div>
       </div>
     </div>
   );

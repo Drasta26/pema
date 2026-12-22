@@ -74,7 +74,7 @@ export default function ShareButton({ headline, detail, label = 'Share' }: { hea
     <button
       type="button"
       onClick={share}
-      className="flex items-center justify-center gap-1.5 h-11 px-4 rounded-2xl border border-orange-200 bg-white/80 text-[15px] text-orange-700 cursor-pointer hover:bg-white"
+      className="flex items-center justify-center gap-1.5 h-11 px-4 max-[359px]:px-3 rounded-2xl border border-orange-200 bg-white/80 text-[15px] max-[359px]:text-[13px] whitespace-nowrap text-orange-700 cursor-pointer hover:bg-white"
     >
       <Share2 className="w-4 h-4" /> {status === 'saved' ? 'Picture saved' : status === 'shared' ? 'Shared' : label}
     </button>

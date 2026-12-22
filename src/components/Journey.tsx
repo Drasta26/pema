@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useMeasured } from './Pages';
 import type React from 'react';
 import { Flame, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { summarise, milestone, streak } from '../progress';
@@ -20,6 +22,13 @@ interface JourneyLog {
 export default function Journey<L extends JourneyLog>({ history, onOpenData, onRepeat, shareSlot }: { history: L[]; onOpenData: () => void; onRepeat: (log: L) => void; shareSlot?: React.ReactNode }) {
   // A note opened to be read in full
   const [reading, setReading] = useState<L | null>(null);
+  // As many recent sessions as the space holds, never one cut in half
+  const recent = useRef<HTMLDivElement>(null);
+  useMeasured(recent, () => {
+    recent.current?.querySelectorAll<HTMLElement>('[data-recent]').forEach((card, i) => {
+      card.style.visibility = i > 0 && card.offsetTop + card.offsetHeight > recent.current!.clientHeight ? 'hidden' : '';
+    });
+  });
   if (history.length === 0) {
     return (
       <div className="h-full flex flex-col items-center justify-center px-8 text-center gap-2 animate-fade-in">
@@ -62,11 +71,10 @@ export default function Journey<L extends JourneyLog>({ history, onOpenData, onR
       )}
 
       {/* On the shortest phones the summary above gives way, so the latest session, its note and "Do this again" always show */}
-      <div className="flex-1 min-h-0 space-y-2 overflow-hidden">
+      <div ref={recent} className="relative flex-1 min-h-0 space-y-2 overflow-hidden">
         <p className="text-[13px] text-stone-500 [@media(max-height:600px)]:hidden">Recent</p>
         {history.slice(0, 3).map((log, i) => (
-          // Fewer recent items on shorter phones, so nothing is cut off
-          <div key={log.id} className={`glass-panel rounded-2xl px-4 py-2.5 ${i === 1 ? '[@media(max-height:700px)]:hidden' : ''} ${i === 2 ? '[@media(max-height:900px)]:hidden' : ''}`}>
+          <div key={log.id} data-recent={i} className="glass-panel rounded-2xl px-4 py-2.5">
             <div className="flex justify-between gap-2 text-[12px] text-stone-500">
               <span className="truncate">{log.technique}</span>
               <span className="shrink-0">{new Date(log.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
@@ -91,16 +99,17 @@ export default function Journey<L extends JourneyLog>({ history, onOpenData, onR
         ))}
       </div>
 
-      {reading && (
-        <div role="dialog" aria-modal="true" aria-label="Your note" onClick={e => { if (e.target === e.currentTarget) setReading(null); }} className="absolute inset-0 z-20 flex items-center px-5 bg-[#ffe3c2]/70 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-h-full flex flex-col rounded-3xl bg-white p-5 shadow-xl">
+      {reading && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Your note" onClick={e => { if (e.target === e.currentTarget) setReading(null); }} className="fixed inset-0 z-40 flex items-center justify-center px-5 bg-stone-900/30 animate-fade-in">
+          <div className="w-full max-w-sm max-h-[70vh] flex flex-col rounded-3xl bg-white p-5 shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-[18px] text-amber-950">Your note</h2>
               <button type="button" autoFocus onClick={() => setReading(null)} aria-label="Close note" className="w-10 h-10 -mr-2 grid place-items-center text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
             </div>
             <p className="min-h-0 overflow-y-auto text-[15px] text-stone-800 whitespace-pre-wrap break-words">{reading.notes}</p>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* A small streak under Recent (owner, 20 Dec). Shown only while it is running: never a "you missed a day". */}
@@ -112,7 +121,7 @@ export default function Journey<L extends JourneyLog>({ history, onOpenData, onR
 
       <div className="flex items-center justify-between gap-2">
         {shareSlot}
-        <button type="button" onClick={onOpenData} className="ml-auto flex items-center gap-1 text-[13px] text-orange-700 cursor-pointer py-2">
+        <button type="button" onClick={onOpenData} className="ml-auto flex items-center gap-1 whitespace-nowrap text-[13px] text-orange-700 cursor-pointer py-2">
           <ShieldCheck className="w-4 h-4" /> Export or delete
         </button>
       </div>

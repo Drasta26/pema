@@ -532,7 +532,7 @@ export default function SessionPlayer({
   // Fixed practices (Om, humming breath, sleep wind-down from Practise) are not swapped for another mid-way
   const canAdapt = !session.fixed && !chantSession;
 
-  const chip = 'flex items-center justify-center gap-1 min-h-10 [@media(max-height:600px)]:min-h-9 px-1 bg-white/50 border border-orange-100/60 text-[13px] text-stone-800 rounded-xl transition-all duration-300 cursor-pointer hover:bg-orange-50 disabled:opacity-50';
+  const chip = 'flex-auto flex items-center justify-center gap-1 min-h-10 [@media(max-height:600px)]:min-h-9 px-1 bg-white/50 border border-orange-100/60 text-[13px] text-stone-800 rounded-xl transition-all duration-300 cursor-pointer hover:bg-orange-50 disabled:opacity-50';
 
   // One page, no scrolling: header line, breathing orb, current step, quick adjustments
   return (
@@ -546,13 +546,13 @@ export default function SessionPlayer({
       )}
 
       {/* Technique, reflection, time and sound */}
-      <div className="glass-panel rounded-2xl px-4 py-2.5 border border-orange-100/50 shadow-sm space-y-1.5">
+      <div className="glass-panel rounded-2xl px-4 py-2.5 border border-orange-100/50 shadow-sm space-y-1.5 [@media(max-height:600px)]:py-2 [@media(max-height:600px)]:space-y-1">
         <div className="flex justify-between items-center gap-2">
-          <span className="text-[13px] text-orange-700 font-semibold truncate">{session.techniqueName}</span>
+          <span className="min-w-0 text-[13px] text-orange-700 font-semibold leading-tight line-clamp-2">{session.techniqueName}</span>
           <button
             id="toggle-audio-btn"
             onClick={toggleAudioEngine}
-            className={`flex items-center gap-1 px-2.5 min-h-10 -my-2 rounded-lg border text-[12px] font-semibold transition-all duration-300 cursor-pointer shrink-0 ${
+            className={`flex items-center gap-1 relative px-2.5 min-h-8 before:absolute before:inset-x-0 before:-inset-y-1 rounded-lg border text-[12px] font-semibold transition-all duration-300 cursor-pointer shrink-0 ${
               audioEnabled ? 'bg-orange-50 text-orange-600 border-orange-200' : 'bg-transparent text-stone-500 border-black/10 hover:bg-orange-50'
             }`}
             aria-label={audioEnabled ? 'Turn sound off' : 'Turn sound on'}
@@ -564,13 +564,14 @@ export default function SessionPlayer({
             <button
               type="button"
               onClick={hearVoice}
-              className="flex items-center gap-1 px-2.5 min-h-10 -my-2 rounded-lg text-[12px] font-semibold text-white mood-chip-on cursor-pointer shrink-0"
+              className="flex items-center gap-1 relative px-2.5 min-h-8 before:absolute before:inset-x-0 before:-inset-y-1 rounded-lg text-[12px] font-semibold text-white mood-chip-on cursor-pointer shrink-0"
             >
               <Play className="w-3.5 h-3.5" /> Hear Drasta
             </button>
           )}
         </div>
-        <p className="text-stone-900 font-serif text-sm italic leading-snug line-clamp-2">{session.stateReflection}</p>
+        {/* The voice says this line too, so on the shortest phones it gives way when the helpline link needs the space */}
+        <p className={`text-stone-900 font-serif text-sm italic leading-snug line-clamp-2 ${session.supportLink ? '[@media(max-height:600px)]:hidden' : ''}`}>{session.stateReflection}</p>
         <div className="flex items-center gap-2">
           <div className="flex-1 h-1 rounded-full overflow-hidden bg-orange-500/10">
             <div
@@ -586,8 +587,8 @@ export default function SessionPlayer({
       </div>
 
       {/* Breathing orb */}
-      <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-2">
-        <div className="pointer-events-none relative flex items-center justify-center h-28 w-28 [@media(min-height:700px)]:h-32 [@media(min-height:700px)]:w-32 [@media(min-height:740px)]:h-40 [@media(min-height:740px)]:w-40">
+      <div className="flex-1 min-h-0 [container-type:size] flex flex-col items-center justify-center gap-2">
+        <div className="pointer-events-none relative flex items-center justify-center h-28 w-28 [@container_(max-height:165px)]:h-[88px] [@container_(max-height:165px)]:w-[88px] [@container_(min-height:200px)]:h-32 [@container_(min-height:200px)]:w-32 [@container_(min-height:235px)]:h-40 [@container_(min-height:235px)]:w-40">
           {isPlaying && (
             <>
               <div className="absolute inset-0 water-ripple-ring" />
@@ -602,7 +603,7 @@ export default function SessionPlayer({
             className="absolute rounded-full water-droplet-3d shadow-xl transition-all duration-1000"
             style={{ transform: `scale(${getCircleScale()})`, width: '80%', height: '80%' }}
           />
-          <div className="absolute rounded-full bg-white/90 backdrop-blur-md border border-white/60 flex flex-col items-center justify-center w-20 h-20 shadow-lg z-10">
+          <div className="absolute rounded-full bg-white/90 backdrop-blur-md border border-white/60 flex flex-col items-center justify-center w-[88px] h-[88px] shadow-lg z-10">
             {sessionTimeRemaining > 0 && chantSession ? (
               <span id="pacer-om" role="img" aria-label="Om" className="text-[44px] leading-none text-orange-700">ॐ</span>
             ) : sessionTimeRemaining > 0 && !breathStep ? (
@@ -610,7 +611,7 @@ export default function SessionPlayer({
             ) : sessionTimeRemaining > 0 ? (
               <>
                 {!(voiceLed && isPlaying) && <span id="pacer-countdown-sec" className="text-lg font-display font-medium text-orange-700 tabular-nums">{secondsRemaining}s</span>}
-                <span id="pacer-phase-label" className="text-[12px] font-semibold text-amber-900 text-center px-1 leading-tight">{getPhaseText()}</span>
+                <span id="pacer-phase-label" className="text-[12px] font-semibold text-amber-900 text-center leading-tight">{getPhaseText()}</span>
               </>
             ) : (
               <>
@@ -626,7 +627,7 @@ export default function SessionPlayer({
           <button
             id="toggle-playback-btn"
             onClick={togglePlayback}
-            className={`flex items-center gap-1.5 px-4 min-h-10 rounded-xl text-xs font-display font-semibold transition-all duration-300 border cursor-pointer ${
+            className={`flex items-center gap-1.5 px-4 min-h-10 [@media(max-height:600px)]:min-h-9 rounded-xl text-xs font-display font-semibold transition-all duration-300 border cursor-pointer ${
               isPlaying ? 'bg-white/40 text-orange-600 border-orange-300 hover:bg-orange-50' : 'bg-orange-600 text-white border-transparent hover:bg-orange-700'
             }`}
           >
@@ -637,7 +638,7 @@ export default function SessionPlayer({
           <button
             id="end-early-btn"
             onClick={onExitSession}
-            className="px-4 min-h-10 rounded-xl text-xs font-display font-semibold text-stone-600 border border-stone-300/70 bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer"
+            className="px-4 min-h-10 [@media(max-height:600px)]:min-h-9 rounded-xl text-xs font-display font-semibold text-stone-600 border border-stone-300/70 bg-white/40 hover:bg-white/70 transition-all duration-300 cursor-pointer"
           >
             End
           </button>
@@ -654,7 +655,7 @@ export default function SessionPlayer({
       </div>
 
       {/* Current step */}
-      <div className="glass-panel rounded-2xl px-4 py-2.5 border border-orange-100/50 shadow-xs space-y-2">
+      <div className="glass-panel rounded-2xl px-4 py-2.5 [@media(max-height:600px)]:py-2 border border-orange-100/50 shadow-xs space-y-2 [@media(max-height:600px)]:space-y-1">
         <p className="text-sm font-serif italic text-stone-800 leading-snug line-clamp-5 min-h-[3.75em] max-[379px]:text-[13px] animate-slide-in" key={currentStepIndex}>
           {session.steps[currentStepIndex].replace(/\[pause \d+s?\]/gi, '').replace(/\s+/g, ' ').trim()}
         </p>
@@ -688,7 +689,7 @@ export default function SessionPlayer({
       </div>
 
       {/* Quick adjustments */}
-      {canAdapt && <div className="glass-panel rounded-2xl px-3 py-2 border border-orange-100/50 shadow-xs">
+      {canAdapt && <div className="glass-panel rounded-2xl px-3 py-2 [@media(max-height:600px)]:py-1.5 border border-orange-100/50 shadow-xs">
         {isLoadingFeedback ? (
           <div className="flex items-center justify-center gap-1.5 text-[13px] text-orange-600 py-1.5">
             <div className="w-3 h-3 border border-orange-600 border-t-transparent rounded-full animate-spin" />
@@ -718,20 +719,20 @@ export default function SessionPlayer({
             </button>
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 [@media(max-height:600px)]:space-y-0.5">
             <p className="text-[13px] text-amber-900 text-center">How is it going?</p>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="flex gap-1.5">
               <button type="button" onClick={() => triggerAdaptive('distracted')} className={chip}>
-                <HelpCircle className="w-3.5 h-3.5 text-orange-700" /> Distracted
+                <HelpCircle className="w-3.5 h-3.5 shrink-0 max-[379px]:hidden text-orange-700" /> Distracted
               </button>
               <button type="button" onClick={() => triggerAdaptive('anxiety_increased')} className={chip}>
-                <Activity className="w-3.5 h-3.5 text-red-500" /> Anxious
+                <Activity className="w-3.5 h-3.5 shrink-0 max-[379px]:hidden text-red-500" /> Anxious
               </button>
               <button type="button" onClick={() => triggerAdaptive('feeling_better')} className={chip}>
-                <Smile className="w-3.5 h-3.5 text-emerald-600" /> Better
+                <Smile className="w-3.5 h-3.5 shrink-0 max-[379px]:hidden text-emerald-600" /> Better
               </button>
               <button type="button" onClick={() => setShowFeedbackInput(true)} className={chip}>
-                <MessageCircle className="w-3.5 h-3.5 text-orange-600" /> Other
+                <MessageCircle className="w-3.5 h-3.5 shrink-0 max-[379px]:hidden text-orange-600" /> Other
               </button>
             </div>
           </div>
