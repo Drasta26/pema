@@ -183,3 +183,29 @@ test("minutes saved are the minutes actually sat", async () => {
   assert.equal(minutesPhrase(1), "one minute");
   assert.equal(minutesPhrase(10), "ten minutes");
 });
+
+test('a change part-way fits the time left: no step of minutes, and no rush', async () => {
+  const { fitToTime, offlineSession, offlineVoice } = await import('./offlineSessions.ts');
+  const core = { ...offlineSession('Restless / Distracted'), voice: await offlineVoice('Restless / Distracted') };
+  for (const left of [1180, 900, 590, 400, 280, 150, 60, 10]) {
+    const s = await fitToTime(core, left);
+    const each = left / (s.steps.length - 1); // the settling step is skipped after a change
+    assert.ok(each <= 95, `${left}s left: ${each}s a step`);
+    if (left >= 40) assert.ok(each >= 40, `${left}s left: ${each}s a step`);
+    assert.equal(s.voice?.steps.length, s.steps.length, `${left}: every step keeps its voice`);
+    assert.equal(s.steps.at(-1), core.steps.at(-1), 'it still ends on the closing step');
+    assert.equal(s.durationText, core.durationText);
+  }
+});
+
+test('a change to the sleep wind-down adds bedtime lines only; the humming breath is left alone', async () => {
+  const { fitToTime, sleepSession, beeSession, SLEEP_PLAN_LONG } = await import('./offlineSessions.ts');
+  const { LINES } = await import('./library.ts');
+  const short = { ...sleepSession(), steps: sleepSession().steps.slice(0, 5) };
+  const s = await fitToTime(short, 1100);
+  assert.ok(s.steps.length > 5);
+  const bedtime = SLEEP_PLAN_LONG.steps.flat().map(id => LINES[id].t);
+  for (const step of s.steps) for (const line of step.split(/\s*\[pause \d+s\]\s*/).filter(Boolean)) assert.ok(bedtime.includes(line), line);
+  const bee = beeSession();
+  assert.equal(await fitToTime(bee, 1100), bee);
+});

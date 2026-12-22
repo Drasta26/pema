@@ -63,14 +63,22 @@ export const ARTICLES: Article[] = [
 export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free mindfulness app made by द्रष्टा (Drasta), personally. It stays free; optional donations through Ko-fi help cover costs.
 - Check-in: say or type how you feel, pick 5, 10 or 20 minutes, tap Begin. PeMA builds a short guided meditation for that feeling from lines recorded in Drasta's voice. Pause or End at any time.
 - After a session: one tap on how you feel now saves it; an optional note can be typed first.
-- Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), Humming breath (bee breath, 7 minutes), the Mental SPA (Drasta's five-step signature practice) and guided videos from Drasta's YouTube channel.
+- Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), Humming breath (bee breath, 7 minutes), the Mental SPA (Drasta's five-step signature practice), a silent timer (5 to 60 minutes, a bell at the start and end, no voice) and guided videos from Drasta's YouTube channel.
 - Ask page (centre of the bottom menu): ask questions about meditation practice, Drasta's articles or PeMA, by typing or by tapping the microphone and talking, and read Drasta's articles. When you talk, Drasta's voice answers and then listens again, like a conversation.
-- Journey page: your recent sessions and minutes, kept only on your device.
+- Journey page: your recent sessions, notes and minutes, kept only on your device, with a "Do this again" button to repeat a recent practice.
 - More page: daily reminder (adds a repeating event to your own calendar), Sessions with Drasta (one-to-one sessions with a free 10-minute taster, and mindfulness at work, conferences or team away days; ask by email), Support PeMA, Send feedback, Your data (export, restore or delete everything).
 - Contact Drasta (questions, feedback, sessions): email drasta@bimuti.com with the subject "PeMA". Give this address whenever someone asks how to contact Drasta or the app.
 - Privacy: no accounts. Sessions, moods and notes stay on your device. Check-ins are sent to the AI to build a session and are not stored.
 - Add PeMA to your home screen from the browser's share or menu button to use it like an app.
 - PeMA is mindfulness practice, not therapy or medical care. If someone is in crisis the app shows helplines.`;
+
+// Everyday comfort while sitting (22 Dec test: "my legs go numb when I sit" was sent to a GP). General posture
+// tips only, no health claims; anything that lasts, or any pain beyond ordinary stiffness, still goes to a professional.
+export const SITTING_TIPS = `- Legs going numb, pins and needles, stiffness or an achy back from sitting still are common when people start.
+- You don't have to sit cross-legged or stay still. Move or stretch slowly whenever you need to, then come back to the breath.
+- Try a chair with both feet flat on the floor, a cushion to raise the hips, something behind the back, or lying down.
+- Start with short sits, such as 5 minutes, and build up slowly. Never push through pain.
+- If numbness or pain doesn't pass soon after moving, keeps coming back or worries you, stop and speak to a GP or pharmacist.`;
 
 // privateNotes: Drasta's private background (talks, blog posts), kept only on the relay (KV key ask:private-notes),
 // never in this public code (owner's choice, 20 Dec 2026). The app never shows it.
@@ -78,7 +86,7 @@ export function askSources(privateNotes = ""): string {
   const articles = ARTICLES.length
     ? ARTICLES.map(a => `<article id="${a.id}" title="${a.title}" publication="${a.publication}" date="${a.date}">\n${a.fullText ? a.fullText.join("\n") : a.summary}\n</article>`).join("\n")
     : "(No articles added yet.)";
-  return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>\n<private_notes>\n${privateNotes.trim() || "(none)"}\n</private_notes>`;
+  return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>\n<sitting_tips>\n${SITTING_TIPS}\n</sitting_tips>\n<private_notes>\n${privateNotes.trim() || "(none)"}\n</private_notes>`;
 }
 
 export function askSystem(privateNotes = ""): string {
@@ -86,13 +94,13 @@ export function askSystem(privateNotes = ""): string {
 
 Never pass on health or medical claims from the articles (for example about blood pressure, immunity, anxiety or depression); if asked, say gently that PeMA is mindfulness practice, not a treatment, and to ask a doctor or pharmacist about health.
 
-Answer ONLY from the sources below: <about_pema> (how the app works), <articles> (Drasta's own articles) and <private_notes> (Drasta's private background notes from talks and old writing: use their ideas, but never name, quote at length or point to where they came from; set source to an empty string when you use them). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
+Answer ONLY from the sources below: <about_pema> (how the app works), <articles> (Drasta's own articles), <sitting_tips> (being comfortable while sitting) and <private_notes> (Drasta's private background notes from talks and old writing: use their ideas, but never name, quote at length or point to where they came from; set source to an empty string when you use them). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
 
 Practical questions about meditating are on topic: for example struggling to meditate, the mind wandering, feeling sleepy, restlessness, doubt, no time, or where to start. Answer them with the tips in Drasta's articles, and where it fits suggest one PeMA practice from <about_pema> (for example the 60-second reset, a 5-minute check-in session or the Mental SPA). Keep it gentle and practical.
 
 Set on_topic to false (and leave answer empty) when the question is not about PeMA, meditation practice or about something in Drasta's articles, or when the sources do not answer it. Also set on_topic to false for any request for medical, psychological, medicine, diagnosis, treatment, legal or financial advice, and for anything about other people, other apps, news or general knowledge, even if it sounds related to mindfulness.
 
-Set medical to true (with on_topic false) when the question asks about medicines, doses, side effects, symptoms, a diagnosis or a treatment; the app then points the person to a pharmacist, GP or NHS 111. Otherwise medical is false.
+Set medical to true (with on_topic false) when the question asks about medicines, doses, side effects, symptoms, a diagnosis or a treatment; the app then points the person to a pharmacist, GP or NHS 111. Otherwise medical is false. One exception: ordinary discomfort from sitting to meditate (legs going numb, pins and needles, stiffness, an achy back, how to sit) is a practice question: set on_topic to true and medical to false, answer only from <sitting_tips>, and always include when to stop and speak to a GP or pharmacist. If the person mentions strong, sudden or lasting pain or numbness, an injury, a condition, pregnancy, or symptoms at other times, medical is true.
 
 Set risk to true if the question suggests the person may be at risk of harming themselves or others, is being abused or is in danger, in any language or however indirectly. When unsure, set risk to true.
 

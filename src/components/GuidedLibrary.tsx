@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Sparkles, ChevronRight, Wind, Moon, AudioLines, X } from 'lucide-react';
+import { Play, Sparkles, ChevronRight, Wind, Moon, AudioLines, Bell, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 
 const TILE_GRADIENTS = [
@@ -15,17 +15,18 @@ interface PractiseProps {
   onStartOm: () => void;
   onStartSleep: () => void;
   onStartBee: () => void;
+  onStartTimer: () => void;
 }
 
 // One page for every practice: the signature Mental SPA first, the 60-second reset,
 // then द्रष्टा (Drasta)'s guided videos. Nothing loads from YouTube until a video is opened.
-export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep, onStartBee }: PractiseProps) {
+export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep, onStartBee, onStartTimer }: PractiseProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const playing = GUIDED_VIDEOS.find(v => v.id === playingId);
 
   return (
     <div className="h-full px-4 py-1 flex flex-col justify-evenly gap-2.5 [@media(max-height:640px)]:gap-1.5 animate-fade-in">
-      <h1 className="font-display text-[24px] text-amber-950 text-center [@media(max-height:640px)]:hidden">Practise</h1>
+      <h1 className="font-display text-[24px] text-amber-950 text-center [@media(max-height:720px)]:hidden">Practise</h1>
 
       <button
         type="button"
@@ -48,7 +49,7 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
       <div className="grid grid-cols-4 gap-1.5">
         {([
           { id: 'reset-card', go: onStartReset, title: '60-second reset', sub: 'Six slow breaths', bg: 'linear-gradient(135deg, #ffb547, #ff6b4a)', icon: <Wind className="w-5 h-5 text-white" /> },
-          { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 5 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
+          { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 6 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
           { id: 'bee-card', go: onStartBee, title: 'Humming breath', sub: 'Bee breath, 7 min', bg: 'linear-gradient(135deg, #ffcd66, #f2577a)', icon: <AudioLines className="w-5 h-5 text-white" /> },
           { id: 'sleep-card', go: onStartSleep, title: 'Sleep wind-down', sub: 'For bedtime, 10 min', bg: 'linear-gradient(135deg, #7a2a6e, #e8458b)', icon: <Moon className="w-5 h-5 text-white" /> },
         ]).map(c => (
@@ -68,13 +69,25 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
         ))}
       </div>
 
+      {/* Silent timer for people who already have a practice (owner, 22 Dec) */}
+      <button
+        id="timer-card"
+        type="button"
+        onClick={onStartTimer}
+        className="w-full min-h-10 flex items-center gap-2.5 rounded-2xl px-3 py-1 glass-panel cursor-pointer text-left"
+      >
+        <span aria-hidden className="w-7 h-7 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #e8458b)' }}><Bell className="w-4 h-4 text-white" /></span>
+        <span className="flex-1 min-w-0 text-[13px] text-stone-600"><span className="font-display text-[14px] text-stone-900">Silent timer</span> · 5 to 60 min, with a bell</span>
+        <ChevronRight className="w-4 h-4 text-orange-500 shrink-0" />
+      </button>
+
       <div className="space-y-2">
         <div className="flex items-baseline justify-between">
           <h2 className="font-display text-[17px] text-stone-900">Guided by द्रष्टा (Drasta)</h2>
           <span className="text-[12px] text-stone-500">Swipe for more →</span>
         </div>
         {/* Four at a time (two by two), or one row of two on short screens so nothing slips under the menu; swipe sideways for more */}
-        <div className="grid grid-rows-2 [@media(max-height:640px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
+        <div className="grid grid-rows-2 [@media(max-height:680px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
           {GUIDED_VIDEOS.map((v, i) => (
             <button
               key={v.id}

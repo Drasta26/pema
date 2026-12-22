@@ -14,15 +14,18 @@ import SessionsPanel from './components/SessionsPanel';
 import AskPanel from './components/AskPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
+import SilentTimer from './components/SilentTimer';
 import InstallHelp from './components/InstallHelp';
 import Preparing from './components/Preparing';
 import Journey from './components/Journey';
 import ShareButton from './components/ShareButton';
 import { summarise } from './progress';
 import { moodLabel } from './moods';
+import { TIMER_NAME } from './timer';
 import YourDataPanel from './components/YourDataPanel';
 import { stripPauseMarkers } from './sessionText';
-import { minutesOf, minutesPhrase, minutesSat } from './sessionLength';
+import { minutesOf, minutesPhrase, minutesSat, worthCounting } from './sessionLength';
+import { fromReplay, repeatOf, toReplay, trimReplays, type Replay } from './replay';
 // Keys from the old bring-your-own-key version are removed from the device
 try { localStorage.removeItem('pema.anthropicKey'); } catch { /* storage unavailable */ }
 
@@ -44,10 +47,11 @@ interface LocalSessionLog {
   rating: 'up' | 'down' | null;
   notes: string;
   endState?: EmotionalState;
+  replay?: Replay; // what "Do this again" needs; kept for the most recent sessions only
 }
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset'>('checkin');
+  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset' | 'timer'>('checkin');
   // Whole minutes actually spent in the session that has just ended (not its planned length)
   const [satMinutes, setSatMinutes] = useState(5);
   // Screen to return to if the user says they are safe and continues
@@ -206,7 +210,21 @@ export default function App() {
     }
   };
 
-  const handleAdaptiveFeedback = async (feedbackType: FeedbackType, userText?: string) => {
+  // "Do this again" in Journey (owner, 22 Dec): the same practice, with no new AI request
+  const handleRepeat = (log: LocalSessionLog) => {
+    const what = repeatOf(log);
+    if (what === 'session') {
+      unlockAudio();
+      setErrorMessage(null);
+      setSession(fromReplay(log.replay!));
+      setCurrentScreen('player');
+    } else if (what === 'om') handleStartOm();
+    else if (what === 'bee') handleStartBee();
+    else if (what === 'sleep') handleStartSleep();
+    else if (what) { unlockAudio(); setCurrentScreen(what); }
+  };
+
+  const handleAdaptiveFeedback = async (feedbackType: FeedbackType, userText: string | undefined, secondsLeft: () => number) => {
     if (!session) return;
     if (detectCrisis(userText)) {
       showCrisisSupport('player');
@@ -215,12 +233,16 @@ export default function App() {
     setIsLoadingFeedback(true);
     setErrorMessage(null);
     try {
-      const { generateAdaptiveFeedback } = await loadClaude();
-      const updatedSession = stripPauseMarkers(await generateAdaptiveFeedback(session, feedbackType, userText));
-      // Maintain session ID for history consistency
-      updatedSession.id = session.id;
-      if (session.supportLink) updatedSession.supportLink = true;
-      setSession(updatedSession);
+      const { generateAdaptiveFeedback, fitToTime, lengthen } = await loadClaude();
+      // Same id for history, and the length first chosen: the clock carries on
+      const core: MeditationSession = {
+        ...(await generateAdaptiveFeedback(session, feedbackType, userText)),
+        id: session.id, durationText: session.durationText, ...(session.supportLink ? { supportLink: true } : {}),
+      };
+      const planned = minutesOf(session.durationText);
+      // "Do this again" repeats the changed practice at its full length, not the shortened rest of this one
+      replayOf.current = stripPauseMarkers({ ...(planned === 10 || planned === 20 ? await lengthen(core, planned) : core), id: session.id });
+      setSession(stripPauseMarkers(await fitToTime(core, secondsLeft())));
     } catch (err: any) {
       if (err?.name === 'CrisisSignal') { showCrisisSupport('player'); return; }
       setErrorMessage(err.message || "Could not adapt session dynamically.");
@@ -233,8 +255,16 @@ export default function App() {
   // When a session ends: note the time actually sat. A sleep wind-down is saved straight away and ends on a
   // dark, quiet page, with no question to answer and nothing to tap
   const satMinutesRef = useRef(5);
+  // The full practice to keep for "Do this again", when it differs from the session on screen (after a change)
+  const replayOf = useRef<MeditationSession | null>(null);
   const handleSessionEnd = (secondsSat: number) => {
     if (!session) return;
+    // Opened and closed again: nothing is saved, counted or asked (22 Dec test)
+    if (!worthCounting(secondsSat)) {
+      setSession(null);
+      setCurrentScreen('checkin');
+      return;
+    }
     const sat = minutesSat(secondsSat, minutesOf(session.durationText));
     satMinutesRef.current = sat;
     setSatMinutes(sat);
@@ -258,10 +288,11 @@ export default function App() {
       minutes: satMinutesRef.current,
       rating: feedback.rating,
       notes: feedback.notes,
-      endState: feedback.endState
+      endState: feedback.endState,
+      replay: toReplay(replayOf.current?.id === session.id ? replayOf.current : session)
     };
 
-    const updatedHistory = [newLog, ...history];
+    const updatedHistory = trimReplays([newLog, ...history]);
     setHistory(updatedHistory);
     localStorage.setItem('ai_meditation_logs', JSON.stringify(updatedHistory));
     calculateStreak(updatedHistory);
@@ -411,7 +442,7 @@ export default function App() {
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
           {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartBee={handleStartBee} />
+            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartBee={handleStartBee} onStartTimer={() => setCurrentScreen('timer')} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div className="group px-4 pt-3 space-y-3 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
@@ -459,9 +490,16 @@ export default function App() {
               onExit={() => setCurrentScreen('checkin')}
               onComplete={(secondsSat) => {
                 // Counted by the time actually spent, so tapping through quickly is not five minutes
-                recordPractice('The Mental SPA', minutesSat(secondsSat, 5));
+                if (worthCounting(secondsSat)) recordPractice('The Mental SPA', minutesSat(secondsSat, 5));
                 setCurrentScreen('checkin');
               }}
+            />
+          )}
+
+          {currentScreen === 'timer' && (
+            <SilentTimer
+              onSat={(secondsSat, planned) => { if (worthCounting(secondsSat)) recordPractice(TIMER_NAME, minutesSat(secondsSat, planned)); }}
+              onExit={() => setCurrentScreen('checkin')}
             />
           )}
 
@@ -527,6 +565,7 @@ export default function App() {
             <Journey
               history={history}
               onOpenData={() => setShowDataPanel(true)}
+              onRepeat={handleRepeat}
               shareSlot={summarise(history, new Date()).weekMinutes > 0 ? (
                 <ShareButton
                   label="Share my week"
