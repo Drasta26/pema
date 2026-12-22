@@ -222,6 +222,11 @@ export const LINES: Record<string, LibLine> = Object.assign({}, ...GROUPS.map(g 
 // The first three are used in every session; the quiet-sitting lines join them in 10- and 20-minute sessions.
 export const REMINDER_IDS = ["b06", "b04", "b07", "q01", "q03", "q02", "q04"];
 export const SHORT_REMINDERS = 3;
+// Lines that tell the person to breathe in, hold or breathe out: the circle on screen joins the voice on these
+export const BREATH_CUES: Record<string, "inhale" | "hold1" | "exhale" | "hold2"> = {
+  b01: "inhale", b02: "exhale", x01: "inhale", x02: "hold1", x03: "exhale", x04: "hold2", e01: "inhale", e02: "exhale",
+  k01: "inhale", k02: "inhale", k03: "exhale", h02: "inhale", h03: "exhale", j03: "inhale", j04: "exhale",
+};
 // The 60-second reset's voice guide (owner, 20 Dec: a voice everywhere, because people can't watch the screen
 // while they breathe; it opens with "Sit comfortably. We will do counted breathing." and then counts each breath). Not offered to the AI: the reset runs on the device. The relay records them once.
 export const RESET_LINES = {

@@ -27,7 +27,7 @@ export default function SupportPanel({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-2 text-left">
           <Heart className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-[18px] text-stone-900">Support PeMA</h2>
-          <button type="button" onClick={onClose} aria-label="Close support" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close support" className="p-3 -m-2 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
         <p className="font-display text-[20px] text-amber-950">Built by one. Funded by many.</p>
         <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:text-[13px] [@media(max-height:620px)]:leading-snug">Your app. Your data. Your choice. PeMA has no adverts and never sells your data. If it helps you, here's how you can help it.</p>

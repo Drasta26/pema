@@ -72,3 +72,19 @@ test('sitting comfortably is a practice question, and still says when to see a p
   assert.match(s, /ordinary discomfort from sitting to meditate/);
   assert.match(s, /speak to a GP or pharmacist/);
 });
+
+test('articles fill their pages: no nearly empty page in the middle, and nothing lost', async () => {
+  const { ARTICLES, articlePages } = await import('./askDrasta.ts');
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  for (const a of ARTICLES.filter(x => x.fullText)) for (const [first, rest] of [[38, 60], [60, 95], [90, 125]]) {
+    const pages = articlePages(a.fullText!, rest, first);
+    assert.equal(words(pages.flat().join(' ')), words(a.fullText!.join(' ')));
+    const sizes = pages.slice(1, -1).map(p => words(p.join(' ')));
+    assert.ok(sizes.reduce((t, n) => t + n, 0) / sizes.length > rest * 0.6, `${a.id}: pages half empty at ${rest}`);
+  }
+});
+
+test('ask names an article only by a known id, and is honest about what PeMA does not have', () => {
+  assert.deepEqual(ASK_SCHEMA.properties.source.enum, ['mind-needs-you', 'mind-spa', 'five-thieves', 'none']);
+  assert.match(askSystem(), /Not in PeMA: a separate grief/);
+});

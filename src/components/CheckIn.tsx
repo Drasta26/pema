@@ -148,7 +148,7 @@ export default function CheckIn({ onSubmit, isLoading, installTip, onQuickReset 
       <button
         type="button"
         onClick={onQuickReset}
-        className="mx-auto flex items-center gap-1.5 py-1.5 -my-1.5 text-[14px] text-orange-700 cursor-pointer hover:underline"
+        className="mx-auto flex items-center gap-1.5 min-h-10 -my-2.5 text-[14px] text-orange-700 cursor-pointer hover:underline"
       >
         <Wind className="w-4 h-4" /> Short on time? Try a 60-second reset
       </button>

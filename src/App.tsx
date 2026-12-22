@@ -56,6 +56,8 @@ export default function App() {
   const [satMinutes, setSatMinutes] = useState(5);
   // Screen to return to if the user says they are safe and continues
   const [crisisFrom, setCrisisFrom] = useState<'checkin' | 'player' | 'exit'>('checkin');
+  // Helplines opened by the person from a session or its end screen: shown over it, so nothing is lost (22 Dec test)
+  const [helpOpen, setHelpOpen] = useState(false);
   const [session, setSession] = useState<MeditationSession | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [preparingMood, setPreparingMood] = useState<string | undefined>(undefined);
@@ -138,6 +140,7 @@ export default function App() {
 
   const showCrisisSupport = (from: 'checkin' | 'player' | 'exit') => {
     setCrisisFrom(from);
+    setHelpOpen(false);
     setErrorMessage(null);
     setCurrentScreen('crisis');
   };
@@ -403,7 +406,7 @@ export default function App() {
 
         {/* Primary Interactive Viewport */}
         {/* One page at a time; the support screen alone may scroll, so its buttons are always reachable on small phones */}
-        <div className={`flex-1 min-h-0 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden' : currentScreen === 'crisis' ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}>
+        <div className={`flex-1 min-h-0 relative px-1 py-1 z-10 ${currentScreen === 'checkin' ? 'overflow-hidden' : currentScreen === 'crisis' || helpOpen ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden'}`}>
           
           {/* Internal Error System */}
           {errorMessage && (
@@ -521,13 +524,20 @@ export default function App() {
             />
           )}
 
+          {helpOpen && (
+            <CrisisSupport onBack={() => setHelpOpen(false)} onContinue={() => setHelpOpen(false)} onReturn={() => { unlockAudio(); setHelpOpen(false); }} />
+          )}
+
+          {/* While the helplines are open the session waits underneath, at the same moment */}
+          <div className={helpOpen ? 'hidden' : 'contents'}>
           {currentScreen === 'player' && session && (
             <SessionPlayer
+              held={helpOpen}
               session={session}
               onAdaptiveFeedback={handleAdaptiveFeedback}
               isLoadingFeedback={isLoadingFeedback}
               onExitSession={handleSessionEnd}
-              onSupport={() => showCrisisSupport('player')}
+              onSupport={() => setHelpOpen(true)}
             />
           )}
 
@@ -536,7 +546,7 @@ export default function App() {
               session={session}
               minutes={satMinutes}
               onSaveFeedback={handleSaveExitReview}
-              onSupport={() => showCrisisSupport('exit')}
+              onSupport={() => setHelpOpen(true)}
               shareSlot={() => (
                 <div className="flex justify-center">
                   <ShareButton label="Share this calm" headline={`I took ${minutesPhrase(satMinutes).replace(' ', ' calm ')} for myself today.`} detail="A personalised meditation with PeMA." />
@@ -548,6 +558,8 @@ export default function App() {
               }}
             />
           )}
+
+          </div>
 
           {currentScreen === 'sleepEnd' && (
             <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 px-8 text-center bg-[#12061a] animate-fade-in">

@@ -209,3 +209,9 @@ test('a change to the sleep wind-down adds bedtime lines only; the humming breat
   const bee = beeSession();
   assert.equal(await fitToTime(bee, 1100), bee);
 });
+
+test('every spoken breath cue the circle follows says what the circle shows', async () => {
+  const { LINES, BREATH_CUES } = await import('./library.ts');
+  const says = { inhale: /breathe? in|breath in/i, exhale: /breathe? out|breath out|air leaving/i, hold1: /hold/i, hold2: /pause/i };
+  for (const [id, phase] of Object.entries(BREATH_CUES)) assert.match(LINES[id].t, says[phase], id);
+});

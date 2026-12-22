@@ -42,7 +42,7 @@ export default function ReminderPanel({ onClose }: { onClose: () => void }) {
         <div className="flex items-center gap-2 text-left">
           <Bell className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-[18px] text-stone-900">Daily reminder</h2>
-          <button type="button" onClick={onClose} aria-label="Close daily reminder" className="p-2 -m-1 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close daily reminder" className="p-3 -m-2 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
         </div>
         <p className="font-display text-[20px] text-amber-950">A gentle nudge, once a day</p>
         <p className="text-[14px] text-stone-600">Pick a time that suits you. PeMA adds a repeating event to your own calendar, and your calendar does the reminding.</p>
