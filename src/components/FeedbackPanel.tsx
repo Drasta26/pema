@@ -9,7 +9,7 @@ export default function FeedbackPanel({ onClose }: { onClose: () => void }) {
     if (!FEEDBACK_EMAIL) return;
     window.location.href = feedbackMailto(FEEDBACK_EMAIL, liked, '', 'v3.2');
   };
-  const thumb = 'flex-1 h-16 rounded-2xl border bg-white/80 border-orange-100 text-stone-800 flex items-center justify-center gap-2 text-[15px] cursor-pointer transition-transform active:scale-95';
+  const thumb = 'flex-auto h-16 rounded-2xl border bg-white/80 border-orange-100 text-stone-800 flex items-center justify-center gap-2 max-[359px]:gap-1.5 px-1.5 text-[15px] max-[359px]:text-[14px] cursor-pointer transition-transform active:scale-95';
 
   return (
     <div className="px-4 pt-3">
@@ -21,10 +21,10 @@ export default function FeedbackPanel({ onClose }: { onClose: () => void }) {
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={() => send(true)} className={thumb}>
-            <ThumbsUp className="w-5 h-5 text-orange-600" /> I like it
+            <ThumbsUp className="w-5 h-5 shrink-0 text-orange-600" /> I like it
           </button>
           <button type="button" onClick={() => send(false)} className={thumb}>
-            <ThumbsDown className="w-5 h-5 text-orange-600" /> Could be better
+            <ThumbsDown className="w-5 h-5 shrink-0 text-orange-600" /> Could be better
           </button>
         </div>
         <p className="text-[12px] text-stone-500 leading-snug">

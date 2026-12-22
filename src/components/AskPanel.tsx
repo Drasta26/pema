@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, ExternalLink, Loader2, Mic, Send, Square, Volume2 } from 'lucide-react';
 import { ARTICLES, ASK_HISTORY_ANSWER_CHARS, ASK_HISTORY_TURNS, ASK_MAX_CHARS, asksLeft, countAsk, type Article, type AskTurn } from '../askDrasta';
+import { markTight } from './Pages';
 import ArticleReader from './ArticleReader';
 import { askDrasta, askVoice, type AskAnswer } from '../claudeService';
 import { detectCrisis } from '../safety';
@@ -125,13 +126,18 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
   };
 
   return (
-    <div className="px-4 pt-3 [@media(max-height:780px)]:pt-1">
-      <div className="glass-panel rounded-2xl p-4 space-y-3 [@media(max-height:780px)]:p-3 [@media(max-height:780px)]:space-y-2">
+    <>
+    {/* Tightens by the space this page really has, not by screen size: on an iPhone in the browser the card used to
+        run under the menu and cut off the note (owner, 22 Dec). Scrolls only if large text still does not fit. */}
+    <div className="h-full [container-type:size]">
+    <div className="h-full px-4 pt-3 pb-1 [@container_(max-height:600px)]:pt-1">
+      <div ref={markTight} className={`group glass-panel rounded-2xl flex flex-col ${reading ? 'h-full' : 'max-h-full overflow-y-auto overscroll-contain'} p-4 gap-3 [@container_(max-height:600px)]:p-3 [@container_(max-height:600px)]:gap-2 [@container_(max-height:440px)]:p-2.5 [@container_(max-height:440px)]:gap-1.5`}>
         <div className="flex items-center gap-2">
           <h2 className="flex-1 font-display text-[18px] text-stone-900">{reading ? "Drasta's articles" : 'Ask'}</h2>
         </div>
         {reading ? <ArticleReader article={reading} onBack={() => setReading(null)} /> : <>
-        <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Ask about meditation practice, Drasta's articles or using PeMA. Type, or tap the microphone and just talk.</p>
+        {/* The introduction gives way to the answer */}
+        {!result && <p className="text-[14px] text-stone-600 group-data-[tight]:hidden [@container_(max-height:470px)]:hidden">Ask about meditation practice, Drasta's articles or using PeMA.<span className="[@container_(max-height:505px)]:hidden"> Type, or tap the microphone and just talk.</span></p>}
 
         <form onSubmit={e => { e.preventDefault(); endTalk(); submit(); }} className="flex gap-2">
           <input
@@ -159,47 +165,52 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
         </form>
 
         {result && (
-          <div className="rounded-2xl border border-orange-100 bg-white/70 p-3 space-y-2" aria-live="polite">
-            <p className="text-[15px] [@media(max-height:620px)]:text-[14px] text-stone-800 leading-snug">{result.answer}</p>
+          <div className="min-h-40 flex flex-col gap-2 rounded-2xl border border-orange-100 bg-white/70 p-3" aria-live="polite">
+            {/* A very long answer scrolls inside its card, so the buttons under it are always in view */}
+            <p className="min-h-0 overflow-y-auto overscroll-contain text-[15px] [@container_(max-height:505px)]:text-[14px] text-stone-800 leading-snug pb-3 -mb-2 [mask-image:linear-gradient(to_bottom,black_calc(100%-14px),transparent)]">{result.answer}</p>
             {result.source && !result.source.url && <p className="text-[13px] text-orange-700">From "{result.source.title}", {result.source.publication}</p>}
             {result.source?.url && (
               <a href={result.source.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 py-3 -my-3 text-[13px] text-orange-700">
                 From "{result.source.title}", {result.source.publication} <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
-            <button type="button" onClick={() => { endTalk(); setResult(null); setQuestion(''); }} className="block py-3 -my-3 text-[13px] text-stone-500 underline cursor-pointer">Clear and see the articles</button>
-            {result.voiceId && !result.refused && (
-              <button type="button" onClick={hear} className="h-10 px-3 rounded-2xl border border-orange-200 bg-white/80 flex items-center gap-2 text-[14px] text-orange-700 cursor-pointer">
-                {voice === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : voice === 'playing' ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                {voice === 'playing' ? 'Stop' : voice === 'loading' ? 'Getting the voice ready, a few seconds…' : 'Hear Drasta'}
-              </button>
-            )}
+            <div className="shrink-0 flex items-center justify-between gap-2">
+              {result.voiceId && !result.refused && (
+                <button type="button" onClick={hear} className="h-10 px-3 whitespace-nowrap rounded-2xl border border-orange-200 bg-white/80 flex items-center gap-2 text-[14px] text-orange-700 cursor-pointer">
+                  {voice === 'loading' ? <Loader2 className="w-4 h-4 animate-spin" /> : voice === 'playing' ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                  {voice === 'playing' ? 'Stop' : voice === 'loading' ? 'Getting the voice ready…' : 'Hear Drasta'}
+                </button>
+              )}
+              <button type="button" onClick={() => { endTalk(); setResult(null); setQuestion(''); }} className="shrink-0 min-h-10 text-[13px] text-stone-500 underline cursor-pointer">{voice === 'loading' ? 'Clear' : 'See the articles'}</button>
+            </div>
           </div>
         )}
         {talking && <p className="text-[13px] text-orange-700" aria-live="polite">{listening ? 'Listening… speak when you are ready.' : busy ? 'Drasta is thinking…' : voice !== 'idle' ? 'Drasta is answering. Then you can carry on talking.' : ''} <button type="button" onClick={endTalk} className="py-3 -my-3 px-2 underline text-stone-500 cursor-pointer">End</button></p>}
         {note && <p className="text-[13px] text-stone-600">{note}</p>}
         {error && <p className="text-[14px] text-orange-700">{error}</p>}
-        {!result && <h3 className="flex items-center gap-1.5 pt-1 font-display text-[15px] text-stone-700 [@media(max-height:620px)]:hidden"><BookOpen className="w-4 h-4 text-orange-600" /> Drasta's articles</h3>}
+        {!result && <h3 className="flex items-center gap-1.5 pt-1 font-display text-[15px] text-stone-700 [@container_(max-height:470px)]:hidden"><BookOpen className="w-4 h-4 text-orange-600" /> Drasta's articles</h3>}
         {!result && ARTICLES.map(a => {
           const inner = (
             <>
-              <span className="flex items-center gap-1 font-display text-[16px] [@media(max-height:620px)]:text-[15px] text-stone-900">{a.title} {a.url && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-orange-600" />}</span>
-              <span className="block text-[13px] text-stone-500 [@media(max-height:620px)]:text-[12px]">{a.publication}, {a.date}</span>
+              <span className="flex items-center gap-1 font-display text-[16px] [@container_(max-height:470px)]:text-[15px] text-stone-900">{a.title} {a.url && <ExternalLink className="w-3.5 h-3.5 shrink-0 text-orange-600" />}</span>
+              <span className="block text-[13px] text-stone-500 [@container_(max-height:470px)]:text-[12px]">{a.publication}, {a.date}{a.fullText && <span className="hidden [@container_(max-height:600px)]:inline text-orange-700"> · Read it here</span>}</span>
             </>
           );
-          const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 [@media(max-height:620px)]:py-1.5';
-          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5 [@media(max-height:620px)]:hidden">Read it here</span></button>;
+          const box = 'block rounded-2xl border border-orange-100 bg-white/70 p-3 group-data-[tight]:py-1.5 [@container_(max-height:600px)]:py-2 [@container_(max-height:505px)]:py-1.5';
+          if (a.fullText) return <button key={a.id} type="button" onClick={() => setReading(a)} className={`${box} w-full text-left cursor-pointer`}>{inner}<span className="block text-[13px] text-orange-700 mt-0.5 [@container_(max-height:600px)]:hidden">Read it here</span></button>;
           return a.url
             ? <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer" className={box}>{inner}</a>
             : <div key={a.id} className={box}>{inner}</div>;
         })}
 
-        <p className={`text-[12px] text-stone-500 ${result || talking ? '[@media(max-height:700px)]:hidden' : ''}`}>
+        <p className={`text-[12px] text-stone-500 ${result || talking || error ? '[@container_(max-height:600px)]:hidden' : ''}`}>
           {left > 0 ? `${left} question${left === 1 ? '' : 's'} left today. ` : 'No questions left today. Please come back tomorrow. '}
           Questions go to an AI and are not stored. This is not medical or therapy advice.
         </p>
         </>}
       </div>
+    </div>
+    </div>
       {askSpeech && (
         <div className="fixed inset-0 z-40 flex items-center justify-center px-5 bg-stone-900/30" role="dialog" aria-modal="true" aria-labelledby="ask-speech-title">
           <div className="rounded-3xl bg-white p-5 space-y-3 text-center shadow-xl max-w-sm">
@@ -210,6 +221,6 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

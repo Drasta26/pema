@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { asksLeft, countAsk, checkQuestion, askSystem, ASK_PER_DAY, ASK_REFUSAL, ASK_MEDICAL, ASK_SCHEMA } from './askDrasta.ts';
+import { asksLeft, countAsk, checkQuestion, askSystem, ASK_PER_DAY, ASK_REFUSAL, ASK_MEDICAL, ASK_SCHEMA, fillPages, wordCount } from './askDrasta.ts';
 import { detectCrisis } from './safety.ts';
 
 test('device limit: 10 a day, resets the next day', () => {
@@ -30,8 +30,12 @@ test('fixed refusal never trips the crisis check', () => {
   assert.equal(detectCrisis(ASK_REFUSAL), false);
 });
 
+// Pages by a word limit, standing in for the real measuring of the screen
+const articlePages = (paragraphs: string[], max = 90, first = max) =>
+  fillPages(paragraphs, (page, isFirst) => wordCount(page.join(' ')) <= (isFirst ? first : max));
+
 test('articles are split into short pages, nothing lost, Lumbini piece credited with refuge spelled right', async () => {
-  const { ARTICLES, articlePages } = await import('./askDrasta.ts');
+  const { ARTICLES } = await import('./askDrasta.ts');
   const a = ARTICLES.find(x => x.id === 'five-thieves')!;
   const pages = articlePages(a.fullText!);
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
@@ -43,7 +47,7 @@ test('articles are split into short pages, nothing lost, Lumbini piece credited 
 });
 
 test('Mind Spa article in full, credited, every page short, no health claims passed on by Ask Drasta', async () => {
-  const { ARTICLES, articlePages, askSystem } = await import('./askDrasta.ts');
+  const { ARTICLES, askSystem } = await import('./askDrasta.ts');
   const a = ARTICLES.find(x => x.id === 'mind-spa')!;
   assert.match(a.credit!, /First published in Lumbini/);
   for (const n of [38, 60, 90]) for (const p of articlePages(a.fullText!, n)) assert.ok(p.join(' ').split(/\s+/).length <= n + 25);
@@ -74,7 +78,7 @@ test('sitting comfortably is a practice question, and still says when to see a p
 });
 
 test('articles fill their pages: no nearly empty page in the middle, and nothing lost', async () => {
-  const { ARTICLES, articlePages } = await import('./askDrasta.ts');
+  const { ARTICLES } = await import('./askDrasta.ts');
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
   for (const a of ARTICLES.filter(x => x.fullText)) for (const [first, rest] of [[38, 60], [60, 95], [90, 125]]) {
     const pages = articlePages(a.fullText!, rest, first);
@@ -87,4 +91,12 @@ test('articles fill their pages: no nearly empty page in the middle, and nothing
 test('ask names an article only by a known id, and is honest about what PeMA does not have', () => {
   assert.deepEqual(ASK_SCHEMA.properties.source.enum, ['mind-needs-you', 'mind-spa', 'five-thieves', 'none']);
   assert.match(askSystem(), /Not in PeMA: a separate grief/);
+});
+
+test('article pages: each page is tried against the space it has, and an over-long sentence still gets a page', () => {
+  const firsts: boolean[] = [];
+  assert.deepEqual(fillPages(['One two. Three four.', 'Five.'], (p, first) => { firsts.push(first); return p.join(' ').length <= 14; }), [['One two.'], ['Three four.'], ['Five.']]);
+  assert.equal(firsts[0], true);
+  assert.equal(firsts.at(-1), false);
+  assert.deepEqual(fillPages(['A very long sentence that never fits. Short.'], () => false), [['A very long sentence that never fits.'], ['Short.']]);
 });

@@ -37,8 +37,8 @@ export default function ReminderPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="px-4 pt-3">
-      <div className="glass-panel rounded-2xl p-4 space-y-3 text-center">
+    <div className="px-4 pt-3 [@media(max-height:620px)]:pt-1">
+      <div className="glass-panel rounded-2xl p-4 space-y-3 [@media(max-height:620px)]:p-3 [@media(max-height:620px)]:space-y-2 text-center">
         <div className="flex items-center gap-2 text-left">
           <Bell className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-[18px] text-stone-900">Daily reminder</h2>
@@ -60,7 +60,7 @@ export default function ReminderPanel({ onClose }: { onClose: () => void }) {
         <button type="button" onClick={addToCalendar} className="futuristic-btn flex items-center justify-center gap-2 w-full h-12 rounded-2xl font-display text-[16px] text-white cursor-pointer">
           <CalendarPlus className="w-4 h-4" /> Add to my calendar
         </button>
-        <p className="text-[13px] text-stone-600 min-h-[1.25rem]" role="status">{note}</p>
+        <p className="text-[13px] text-stone-600 empty:hidden" role="status">{note}</p>
         <p className="text-[12px] text-stone-500">Nothing leaves your device and PeMA sends no notifications. To stop the reminder, delete the event in your calendar.</p>
       </div>
     </div>

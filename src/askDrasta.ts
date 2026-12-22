@@ -172,21 +172,20 @@ export function countAsk(raw: string | null, day = today()): string {
   return JSON.stringify({ day, n: ASK_PER_DAY - asksLeft(raw, day) + 1 });
 }
 
-// Splits an article into short pages (no scrolling: one page at a time). Pages are filled sentence by sentence, so
-// a short paragraph before a long one no longer leaves a nearly empty page. firstMax: words on the first page.
-export function articlePages(paragraphs: string[], maxWords = 90, firstMax = maxWords): string[][] {
-  const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
+export const wordCount = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+// Splits an article into pages (no scrolling: one page at a time), filled sentence by sentence, so a short paragraph
+// before a long one never leaves a nearly empty page. `fits` says whether a page still fits its space.
+export function fillPages(paragraphs: string[], fits: (page: string[], first: boolean) => boolean): string[][] {
   const pages: string[][] = [];
-  let page: string[] = [], words = 0;
+  let page: string[] = [];
   for (const paragraph of paragraphs) {
     let open = false;   // this paragraph has already begun on the current page
     // Break only where a sentence ends and a space follows, so numbers like 10.1001 stay whole
     for (const sentence of paragraph.split(/(?<=[.!?]["”’)]*)\s+/).filter(Boolean)) {
-      const n = count(sentence);
-      if (page.length && words + n > (pages.length ? maxWords : firstMax)) { pages.push(page); page = []; words = 0; open = false; }
-      if (open) page[page.length - 1] += ` ${sentence}`; else page.push(sentence);
+      const next = open ? [...page.slice(0, -1), `${page[page.length - 1]} ${sentence}`] : [...page, sentence];
+      if (page.length && !fits(next, pages.length === 0)) { pages.push(page); page = [sentence]; } else page = next;
       open = true;
-      words += n;
     }
   }
   if (page.length) pages.push(page);

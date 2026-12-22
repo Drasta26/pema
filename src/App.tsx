@@ -15,6 +15,7 @@ import AskPanel from './components/AskPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import SilentTimer from './components/SilentTimer';
+import { markTight } from './components/Pages';
 import InstallHelp from './components/InstallHelp';
 import Preparing from './components/Preparing';
 import Journey from './components/Journey';
@@ -422,9 +423,9 @@ export default function App() {
           )}
 
 
-          {/* Settings panels open over the page, so the page never grows or scrolls */}
+          {/* Settings panels take the page's place, so the page never grows or scrolls */}
           {currentScreen === 'checkin' && (showDataPanel || morePanel) && (
-            <div className="absolute inset-0 z-20 pt-1 pb-2 overflow-y-auto overscroll-contain bg-[#ffe3c2]/70 backdrop-blur-sm" onClick={e => { if (e.target === e.currentTarget) { setShowDataPanel(false); setMorePanel(null); } }}>
+            <div className="absolute inset-0 z-20 pt-1 pb-2 overflow-y-auto overscroll-contain" onClick={e => { if (e.target === e.currentTarget) { setShowDataPanel(false); setMorePanel(null); } }}>
           {morePanel === 'feedback' && <FeedbackPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
@@ -448,9 +449,9 @@ export default function App() {
             <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartBee={handleStartBee} onStartTimer={() => setCurrentScreen('timer')} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
-            <div className="group px-4 pt-3 space-y-3 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in">
+            <div ref={markTight} className={`group h-full px-4 pt-3 space-y-3 data-[tight]:space-y-2 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
               {/* When the "Add to your home screen" card shows, the list tightens so the card is never hidden by the menu */}
-              <h1 className="text-xl font-serif italic font-medium text-amber-950 text-center">More</h1>
+              <h1 className="font-display text-[26px] [@media(max-height:640px)]:text-[22px] leading-tight text-amber-950 text-center">More</h1>
               {([
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
@@ -469,7 +470,7 @@ export default function App() {
                   </span>
                   <span className="flex-1">
                     <span className="block font-display text-base text-stone-900">{title}</span>
-                    <span className="block text-[13px] text-stone-500 group-has-[.install-tip]:hidden [@media(max-height:640px)]:hidden">{detail}</span>
+                    <span className="block text-[13px] text-stone-500 group-has-[.install-tip]:hidden group-data-[tight]:hidden [@media(max-height:640px)]:hidden">{detail}</span>
                   </span>
                   <ChevronRight className="w-5 h-5 text-orange-500" />
                 </button>
@@ -573,7 +574,7 @@ export default function App() {
 
           {/* Local Session Logs inside mobile feed on dashboard screen */}
           {currentScreen === 'checkin' && tab === 'ask' && <AskPanel onCrisis={() => showCrisisSupport('checkin')} />}
-          {currentScreen === 'checkin' && tab === 'history' && (
+          {currentScreen === 'checkin' && tab === 'history' && !showDataPanel && (
             <Journey
               history={history}
               onOpenData={() => setShowDataPanel(true)}
@@ -613,7 +614,7 @@ export default function App() {
                 type="button"
                 onClick={() => { setTab(key); setShowDataPanel(false); setMorePanel(null); }}
                 aria-current={tab === key ? 'page' : undefined}
-                className={`glass-dock-item flex flex-col items-center gap-0.5 pt-1.5 pb-1 text-[12px] leading-tight cursor-pointer ${tab === key ? 'is-active text-orange-800 font-semibold' : 'text-stone-600'}`}
+                className={`glass-dock-item flex flex-col items-center gap-0.5 pt-1.5 pb-1 text-[12px] max-[359px]:text-[11px] whitespace-nowrap leading-tight cursor-pointer ${tab === key ? 'is-active text-orange-800 font-semibold' : 'text-stone-600'}`}
               >
                 <Icon active={tab === key} className="glass-dock-icon w-7 h-7" />
                 {label}

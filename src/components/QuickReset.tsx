@@ -82,15 +82,17 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
   const breath = Math.floor(t / (INHALE + EXHALE)) + 1;
 
   return (
-    <div className="px-4 py-5 space-y-6 animate-slide-in text-center">
+    <div className="h-full px-4 py-4 flex flex-col animate-slide-in text-center">
       <button
         type="button"
         onClick={leave}
-        className="flex items-center gap-1 py-2 -my-2 pr-3 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
+        className="self-start flex items-center gap-1 py-2 -my-2 pr-3 text-xs text-stone-500 cursor-pointer hover:text-stone-800"
       >
         <ArrowLeft className="w-3.5 h-3.5" /> Back
       </button>
 
+      {/* Centred in the space that is left, so the page does not sit at the top with nothing below */}
+      <div className="flex-1 min-h-0 flex flex-col justify-center gap-7 pb-6">
       <div className="space-y-1">
         <h2 className="font-display text-2xl text-stone-900">60-second reset</h2>
         <p className="text-xs text-stone-500">{settling ? 'Counted breathing' : done ? 'Six breaths done' : `Breath ${Math.min(breath, 6)} of 6`}</p>
@@ -124,6 +126,7 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
 
       <div className="mx-auto w-48 h-1.5 rounded-full bg-orange-100 overflow-hidden">
         <div className="h-full bg-orange-500 transition-all duration-1000" style={{ width: `${(t / TOTAL) * 100}%` }} />
+      </div>
       </div>
     </div>
   );
