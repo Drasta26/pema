@@ -78,7 +78,7 @@ export default function SessionExit({ session, minutes, onSaveFeedback, onReturn
           />
           <p className="mt-1 text-center text-[12px] text-stone-500">
             Saved only on this device.
-            {onSupport && <> <button type="button" onClick={onSupport} className="py-2 -my-2 underline underline-offset-2 text-orange-800 cursor-pointer">Need to talk to someone?</button></>}
+            {onSupport && <> <button type="button" onClick={onSupport} className="py-3 -my-3 underline underline-offset-2 text-orange-800 cursor-pointer">Need to talk to someone?</button></>}
           </p>
         </div>
 

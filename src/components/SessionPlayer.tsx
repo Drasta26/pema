@@ -525,8 +525,8 @@ export default function SessionPlayer({
   };
 
   // The breath count shows only while the words are about breathing; in a body scan, grounding, chanting or
-  // rest step the circle just moves gently, with no numbers to follow
-  const breathStep = pacing.type !== 'none' && /breath/i.test(session.steps[currentStepIndex] || '');
+  // rest step the circle just moves gently, with no numbers to follow. Box breathing's "Pause again for four" counts too
+  const breathStep = pacing.type !== 'none' && (voiceLed || /breath|\bfor four\b/i.test(session.steps[currentStepIndex] || ''));
   // Fixed practices (Om, humming breath, sleep wind-down from Practise) are not swapped for another mid-way
   const canAdapt = !session.fixed && !chantSession;
 
@@ -538,7 +538,7 @@ export default function SessionPlayer({
 
       {/* Low mood with no sign of risk (owner, 20 Dec): the meditation runs, with the helplines one tap away */}
       {session.supportLink && onSupport && (
-        <button id="support-link" type="button" onClick={onSupport} className="shrink-0 self-center -my-0.5 px-3 py-1 text-[13px] text-orange-800 underline underline-offset-2 cursor-pointer">
+        <button id="support-link" type="button" onClick={onSupport} className="shrink-0 self-center min-h-10 -my-2 px-3 text-[13px] text-orange-800 underline underline-offset-2 cursor-pointer">
           Need to talk to someone?
         </button>
       )}
