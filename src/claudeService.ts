@@ -4,9 +4,10 @@ import { EmotionalState, MeditationSession, BreathPacing, FeedbackType, SessionV
 // the owner's Anthropic key as a secret. Users need no key or setup; the relay never logs or stores
 // check-ins. If the relay is not set up yet, or the device is offline, sessions are built on the device.
 import { SESSION_RELAY, OM_CHANT_ID, OM_CHANT_AFTER, lineClipId } from "./voiceClips";
-import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice, beeSession, beeVoice, sleepSession, sleepVoice, lengthen, type SessionMinutes } from "./offlineSessions";
+import { OFFLINE_PLANS, offlineSession, offlineAdapt, offlineVoice, adaptTarget, omSession, omVoice, OM_NAME, sleepSession, sleepVoice, lengthen, type SessionMinutes } from "./offlineSessions";
 export { fitToTime, lengthen } from "./offlineSessions";
 export { SESSION_RELAY, clipUrl } from "./voiceClips";
+const isHumming = (name: unknown) => /humming|bee breath|bhramari/i.test(String(name ?? ""));
 const hasRelay = () => !!SESSION_RELAY;
 
 export class CrisisSignal extends Error {
@@ -170,6 +171,15 @@ Pacing: ${JSON.stringify(defaultMeta.pacing)}` : `No default technique: classify
     const data = await callClaude('start', userQuery);
     // Anything short of a full session from the relay: use the on-device session instead
     if (!Array.isArray(data.steps) || data.steps.length === 0) throw new Error("incomplete session");
+    // Humming breath is not offered for now (owner, 26 Dec): an on-device session is used instead
+    if (isHumming(data.techniqueName)) throw new Error("practice not offered");
+    // Om chanting chosen from a check-in is the same practice as on the Practise page: short how-to, then the chant
+    if (data.techniqueName === OM_NAME || (data.__voice as SessionVoice | undefined)?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) {
+      const om: MeditationSession = { ...(await generateOmSession()), state: data.detectedState as EmotionalState, fixed: false,
+        ...(data.supportLink === true ? { supportLink: true } : {}) };
+      if (cacheKey) sessionCache.set(cacheKey, om);
+      return om;
+    }
 
     const finalResult: MeditationSession = {
       id: `sess_${Date.now()}`,
@@ -233,6 +243,7 @@ Return a full, revised session object, adjusting steps so the user can continue 
   try {
     const data = await callClaude('adapt', userQuery);
     if (!Array.isArray(data.steps) || data.steps.length === 0) throw new Error("incomplete session");
+    if (isHumming(data.techniqueName)) throw new Error("practice not offered");
 
     return {
       id: `sess_${Date.now()}`,
@@ -259,12 +270,6 @@ export async function generateOmSession(): Promise<MeditationSession> {
   const session = omSession();
   const voice = await withOwnChant(await omVoice());
   return voice ? { ...session, voice } : session;
-}
-
-// Humming bee breath chosen directly on the Practise page: seven minutes, built on the device
-export async function generateBeeSession(): Promise<MeditationSession> {
-  const voice = await beeVoice();
-  return voice ? { ...beeSession(), voice } : beeSession();
 }
 
 // Sleep wind-down chosen directly on the Practise page: ten minutes, built on the device

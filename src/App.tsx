@@ -188,19 +188,6 @@ export default function App() {
     }
   };
 
-  // Humming bee breath from Practise: seven minutes, straight into the practice
-  const handleStartBee = async () => {
-    unlockAudio();
-    setErrorMessage(null);
-    try {
-      const { generateBeeSession } = await loadClaude();
-      setSession(stripPauseMarkers(await generateBeeSession()));
-      setCurrentScreen('player');
-    } catch (err: any) {
-      setErrorMessage(err.message || "An unexpected error occurred. Please try again.");
-    }
-  };
-
   // Sleep wind-down from Practise: ten minutes for bedtime, straight into the practice
   const handleStartSleep = async () => {
     unlockAudio();
@@ -223,7 +210,6 @@ export default function App() {
       setSession(fromReplay(log.replay!));
       setCurrentScreen('player');
     } else if (what === 'om') handleStartOm();
-    else if (what === 'bee') handleStartBee();
     else if (what === 'sleep') handleStartSleep();
     else if (what) { unlockAudio(); setCurrentScreen(what); }
   };
@@ -446,7 +432,7 @@ export default function App() {
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
           {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartBee={handleStartBee} onStartTimer={() => setCurrentScreen('timer')} />
+            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartTimer={() => setCurrentScreen('timer')} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div ref={markTight} className={`group h-full px-4 pt-3 space-y-3 data-[tight]:space-y-2 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>

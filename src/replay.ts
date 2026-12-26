@@ -3,7 +3,7 @@
 import type { MeditationSession } from "./types";
 
 export type Replay = Omit<MeditationSession, "id" | "fixed" | "enhancements"> & Pick<MeditationSession, "enhancements">;
-export type Repeat = "session" | "om" | "bee" | "sleep" | "spa" | "reset" | "timer";
+export type Repeat = "session" | "om" | "sleep" | "spa" | "reset" | "timer";
 
 // Enough for the sessions Journey shows, without filling the device's storage
 export const REPLAYS_KEPT = 10;
@@ -27,12 +27,16 @@ export function trimReplays<T extends { replay?: Replay }>(logs: T[]): T[] {
 }
 
 const BY_NAME: Record<string, Repeat> = {
-  "Om chanting": "om", "Humming bee breath": "bee", "Sleep wind-down": "sleep",
+  "Om chanting": "om", "Sleep wind-down": "sleep",
   "The Mental SPA": "spa", "60-second reset": "reset", "Silent timer": "timer",
 };
 
 /** How an entry can be repeated; undefined for older personalised sessions, whose steps were not kept. */
 export function repeatOf(log: { technique: string; replay?: Replay }): Repeat | undefined {
+  // Om always repeats as the current practice (short how-to, then the chant), not an older kept version;
+  // the humming breath is not offered for now (owner, 26 Dec)
+  if (log.technique === "Om chanting") return "om";
+  if (log.technique === "Humming bee breath") return undefined;
   if (Array.isArray(log.replay?.steps) && log.replay.steps.length > 0) return "session";
   return Object.hasOwn(BY_NAME, log.technique) ? BY_NAME[log.technique] : undefined;
 }

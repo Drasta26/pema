@@ -5,7 +5,7 @@
 // the banned words (journey, embrace, serenity, deep within, allow yourself). Changing a line's wording means
 // it is recorded again, so edit with care.
 // One exception to "secular", at the owner's request (20 Dec 2026): the Om sound in "Sound on the breath".
-// It is always offered together with humming (u04) and silent (u05) options, so the practice is open to everyone.
+// It is always offered together with a silent option (u05), so the practice is open to everyone.
 
 export interface LibLine { t: string; p: number } // text, and seconds of silence after it
 
@@ -75,7 +75,7 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
     e02: { t: "Now breathe out slowly for six.", p: 6 },
     e03: { t: "Let each breath out be a little longer than the breath in.", p: 4 },
   } },
-  { label: "Om chanting: a practice on its own (fearful, afraid; an option for anxious, stressed or restless). Never mix with breathing exercises. Always include u04 and u05", use: "step", lines: {
+  { label: "Om chanting: a practice on its own (fearful, afraid; an option for anxious, stressed or restless). Never mix with breathing exercises. Always include u05", use: "step", lines: {
     u01: { t: "Breathe in gently through your nose.", p: 3 },
     u02: { t: "As you breathe out, make a long, soft sound: Om.", p: 8 },
     u03: { t: "Feel the sound in your chest and face.", p: 8 },
@@ -87,7 +87,7 @@ export const GROUPS: { label: string; use: string; lines: Record<string, LibLine
   } },
   // Bhramari with the hands as the owner teaches it (20 Dec 2026): thumbs close the ears, two fingers rest on the
   // closed eyelids. The cautions (light touch, never press the eyes, lower the hands if dizzy) are part of the practice.
-  { label: "Humming bee breath: a practice on its own, only when the person asks for humming or the bee breath. Never mix with other breathing exercises", use: "step", lines: {
+  { label: "Humming bee breath: a practice on its own, not offered at present, never choose these", use: "step", lines: {
     v01: { t: "Sit upright and comfortable, and close your eyes.", p: 3 },
     v02: { t: "Gently close your ears with your thumbs.", p: 4 },
     v03: { t: "Rest your first two fingers lightly on your closed eyelids.", p: 4 },
@@ -303,8 +303,8 @@ How to build the session:
 
 Which lines suit which feeling:
 - 'Anxious / Overthinking': long breath out (e) first (good evidence for calming), then grounding (g); box breathing (x) only as an option; purpose p13 or p01. Do not use the Om lines (u) in this session.
-- Fear, feeling afraid or frightened (and an option for anxious, 'Stressed / Overwhelmed' or 'Restless / Distracted' when the person asks for chanting or sound): Om chanting as a practice on its own, purpose p14, techniqueName "Om chanting", breathPacing type none. Steps: 1 settle in (s01, s08, s03); 2 how to do it (u01, u02); 3 the other ways (u04, u05); 4 chanting together: u07 on its own (a recording of the chant plays after it); 5 afterwards (u03 only); then a short exit (1 or 2 ids). u07 is used only in an Om session, and always alone in its step. In an Om session never use the breathing exercises (e, x, k, n) or body scan lines. Whenever u02 is used, u04 and u05 must be in the same session.
-- Humming or bee breath (only when the person asks for humming, the bee breath or Bhramari): a practice on its own, detectedState as fits, techniqueName "Humming bee breath", purpose p16, breathPacing type none. Steps: 1 (v01, s08); 2 (v02, v03, v04); 3 (v05, v06, v07); 4 (v08, v09); 5 (v10); 6 (v11, v13). Never use the humming bee lines (v) or p16 in any other session, and never leave out v04 or v08.
+- Fear, feeling afraid or frightened (and an option for anxious, 'Stressed / Overwhelmed' or 'Restless / Distracted' when the person asks for chanting or sound): Om chanting as a practice on its own, purpose p14, techniqueName "Om chanting", breathPacing type none. Steps: 1 settle in (s01, s08, s03); 2 how to do it (u01, u02); 3 the silent way (u05); 4 chanting together: u07 on its own (a recording of the chant plays after it); 5 afterwards (u03 only); then a short exit (1 or 2 ids). u07 is used only in an Om session, and always alone in its step. In an Om session never use the breathing exercises (e, x, k, n) or body scan lines. Whenever u02 is used, u05 must be in the same session.
+- Humming or bee breath is not offered at present: never use the humming bee lines (v) or p16, even when asked. Choose the practice that suits the feeling instead.
 - 'Stressed / Overwhelmed': body scan (y) and long breath out (e)
 - 'Sad / Low mood': kindness (l) with gentle breathing (b)
 - 'Angry / Irritated': cooling breath (k) and noticing (o)
@@ -357,7 +357,7 @@ const strings = (v: unknown, n: number) => (Array.isArray(v) ? v.filter((x): x i
 
 // Turns the ids Claude chose into a session made only of library lines; null if it is not usable
 // maxSteps: 6 for the AI's sessions; the app's own longer practices (sleep wind-down, 10 and 20 minutes) pass more
-export function assemble(input: any, maxSteps = 6, minutes = 5): Assembled | null {
+export function assemble(input: any, maxSteps = 6, minutes = 5, minSteps = 5): Assembled | null {
   // Two reflections that open the same way ("It sounds like… It sounds like…") read as a stutter: keep the first
   const opening = (l: LibLine) => l.t.split(" ").slice(0, 3).join(" ");
   const reflection = pick(input?.reflection, "reflection", 2).filter((l, i, all) => i === 0 || opening(l) !== opening(all[0]));
@@ -369,7 +369,7 @@ export function assemble(input: any, maxSteps = 6, minutes = 5): Assembled | nul
     .map((s: unknown) => pick(s, "step", 3).filter(l => !seen.has(l.t) && !!seen.add(l.t)))
     .filter((s: LibLine[]) => s.length > 0)
     .slice(0, maxSteps);
-  if (!reflection.length || !purpose || !exit.length || steps.length < 5) return null;
+  if (!reflection.length || !purpose || !exit.length || steps.length < minSteps) return null;
   const bp = input?.breathPacing ?? {};
   const n = (v: unknown, d: number) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 12 ? (v as number) : d);
   const enh = input?.enhancements ?? {};
