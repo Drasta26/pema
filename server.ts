@@ -9,6 +9,18 @@ async function startServer() {
   const PORT = 3000;
 
   if (process.env.NODE_ENV !== "production") {
+    // Sit together, for trying out on this computer: the same code as on Cloudflare, kept in memory only
+    const { DatabaseSync } = await import("node:sqlite");
+    const { handleCircle } = await import("./relay/circle");
+    const mem = new DatabaseSync(":memory:");
+    const db = {
+      all: async (q: string, ...a: (string | number)[]) => mem.prepare(q).all(...a) as any[],
+      run: async (q: string, ...a: (string | number)[]) => { mem.prepare(q).run(...a); },
+    };
+    app.post("/circle/:what", express.json({ limit: "1kb" }), async (req, res) => {
+      const a = await handleCircle(db, req.params.what, req.body, Date.now(), true);
+      res.status(a.status).json(a.body);
+    });
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
