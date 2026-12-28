@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
-import { MENTAL_SPA_STEPS } from '../content';
-import { SPA_LINES } from '../spaLines';
+import { MENTAL_SPA_OPENING, MENTAL_SPA_STEPS } from '../content';
+import { SPA_LINES, SPA_OPENING_LINES, SPA_OPENING_STAND_INS } from '../spaLines';
 import { clipBlob, lineClipId } from '../voiceClips';
 import { playLine, type PlayingLine } from '../voicePlayer';
 
@@ -15,6 +15,14 @@ const loadSpaClips = () => (spaClips ??= (async () => {
   spaClips = null;   // try again next visit
   return null;
 })().catch(() => { spaClips = null; return null; }));
+// The opening's own clips, kept apart: if they are missing, its words are still on screen and the steps still speak
+const openingClips = () => Promise.all(SPA_OPENING_LINES.map(async (text, i) => {
+  const id = await lineClipId(text);
+  const standIn = SPA_OPENING_STAND_INS[i];
+  return standIn && !(await clipBlob(id)) ? lineClipId(standIn) : id;
+})).catch(() => [] as string[]);
+// Settling in first (index 0), then the five steps
+const PARTS: { title: string; guidance: string; seconds: number; audio?: string }[] = [MENTAL_SPA_OPENING, ...MENTAL_SPA_STEPS];
 const SENTENCE_GAP_MS = 1400;
 // The closing moment: "Well done" stays this long while the closing words are said, then the app returns by itself
 const DONE_MS = 6000;
@@ -27,10 +35,10 @@ interface MentalSpaProps {
   onComplete: (secondsSat: number) => void;
 }
 
-// द्रष्टा (Drasta)'s signature five-step practice, one minute per step.
+// द्रष्टा (Drasta)'s signature five-step practice, one minute per step, after a short settling in.
 export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   const [index, setIndex] = useState(0);
-  const [remaining, setRemaining] = useState(MENTAL_SPA_STEPS[0].seconds);
+  const [remaining, setRemaining] = useState(PARTS[0].seconds);
   const [isPlaying, setIsPlaying] = useState(true);
   // Voice guidance on by default; the choice is remembered on this device
   const [voiceOn, setVoiceOn] = useState(() => {
@@ -43,8 +51,9 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   const playingRef = useRef(true);
   playingRef.current = isPlaying;
   const stopLines = () => { turn.current++; lineRef.current?.stop(); lineRef.current = null; };
-  const step = MENTAL_SPA_STEPS[index];
-  const isLast = index === MENTAL_SPA_STEPS.length - 1;
+  const step = PARTS[index];
+  const opening = index === 0;
+  const isLast = index === PARTS.length - 1;
 
   // Seconds actually spent (paused time is not counted)
   const sat = useRef(0);
@@ -56,7 +65,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
       return;
     }
     setIndex(index + 1);
-    setRemaining(MENTAL_SPA_STEPS[index + 1].seconds);
+    setRemaining(PARTS[index + 1].seconds);
   };
 
   useEffect(() => {
@@ -93,9 +102,11 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
     stopLines();
     if (!voiceOn || done) return;
     const mine = turn.current;
-    loadSpaClips().then(ids => {
+    const steps = loadSpaClips();   // fetched during the opening too, so step 1 starts on time
+    (opening ? openingClips() : steps.then(ids => ids && ids[index - 1])).then(lines => {
       if (mine !== turn.current) return;
-      if (!ids) {
+      if (!lines) {
+        if (!step.audio) return;
         audio.src = step.audio;
         audio.currentTime = 0;
         // Some phones only allow sound after a tap; offer one if the browser blocks it
@@ -103,8 +114,8 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
         return;
       }
       const say = async (n: number) => {
-        if (mine !== turn.current || n >= ids[index].length) return;
-        const line = await playLine(ids[index][n], () => setTimeout(() => say(n + 1), SENTENCE_GAP_MS));
+        if (mine !== turn.current || n >= lines.length) return;
+        const line = await playLine(lines[n], () => setTimeout(() => say(n + 1), SENTENCE_GAP_MS));
         if (mine !== turn.current) { line?.stop(); return; }
         lineRef.current = line;
         if (!line) { say(n + 1); return; }
@@ -173,14 +184,14 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
       <div className="flex-1 min-h-0 flex flex-col justify-center gap-5 [@media(max-height:780px)]:gap-4 [@media(max-height:620px)]:gap-2.5">
       <div className="text-center space-y-1">
         <span className="block text-xs text-blue-600">The Mental SPA</span>
-        <span className="block text-xs text-stone-500">Step {index + 1} of {MENTAL_SPA_STEPS.length}</span>
+        <span className="block text-xs text-stone-500">{opening ? 'Before we begin' : `Step ${index} of ${MENTAL_SPA_STEPS.length}`}</span>
       </div>
 
       <div className="flex justify-center gap-1.5">
         {MENTAL_SPA_STEPS.map((s, i) => (
           <span
             key={s.title}
-            className={`h-1.5 rounded-full transition-all duration-500 ${i < index ? 'w-5 bg-orange-400' : i === index ? 'w-8 bg-orange-500' : 'w-5 bg-orange-100'}`}
+            className={`h-1.5 rounded-full transition-all duration-500 ${i < index - 1 ? 'w-5 bg-orange-400' : i === index - 1 ? 'w-8 bg-orange-500' : 'w-5 bg-orange-100'}`}
           />
         ))}
       </div>
@@ -226,7 +237,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
           onClick={goNext}
           className="futuristic-btn flex items-center gap-1.5 px-4 max-[359px]:px-3 min-h-10 rounded-full text-sm text-white cursor-pointer"
         >
-          {isLast ? 'Finish' : 'Next step'} <SkipForward className="w-4 h-4" />
+          {isLast ? 'Finish' : opening ? 'Begin' : 'Next step'} <SkipForward className="w-4 h-4" />
         </button>
       </div>
       </div>

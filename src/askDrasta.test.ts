@@ -34,14 +34,14 @@ test('fixed refusal never trips the crisis check', () => {
 const articlePages = (paragraphs: string[], max = 90, first = max) =>
   fillPages(paragraphs, (page, isFirst) => wordCount(page.join(' ')) <= (isFirst ? first : max));
 
-test('articles are split into short pages, nothing lost, Lumbini piece credited with refuge spelled right', async () => {
+test('articles are split into short pages, nothing lost, LNBDS piece credited with refuge spelled right', async () => {
   const { ARTICLES } = await import('./askDrasta.ts');
   const a = ARTICLES.find(x => x.id === 'five-thieves')!;
   const pages = articlePages(a.fullText!);
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
   for (const p of pages) assert.ok(words(p.join(' ')) <= 90, `page too long: ${words(p.join(' '))}`);
   assert.equal(words(pages.flat().join(' ')), words(a.fullText!.join(' ')));
-  assert.match(a.credit!, /First published in Lumbini 25/);
+  assert.match(a.credit!, /First published by LNBDS/);
   assert.ok(a.fullText!.at(-1)!.includes('I take refuge in'));
   assert.ok(!a.fullText!.join(' ').includes('refuse in'));
 });
@@ -49,7 +49,7 @@ test('articles are split into short pages, nothing lost, Lumbini piece credited 
 test('Mind Spa article in full, credited, every page short, no health claims passed on by Ask Drasta', async () => {
   const { ARTICLES, askSystem } = await import('./askDrasta.ts');
   const a = ARTICLES.find(x => x.id === 'mind-spa')!;
-  assert.match(a.credit!, /First published in Lumbini/);
+  assert.match(a.credit!, /First published by LNBDS/);
   for (const n of [38, 60, 90]) for (const p of articlePages(a.fullText!, n)) assert.ok(p.join(' ').split(/\s+/).length <= n + 25);
   assert.ok(!a.fullText!.some(l => l.includes('picture below')));
   assert.match(askSystem(), /Never pass on health or medical claims/);
@@ -99,4 +99,23 @@ test('article pages: each page is tried against the space it has, and an over-lo
   assert.equal(firsts[0], true);
   assert.equal(firsts.at(-1), false);
   assert.deepEqual(fillPages(['A very long sentence that never fits. Short.'], () => false), [['A very long sentence that never fits.'], ['Short.']]);
+});
+
+test('articles are credited to LNBDS, and Ask knows they are under More', async () => {
+  const { ARTICLES, ABOUT_PEMA } = await import('./askDrasta.ts');
+  for (const id of ['mind-spa', 'five-thieves']) assert.equal(ARTICLES.find(a => a.id === id)!.publication, 'LNBDS');
+  assert.ok(ARTICLES.every(a => a.fullText || a.url), 'every article can be opened');
+  assert.match(ABOUT_PEMA, /More page: Articles/);
+});
+
+test('the Mental SPA settles people in before the first step', async () => {
+  const { SPA_OPENING_LINES, SPA_LINES, SPA_RECORDINGS } = await import('./spaLines.ts');
+  assert.equal(SPA_OPENING_LINES.length, 3);
+  assert.match(SPA_OPENING_LINES[0], /^Sit comfortably/);
+  assert.equal(SPA_OPENING_LINES[2], 'Now close your eyes.');
+  assert.match(SPA_LINES[0][0], /^Rub your palms/);
+  assert.equal(SPA_RECORDINGS.length, 16);
+  const { SPA_OPENING_STAND_INS } = await import('./spaLines.ts');
+  const { LINES } = await import('./library.ts');
+  for (const t of SPA_OPENING_STAND_INS) assert.ok(t === null || Object.values(LINES).some(l => l.t === t), 'stand-ins are recorded library lines');
 });

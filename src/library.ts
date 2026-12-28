@@ -234,6 +234,9 @@ export const RESET_LINES = {
   plan: "We will do counted breathing.",
   in: "Breathe in.",
   out: "Breathe out.",
+  // Every other breath is shorter: "In, two, three, four", "Out, two ... six" (owner, 28 Dec). "Out" is the last
+  // word of the "Breathe out." recording (OUT_FROM_S in QuickReset): recorded alone it came out clipped.
+  inShort: "In.",
   two: "Two.",
   three: "Three.",
   four: "Four.",

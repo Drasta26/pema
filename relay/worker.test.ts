@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { checkInput, spokenParts, toLines, lineId, ASK_VOICE_STYLE, ASK_VOICE_DAILY } from './worker.ts';
-import { SPA_LINES } from '../src/spaLines.ts';
+import { SPA_RECORDINGS } from '../src/spaLines.ts';
 import { LINES, GROUPS, IDS, assemble, LIBRARY_SCHEMA, LIBRARY_START_SYSTEM } from '../src/library.ts';
 
 const APP = 'https://drasta26.github.io';
@@ -183,17 +183,17 @@ test('records each library line once; a repeat session costs nothing', async () 
   const venv = venvWith(store);
   let tts = stubBoth(replyWith(libInput()));
   const first: any = await (await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv)).json();
-  // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 7 quiet reminders and the 10 reset lines, each recorded once
-  // ...and the first two of the 13 Mental SPA sentences (a few per request)
-  assert.equal(tts.length, 33);
-  assert.equal(new Set(tts).size, 33);
-  assert.equal(store.data.size, 33);
+  // reflection 1 + purpose 1 + steps 10 lines + exit 2 = 14 distinct lines, plus the 7 quiet reminders and the 11 reset lines, each recorded once
+  // ...and the first two of the 16 Mental SPA sentences (a few per request)
+  assert.equal(tts.length, 34);
+  assert.equal(new Set(tts).size, 34);
+  assert.equal(store.data.size, 34);
   // Later requests finish the Mental SPA narration two lines at a time, then keep a marker and check no more
   tts = stubBoth(replyWith(libInput()));
-  for (let i = 0; i < 7; i++) await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv);
-  assert.equal(tts.length, 11);
-  assert.deepEqual([...tts].sort(), SPA_LINES.flat().slice(2).sort());
-  assert.equal(store.data.size, 45);
+  for (let i = 0; i < 9; i++) await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv);
+  assert.equal(tts.length, 14);
+  assert.deepEqual([...tts].sort(), SPA_RECORDINGS.slice(2).sort());
+  assert.equal(store.data.size, 49);
   // A different person gets the same session: nothing new is recorded
   tts = stubBoth(replyWith(libInput()));
   const second: any = await (await worker.fetch(post({ mode: 'start', query: 'Very tired after work' }), venv)).json();
@@ -266,7 +266,7 @@ test('after an answer the relay records the rest of the library a few lines at a
   await worker.fetch(post({ mode: 'start', query: 'Tired' }), venv, { waitUntil: (p: Promise<unknown>) => { later.push(p); } });
   await Promise.all(later);
   assert.equal(later.length, 1);
-  assert.equal(tts.length, 33 + 8, 'eight more library lines after the answer');
+  assert.equal(tts.length, 34 + 8, 'eight more library lines after the answer');
   // Repeated until every library line is saved, including the sleep wind-down and its closing
   for (let i = 0; i < 40; i++) await recordLibrary(venv as any);
   const e = venv as any;

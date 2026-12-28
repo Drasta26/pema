@@ -37,24 +37,24 @@ export const ARTICLES: Article[] = [
   {
     id: 'mind-spa',
     title: 'Meditation: The Ultimate Mind Spa',
-    publication: 'Lumbini journal',
+    publication: 'LNBDS',
     date: '2024',
     url: '',
     // Shown in full with the owner's permission (20 Dec 2026). Year from the owner's email to the editor (March 2024): owner to confirm.
     fullText: MIND_SPA,
     references: MIND_SPA_REFERENCES,
-    credit: 'By Drasta. First published in Lumbini, the journal of the Lumbini Nepal Buddha Dharma Society, 2024. Shared here with permission.',
+    credit: 'By Drasta. First published by LNBDS (Lumbini Nepal Buddha Dharma Society), 2024. Shared here with permission.',
     summary: "Why meditate: meditation is to the mind what food and a shower are to the body. Drasta's story of four months away from work to meditate; the mind as a busy highway of thoughts; meditation for freedom from greed, hatred and illusion ('GHI'); a simple seven-step practice (sit, release tension feet to head, gratitude, a gentle intention, breath for about 15 minutes, body awareness, compassion); and MERI tips to keep practising: Motivation, Environment, Routine, Investigation.",
   },
   {
     id: 'five-thieves',
     title: 'The Five Thieves That Steal Your Peace',
-    publication: 'Lumbini 25 journal',
+    publication: 'LNBDS',
     date: '2025',
     url: '',
-    // Shown in full with the owner's permission (20 Dec 2026), credited to Lumbini 25. The summary stays for the list.
+    // Shown in full with the owner's permission (20 Dec 2026), credited to LNBDS. The summary stays for the list.
     fullText: FIVE_THIEVES,
-    credit: 'By Drasta. First published in Lumbini 25, the journal of the Lumbini Nepal Buddha Dharma Society, 2025. Shared here with permission.',
+    credit: 'By Drasta. First published by LNBDS (Lumbini Nepal Buddha Dharma Society), 2025. Shared here with permission.',
     summary: "Drasta describes the five hindrances (pancha nivarana) as thieves that steal peace in meditation, like a storm on a calm lake, and gives an image, a Dhammapada verse and a remedy for each. 1) Sensual desire, the siren's song: craving for food, comfort or the phone. Notice it, label it ('Ah, sensual desire'), let it go and return to the breath (Dhammapada 401). 2) Ill will, the poisoned arrow: anger, irritation, self-criticism. The remedy is loving-kindness and forgiveness practice (Dhammapada 5: hatred is never appeased by hatred, only by non-hatred). 3) Sloth and torpor, the heavy wet blanket: drowsiness and dullness. Sit up straight, take a few deep breaths, keep the eyes slightly open, walk or stretch; if truly tired, sleep first and meditate after rest (Dhammapada 280). 4) Restlessness and worry, the monkey mind: what-ifs and should-haves. Anchor on the breath or the feel of the hands in the lap, notice the swing, smile and come back; set aside a 'worry time' for later (Dhammapada 62). 5) Doubt, the foggy path: 'Is this working? Am I doing it right?' Cultivate faith and curiosity, recall small benefits already felt, and remember every meditator meets doubt (Dhammapada 411). Meditation is about progress, not perfection: each time you notice a hindrance and gently come back, practice grows stronger. It closes with taking refuge in the Buddha, the Dhamma and the Sangha: the Knower of the Truth, the Truth and the Seekers of the Truth.",
   },
 ];
@@ -63,13 +63,13 @@ export const ARTICLES: Article[] = [
 export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free mindfulness app made by द्रष्टा (Drasta), personally. It stays free; optional donations through Ko-fi help cover costs.
 - Check-in: say or type how you feel, pick 5, 10 or 20 minutes, tap Begin. PeMA builds a short guided meditation for that feeling from lines recorded in Drasta's voice. Pause or End at any time.
 - After a session: one tap on how you feel now saves it; an optional note can be typed first.
-- Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), the Mental SPA (Drasta's five-step signature practice), a silent timer (5 to 60 minutes, a bell at the start and end, an optional softer bell every 1 to 15 minutes and up to a minute to settle first, no voice) and guided videos from Drasta's YouTube channel.
+- Practise page: 60-second reset (counted breathing), Om chanting with Drasta's own chant, Sleep wind-down (10 minutes), the Mental SPA (Drasta's five-step signature practice, after settling in comfortably with eyes closed), a silent timer (5 to 60 minutes, a bell at the start and end, an optional softer bell every 1 to 15 minutes and up to a minute to settle first, no voice) and guided videos from Drasta's YouTube channel.
 - Om chanting in PeMA: about 5 minutes. After a short how-to (under half a minute) you chant along with Drasta's own recording (three rounds of four chants), then sit quietly. You can say it silently instead.
 - Longer guided sits: the videos on Practise include beginners' meditations of 15 minutes, 30 minutes and one hour.
 - Not in PeMA: a separate grief or loss practice, alternate nostril breathing, courses, groups or retreats. For grief or a sad day, tell Check-in in your own words for a short, kind session, and people to talk to are listed under "Need to talk to someone?" at the end of a session. For anything to do with groups or time with Drasta, email drasta@bimuti.com.
-- Ask page (centre of the bottom menu): ask questions about meditation practice, Drasta's articles or PeMA, by typing or by tapping the microphone and talking, and read Drasta's articles. When you talk, Drasta's voice answers and then listens again, like a conversation.
+- Ask page (centre of the bottom menu): ask questions about meditation practice, Drasta's articles or PeMA, by typing or by tapping the microphone and talking. If an answer comes from one of Drasta's articles, a link to it is shown under the answer. When you talk, Drasta's voice answers and then listens again, like a conversation.
 - Journey page: your recent sessions, notes and minutes, kept only on your device, with a "Do this again" button to repeat a recent practice.
-- More page: daily reminder (adds a repeating event to your own calendar), Sessions with Drasta (one-to-one sessions with a free 10-minute taster, and mindfulness at work, conferences or team away days; ask by email), Support PeMA, Send feedback, Your data (export, restore or delete everything).
+- More page: Articles (Drasta's articles to read), daily reminder (adds a repeating event to your own calendar), Sessions with Drasta (one-to-one sessions with a free 10-minute taster, and mindfulness at work, conferences or team away days; ask by email), Support PeMA, Send feedback, Your data (export, restore or delete everything).
 - Contact Drasta (questions, feedback, sessions): email drasta@bimuti.com with the subject "PeMA". Give this address whenever someone asks how to contact Drasta or the app.
 - Privacy: no accounts. Sessions, moods and notes stay on your device. Check-ins are sent to the AI to build a session and are not stored.
 - Add PeMA to your home screen from the browser's share or menu button to use it like an app.

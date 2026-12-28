@@ -14,16 +14,25 @@ const EXHALE = 6;
 const TOTAL = 60;  // six slow breaths
 const DONE = 4;    // "Well done" stays on screen while the closing words are said
 
-type Cue = 'sit' | 'plan' | 'in' | 'out' | 'two' | 'three' | 'four' | 'five' | 'six' | 'end';
+type Cue = 'sit' | 'plan' | 'in' | 'out' | 'inShort' | 'outShort' | 'two' | 'three' | 'four' | 'five' | 'six' | 'end';
 // When each count is spoken after the start of a breath in or out (ms). "Breathe in" stands for one.
 const COUNT_FROM_MS = 1350;
 const COUNT_EVERY_MS = 900;
+// "In" and "Out" are one short word, so the counts follow at an even second
+const SHORT_COUNT_FROM_MS = 1000;
+const SHORT_COUNT_EVERY_MS = 950;
+// Where the word "out" starts in the "Breathe out." recording, just inside the gap before it (measured 28 Dec)
+const OUT_FROM_S = 0.55;
 const IN_COUNTS: Cue[] = ['two', 'three', 'four'];
 const OUT_COUNTS: Cue[] = ['two', 'three', 'four', 'five', 'six'];
 
+/** Breaths 2, 4 and 6 use the short words. */
+const isShortBreath = (elapsed: number) => Math.floor(elapsed / (INHALE + EXHALE)) % 2 === 1;
+
 // One-tap, no-typing reset: six breaths with a longer out-breath. Runs fully on the device with no AI call.
 // Drasta's voice opens with "Sit comfortably. We will do counted breathing.", then counts every breath in and
-// out, so nobody has to watch the screen (owner, 20 Dec). If the clips cannot be fetched, it carries on silently.
+// out, so nobody has to watch the screen (owner, 20 Dec). Breaths 1, 3 and 5 say "Breathe in" and "Breathe out";
+// breaths 2, 4 and 6 just "In" and "Out" (owner, 28 Dec). If the clips cannot be fetched, it carries on silently.
 export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
   const [elapsed, setElapsed] = useState(-INTRO);
 
@@ -53,21 +62,29 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
   };
   const say = (cue: Cue) => {
     cueIds()
-      .then(map => (alive.current || cue === 'end' ? playLine(map[cue], () => {}) : null))
+      .then(async map => {
+        if (!alive.current && cue !== 'end') return null;
+        if (cue === 'outShort') return playLine(map.out, () => {}, { from: OUT_FROM_S });
+        const line = await playLine(map[cue], () => {});
+        // If the short word cannot be fetched, the longer one is said, so no breath goes by without its cue
+        return line || cue !== 'inShort' || !alive.current ? line : playLine(map.in, () => {});
+      })
       .then(line => { if (!line) return; if (!alive.current && cue !== 'end') { line.stop(); return; } speaking.current = line; })
       .catch(() => {});
   };
   const later = (ms: number, cue: Cue) => { timers.current.push(window.setTimeout(() => { if (alive.current) say(cue); }, ms)); };
   const clearTimers = () => { timers.current.forEach(t => clearTimeout(t)); timers.current = []; };
-  useEffect(() => { cueIds().catch(() => {}); return () => { alive.current = false; clearTimers(); }; }, []);
+  useEffect(() => { alive.current = true; cueIds().catch(() => {}); return () => { alive.current = false; clearTimers(); }; }, []);
   useEffect(() => {
     if (elapsed === TOTAL) { say('end'); return; }
     if (elapsed > TOTAL) return;
     if (elapsed === -INTRO) { say('sit'); later(2300, 'plan'); return; }
     if (elapsed < 0) return;
     const at = elapsed % (INHALE + EXHALE);
-    if (at === 0) { say('in'); IN_COUNTS.forEach((c, i) => later(COUNT_FROM_MS + i * COUNT_EVERY_MS, c)); }
-    else if (at === INHALE) { say('out'); OUT_COUNTS.forEach((c, i) => later(COUNT_FROM_MS + i * COUNT_EVERY_MS, c)); }
+    const short = isShortBreath(elapsed);
+    const counts = (all: Cue[]) => all.forEach((c, i) => later(short ? SHORT_COUNT_FROM_MS + i * SHORT_COUNT_EVERY_MS : COUNT_FROM_MS + i * COUNT_EVERY_MS, c));
+    if (at === 0) { say(short ? 'inShort' : 'in'); counts(IN_COUNTS); }
+    else if (at === INHALE) { say(short ? 'outShort' : 'out'); counts(OUT_COUNTS); }
   }, [elapsed]);
   // Back during "Well done" still counts the practice: all six breaths were done.
   const leave = () => { alive.current = false; clearTimers(); speaking.current?.stop(); if (elapsed >= TOTAL) onComplete(); else onExit(); };

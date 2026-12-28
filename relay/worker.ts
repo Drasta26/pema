@@ -4,7 +4,7 @@
 // Plain fetch (no SDK) keeps the file small enough to paste into the Cloudflare dashboard.
 import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, LINES, REMINDER_IDS, RESET_LINES } from "../src/library";
 import { detectCrisis } from "../src/safety";
-import { SPA_LINES } from "../src/spaLines";
+import { SPA_RECORDINGS } from "../src/spaLines";
 import { takeMark } from "../src/retakes";
 import { askSystem, ASK_SCHEMA, ASK_REFUSAL, ASK_MEDICAL, ASK_BUSY, ASK_DAILY_TOTAL, ARTICLES, checkQuestion, checkHistory } from "../src/askDrasta";
 
@@ -162,10 +162,10 @@ async function voiceSession(env: Env, session: any) {
 // once every line is saved a marker is kept and nothing more is checked.
 const SPA_PER_REQUEST = 2;
 async function recordSpa(env: Env, made: Map<string, Promise<boolean>>) {
-  const marker = `group:spa:${VOICE_STYLE}:${SPA_LINES.flat().length}`;
+  const marker = `group:spa:${VOICE_STYLE}:${SPA_RECORDINGS.length}`;
   if (await env.VOICE_CACHE!.get(marker, "arrayBuffer")) return;
   let fresh = 0;
-  for (const text of SPA_LINES.flat()) {
+  for (const text of SPA_RECORDINGS) {
     const id = await lineId(env, text);
     if (await env.VOICE_CACHE!.get(id, "arrayBuffer")) continue;
     if (fresh >= SPA_PER_REQUEST) return;

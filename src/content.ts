@@ -10,6 +10,13 @@ export interface SpaStep {
   audio: string;
 }
 
+// Said and shown before step 1, so nobody is rubbing their hands before they are settled (owner's words, 28 Dec 2026)
+export const MENTAL_SPA_OPENING = {
+  title: 'Settle in',
+  guidance: 'Sit comfortably in your favourite position, with your back and neck straight but not too stiff. Rest your hands on your knees, or in any other meditation position you find comfortable. Now close your eyes.',
+  seconds: 25,
+};
+
 export const MENTAL_SPA_STEPS: SpaStep[] = [
   { title: 'Self-massage', audio: '/audio/spa-1.mp3', guidance: 'Rub your palms together until they feel warm. Rest them over your eyes. Then gently massage your temples, jaw and shoulders.', seconds: 60 },
   { title: 'Embrace gratitude', audio: '/audio/spa-2.mp3', guidance: "Bring to mind three things you're thankful for today, big or small. Let a soft smile come.", seconds: 60 },
