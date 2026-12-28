@@ -441,12 +441,12 @@ export default function App() {
               {/* The rows share the space there is, so with the "Add to your home screen" card or on a small phone nothing runs under the menu */}
               <h1 className="font-display text-[26px] [@media(max-height:640px)]:text-[22px] leading-tight text-amber-950 text-center">More</h1>
               {([
-                [BookOpen, 'Articles', "Drasta's writing on meditation", () => setMorePanel('articles')],
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
                 ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, straight to email', () => setMorePanel('feedback')] as const] : []),
                 [Lock, 'Your data', 'Private on this device. Export, restore or delete', () => setShowDataPanel(true)],
+                [BookOpen, 'Articles', "Drasta's writing on meditation", () => setMorePanel('articles')],
               ] as const).map(([Icon, title, detail, open]) => (
                 <button
                   key={title}
