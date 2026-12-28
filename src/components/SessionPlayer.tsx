@@ -21,7 +21,7 @@ interface SessionPlayerProps {
 
 // Silences between spoken lines are this much longer than the library's written pauses
 // The Om session: instruction, about three and a half minutes of chanting, then some quiet to sit with it
-const CHANT_SESSION_SECONDS = 310;
+const CHANT_SESSION_SECONDS = 320;
 // Seconds the last step of an Om session lasts before the closing words (most of it is silence after the chant)
 const CHANT_QUIET_STEP = 55;
 // A sleep wind-down dims the screen after this long without a touch

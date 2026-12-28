@@ -90,7 +90,7 @@ function build(state: EmotionalState, plan: Plan, reflection = plan.reflection, 
 // u07 "Now chant along with me." is followed by the owner's own recorded chant (withOwnChant in claudeService).
 export const OM_NAME = "Om chanting";
 export const OM_PLAN: Plan = { name: OM_NAME, reflection: ["r09"], purpose: "p14",
-  steps: [["u01", "u02", "u05"], ["u07"], ["v13"]], exit: ["c05", "c04"],
+  steps: [["s08", "u01"], ["u02", "u05"], ["u07"], ["v13"]], exit: ["c05", "c04"],
   pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
 export const OM_MINUTES = 5;
 const OM_HOW_TO_PAUSE = 1;   // the long practice pauses belong to the chant, not the how-to
@@ -100,9 +100,10 @@ export function omSession(): MeditationSession {
 export async function omVoice(): Promise<SessionVoice | undefined> {
   try {
     const brisk = (clips: VoiceClip[]) => clips.map(c => ({ ...c, pause: Math.min(c.pause, OM_HOW_TO_PAUSE) }));
-    const [howTo, cue, after] = await Promise.all(OM_PLAN.steps.map(clipsFor));
+    const steps = await Promise.all(OM_PLAN.steps.map(clipsFor));
+    const after = steps.pop()!;
     // The purpose line is on the screen but not spoken, so the chant starts sooner
-    return { intro: brisk(await clipsFor(OM_PLAN.reflection)), steps: [brisk(howTo), brisk(cue), after], exit: await clipsFor(OM_PLAN.exit) };
+    return { intro: brisk(await clipsFor(OM_PLAN.reflection)), steps: [...steps.map(brisk), after], exit: await clipsFor(OM_PLAN.exit) };
   } catch {
     return undefined;
   }

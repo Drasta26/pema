@@ -41,9 +41,10 @@ test('the Om practice from the Practise page is built from approved lines, with 
   const s = omSession();
   assert.equal(s.techniqueName, 'Om chanting');
   assert.equal(s.breathPacing.type, 'none');
-  assert.equal(s.steps.length, 3);
-  assert.deepEqual(OM_PLAN.steps[1], ['u07']);
-  assert.match(s.steps[0], /say it silently/);
+  assert.equal(s.steps.length, 4);
+  assert.deepEqual(OM_PLAN.steps[2], ['u07']);
+  assert.match(s.steps[0], /stop at any time/);
+  assert.match(s.steps[1], /say it silently/);
   for (const id of [...OM_PLAN.reflection, OM_PLAN.purpose, ...OM_PLAN.steps.flat(), ...OM_PLAN.exit]) assert.ok(LINES[id], id);
 });
 
@@ -144,7 +145,7 @@ test('the Om chant itself starts soon: a few short lines, then the owner\'s reco
   const voice = (await withOwnChant(await omVoice()))!;
   const all = [...voice.intro, ...voice.steps.flat()];
   const first = all.findIndex(c => c.id === OM_CHANT_ID);
-  assert.ok(first > 0 && first <= 5, `the chant comes after ${first} lines`);
+  assert.ok(first > 0 && first <= 6, `the chant comes after ${first} lines`);
   assert.ok(all.slice(0, first).every(c => c.pause <= 1), 'no long silences before the chant');
   assert.equal(all.filter(c => c.id === OM_CHANT_ID).length, 3);
   assert.doesNotMatch(omSession().steps.join(' '), /\bhum/i);
