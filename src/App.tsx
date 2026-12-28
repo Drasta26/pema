@@ -12,6 +12,7 @@ import { FEEDBACK_EMAIL, SESSIONS } from './links';
 import { sessionsOn } from './sessions';
 import SessionsPanel from './components/SessionsPanel';
 import AskPanel from './components/AskPanel';
+import ArticlesPanel from './components/ArticlesPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import SilentTimer from './components/SilentTimer';
@@ -36,7 +37,7 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, CalendarHeart } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, BookOpen, CalendarHeart } from 'lucide-react';
 import { LotusIcon, SitIcon, AskIcon, StonesIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
@@ -69,7 +70,7 @@ export default function App() {
   const [history, setHistory] = useState<LocalSessionLog[]>([]);
   const [streak, setStreak] = useState(0);
   const [showDataPanel, setShowDataPanel] = useState(false);
-  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | null>(null);
+  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | 'articles' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
   const [tab, setTab] = useState<'checkin' | 'practise' | 'ask' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
@@ -415,6 +416,7 @@ export default function App() {
           {morePanel === 'feedback' && <FeedbackPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
+          {morePanel === 'articles' && <ArticlesPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'sessions' && <SessionsPanel onClose={() => setMorePanel(null)} />}
           {showDataPanel && (
             <YourDataPanel
@@ -435,10 +437,11 @@ export default function App() {
             <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartTimer={() => setCurrentScreen('timer')} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
-            <div ref={markTight} className={`group h-full px-4 pt-3 space-y-3 data-[tight]:space-y-2 has-[.install-tip]:space-y-2 has-[.install-tip]:pt-1 [@media(max-height:600px)]:has-[.install-tip]:space-y-1.5 [@media(max-height:640px)]:space-y-2 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
-              {/* When the "Add to your home screen" card shows, the list tightens so the card is never hidden by the menu */}
+            <div ref={markTight} className={`group h-full px-4 pt-3 pb-1 flex flex-col gap-2.5 data-[tight]:gap-1.5 has-[.install-tip]:gap-1.5 has-[.install-tip]:pt-1 [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
+              {/* The rows share the space there is, so with the "Add to your home screen" card or on a small phone nothing runs under the menu */}
               <h1 className="font-display text-[26px] [@media(max-height:640px)]:text-[22px] leading-tight text-amber-950 text-center">More</h1>
               {([
+                [BookOpen, 'Articles', "Drasta's writing on meditation", () => setMorePanel('articles')],
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
@@ -449,9 +452,9 @@ export default function App() {
                   key={title}
                   type="button"
                   onClick={open}
-                  className="w-full flex items-center gap-3 rounded-2xl p-3.5 group-has-[.install-tip]:py-2 [@media(max-height:640px)]:py-2 [@media(max-height:600px)]:group-has-[.install-tip]:py-1.5 glass-panel cursor-pointer text-left"
+                  className="w-full flex-1 max-h-[74px] flex items-center gap-3 rounded-2xl px-3.5 py-1.5 group-data-[tight]:py-1 glass-panel cursor-pointer text-left"
                 >
-                  <span className="w-10 h-10 [@media(max-height:600px)]:group-has-[.install-tip]:w-8 [@media(max-height:600px)]:group-has-[.install-tip]:h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
+                  <span className="w-10 h-10 group-data-[tight]:w-8 group-data-[tight]:h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
                     <Icon className="w-5 h-5 text-white" />
                   </span>
                   <span className="flex-1">

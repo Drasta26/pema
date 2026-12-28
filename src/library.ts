@@ -234,6 +234,9 @@ export const RESET_LINES = {
   plan: "We will do counted breathing.",
   in: "Breathe in.",
   out: "Breathe out.",
+  // Every other breath is shorter: "In, two, three, four", "Out, two ... six" (owner, 28 Dec)
+  inShort: "In.",
+  outShort: "Out.",
   two: "Two.",
   three: "Three.",
   four: "Four.",

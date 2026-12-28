@@ -7,7 +7,7 @@ const TEXT = 'space-y-2 text-[15px] [@media(max-height:620px)]:text-[14px] text-
 
 // One of Drasta's articles in full, one page at a time (no scrolling), with where it was first published.
 // Each page is filled to the space it really has on this screen, so a page never runs under the menu.
-export default function ArticleReader({ article, onBack }: { article: Article; onBack: () => void }) {
+export default function ArticleReader({ article, onBack, backLabel = 'All articles' }: { article: Article; onBack: () => void; backLabel?: string }) {
   const paragraphs = useMemo(() => [...(article.fullText || []), ...(article.references || [])], [article]);
   const area = useRef<HTMLDivElement>(null);
   const rulerTitle = useRef<HTMLDivElement>(null);
@@ -55,7 +55,7 @@ export default function ArticleReader({ article, onBack }: { article: Article; o
   );
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2">
-      <button type="button" onClick={onBack} className="shrink-0 self-start flex items-center gap-1 py-3 -my-3 pr-3 text-[13px] text-orange-700 cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> All articles</button>
+      <button type="button" onClick={onBack} className="shrink-0 self-start flex items-center gap-1 py-3 -my-3 pr-3 text-[13px] text-orange-700 cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> {backLabel}</button>
       <div ref={area} className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain">
         {i === 0 && <div className="pt-1 pb-2">{title}</div>}
         <div className={TEXT} aria-live="polite">
