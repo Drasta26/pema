@@ -115,4 +115,7 @@ test('the Mental SPA settles people in before the first step', async () => {
   assert.equal(SPA_OPENING_LINES[2], 'Now close your eyes.');
   assert.match(SPA_LINES[0][0], /^Rub your palms/);
   assert.equal(SPA_RECORDINGS.length, 16);
+  const { SPA_OPENING_STAND_INS } = await import('./spaLines.ts');
+  const { LINES } = await import('./library.ts');
+  for (const t of SPA_OPENING_STAND_INS) assert.ok(t === null || Object.values(LINES).some(l => l.t === t), 'stand-ins are recorded library lines');
 });

@@ -21,6 +21,8 @@ const COUNT_EVERY_MS = 900;
 // "In" and "Out" are one short word, so the counts follow at an even second
 const SHORT_COUNT_FROM_MS = 1000;
 const SHORT_COUNT_EVERY_MS = 950;
+// Where the word "out" starts in the "Breathe out." recording, just inside the gap before it (measured 28 Dec)
+const OUT_FROM_S = 0.55;
 const IN_COUNTS: Cue[] = ['two', 'three', 'four'];
 const OUT_COUNTS: Cue[] = ['two', 'three', 'four', 'five', 'six'];
 
@@ -62,10 +64,10 @@ export default function QuickReset({ onExit, onComplete }: QuickResetProps) {
     cueIds()
       .then(async map => {
         if (!alive.current && cue !== 'end') return null;
+        if (cue === 'outShort') return playLine(map.out, () => {}, { from: OUT_FROM_S });
         const line = await playLine(map[cue], () => {});
-        // Until the short word has been recorded, the longer one is said, so no breath goes by without its cue
-        const longer = cue === 'inShort' ? 'in' : cue === 'outShort' ? 'out' : null;
-        return line || !longer || !alive.current ? line : playLine(map[longer], () => {});
+        // If the short word cannot be fetched, the longer one is said, so no breath goes by without its cue
+        return line || cue !== 'inShort' || !alive.current ? line : playLine(map.in, () => {});
       })
       .then(line => { if (!line) return; if (!alive.current && cue !== 'end') { line.stop(); return; } speaking.current = line; })
       .catch(() => {});

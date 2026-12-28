@@ -84,8 +84,9 @@ function plainChain(ctx: AudioContext): AudioNode {
 }
 
 /** Starts a saved line. Resolves to null when the clip does not exist (the caller moves on).
+ *  from: start this many seconds into the recording (to say only its last word).
  *  natural: play as recorded (Ask's conversational answers), not as the background guiding voice. */
-export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean } = {}): Promise<PlayingLine | null> {
+export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean; from?: number } = {}): Promise<PlayingLine | null> {
   let stopped = false;
   const line: PlayingLine = { blocked: false, ended: false, seconds: 3, pause() {}, resume: async () => {}, stop() { stopped = true; } };
   const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
@@ -100,7 +101,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
     const buf = ctx ? await buffer(ctx, id) : null;
     if (!ctx || !buf || stopped) return false;
     let source: AudioBufferSourceNode | null = null;
-    let startedAt = 0, offset = 0;
+    let startedAt = 0, offset = opts.from ?? 0;
     const start = () => {
       source = ctx.createBufferSource();
       source.buffer = buf;
@@ -117,7 +118,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
       source = null;
     };
     line.blocked = false;
-    line.seconds = buf.duration / rate;
+    line.seconds = (buf.duration - offset) / rate;
     line.pause = () => { if (source) { offset += (ctx.currentTime - startedAt) * rate; halt(); } };
     line.resume = async () => { if (!source && !line.ended && !stopped) { await awakeContext(); start(); } };
     line.stop = () => { stopped = true; halt(); };
@@ -133,6 +134,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
     a.onended = finish;
     a.onerror = finish;
     a.src = url;
+    if (opts.from) a.currentTime = opts.from;
     // The same slightly deeper, quieter voice as the Web Audio path
     (a as any).preservesPitch = asRecorded;
     a.playbackRate = rate;

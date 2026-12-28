@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { MENTAL_SPA_OPENING, MENTAL_SPA_STEPS } from '../content';
-import { SPA_LINES, SPA_OPENING_LINES } from '../spaLines';
+import { SPA_LINES, SPA_OPENING_LINES, SPA_OPENING_STAND_INS } from '../spaLines';
 import { clipBlob, lineClipId } from '../voiceClips';
 import { playLine, type PlayingLine } from '../voicePlayer';
 
@@ -16,7 +16,11 @@ const loadSpaClips = () => (spaClips ??= (async () => {
   return null;
 })().catch(() => { spaClips = null; return null; }));
 // The opening's own clips, kept apart: if they are missing, its words are still on screen and the steps still speak
-const openingClips = () => Promise.all(SPA_OPENING_LINES.map(lineClipId)).then(ids => { ids.forEach(clipBlob); return ids; }).catch(() => [] as string[]);
+const openingClips = () => Promise.all(SPA_OPENING_LINES.map(async (text, i) => {
+  const id = await lineClipId(text);
+  const standIn = SPA_OPENING_STAND_INS[i];
+  return standIn && !(await clipBlob(id)) ? lineClipId(standIn) : id;
+})).catch(() => [] as string[]);
 // Settling in first (index 0), then the five steps
 const PARTS: { title: string; guidance: string; seconds: number; audio?: string }[] = [MENTAL_SPA_OPENING, ...MENTAL_SPA_STEPS];
 const SENTENCE_GAP_MS = 1400;
