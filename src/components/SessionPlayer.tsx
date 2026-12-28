@@ -21,7 +21,7 @@ interface SessionPlayerProps {
 
 // Silences between spoken lines are this much longer than the library's written pauses
 // The Om session: instruction, about three and a half minutes of chanting, then some quiet to sit with it
-const CHANT_SESSION_SECONDS = 385;
+const CHANT_SESSION_SECONDS = 320;
 // Seconds the last step of an Om session lasts before the closing words (most of it is silence after the chant)
 const CHANT_QUIET_STEP = 55;
 // A sleep wind-down dims the screen after this long without a touch
@@ -529,7 +529,7 @@ export default function SessionPlayer({
   // The breath count shows only while the words are about breathing; in a body scan, grounding, chanting or
   // rest step the circle just moves gently, with no numbers to follow. Box breathing's "Pause again for four" counts too
   const breathStep = pacing.type !== 'none' && (voiceLed || /breath|\bfor four\b/i.test(session.steps[currentStepIndex] || ''));
-  // Fixed practices (Om, humming breath, sleep wind-down from Practise) are not swapped for another mid-way
+  // Fixed practices (Om, sleep wind-down from Practise) are not swapped for another mid-way
   const canAdapt = !session.fixed && !chantSession;
 
   const chip = 'flex-auto flex items-center justify-center gap-1 min-h-10 [@media(max-height:600px)]:min-h-9 px-1 bg-white/50 border border-orange-100/60 text-[13px] text-stone-800 rounded-xl transition-all duration-300 cursor-pointer hover:bg-orange-50 disabled:opacity-50';

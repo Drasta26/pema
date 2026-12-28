@@ -15,6 +15,8 @@ test('a repeated session has the same steps, a new id and no chosen feeling', ()
 test('only entries that can really be repeated offer it', () => {
   assert.equal(repeatOf({ technique: 'Body scan', replay: toReplay(sleepSession()) }), 'session');
   assert.equal(repeatOf({ technique: 'Om chanting' }), 'om');
+  assert.equal(repeatOf({ technique: 'Om chanting', replay: toReplay(sleepSession()) }), 'om', 'never an older kept Om session');
+  assert.equal(repeatOf({ technique: 'Humming bee breath', replay: toReplay(sleepSession()) }), undefined, 'not offered for now');
   assert.equal(repeatOf({ technique: 'Silent timer' }), 'timer');
   assert.equal(repeatOf({ technique: 'Body scan' }), undefined, 'older personalised entries did not keep their steps');
   assert.equal(repeatOf({ technique: 'constructor' }), undefined);

@@ -41,9 +41,10 @@ test('the Om practice from the Practise page is built from approved lines, with 
   const s = omSession();
   assert.equal(s.techniqueName, 'Om chanting');
   assert.equal(s.breathPacing.type, 'none');
-  assert.equal(s.steps.length, 5);
-  assert.deepEqual(OM_PLAN.steps[3], ['u07']);
+  assert.equal(s.steps.length, 4);
+  assert.deepEqual(OM_PLAN.steps[2], ['u07']);
   assert.match(s.steps[0], /stop at any time/);
+  assert.match(s.steps[1], /say it silently/);
   for (const id of [...OM_PLAN.reflection, OM_PLAN.purpose, ...OM_PLAN.steps.flat(), ...OM_PLAN.exit]) assert.ok(LINES[id], id);
 });
 
@@ -137,30 +138,22 @@ test('session length: saved choice, read from the session, said in words; journe
   assert.equal(summarise([{ date: now.toISOString(), technique: 'A', minutes: 20 }, { date: now.toISOString(), technique: 'B' }], now).minutes, 25);
 });
 
-test('the humming bee breath is built from approved lines, with its cautions, and asks for five breaths at a time', async () => {
-  const { beeSession, BEE_PLAN, lengthen } = await import('./offlineSessions.ts');
-  const s = beeSession();
-  assert.equal(s.techniqueName, 'Humming bee breath');
-  assert.equal(s.durationText, 'Duration: 7 minutes');
-  assert.equal(s.steps.length, BEE_PLAN.steps.length);
-  for (const part of [s.stateReflection, s.purpose, s.exitInstructions, ...s.steps]) {
-    for (const line of spoken(part)) assert.ok(approved.has(line), `not an approved line: ${line}`);
-    assert.doesNotMatch(part, banned);
-  }
-  const all = s.steps.join(' ');
-  assert.ok(s.steps[0].includes(LINES.s08.t), 'step 1 says you can stop at any time');
-  // The cautions come before any humming with the hands up
-  const at = (id: string) => all.indexOf(LINES[id].t);
-  assert.ok(at('v04') > 0 && at('v04') < at('v10'), 'never press on the eyes, said before the rounds');
-  assert.ok(at('v08') > 0 && at('v08') < at('v10'), 'lower your hands if dizzy, said before the rounds');
-  assert.ok(at('v09') > 0, 'hands in the lap is offered as another way');
-  assert.doesNotMatch(all + s.purpose, /vagus|nitric|blood pressure|tinnitus|anxiety|stress relief/i, 'no health claims');
-  assert.equal((await lengthen(s, 20)).durationText, 'Duration: 7 minutes');
+test('the Om chant itself starts soon: a few short lines, then the owner\'s recording, and no humming', async () => {
+  const { omVoice, omSession } = await import('./offlineSessions.ts');
+  const { withOwnChant } = await import('./claudeService.ts');
+  const { OM_CHANT_ID } = await import('./voiceClips.ts');
+  const voice = (await withOwnChant(await omVoice()))!;
+  const all = [...voice.intro, ...voice.steps.flat()];
+  const first = all.findIndex(c => c.id === OM_CHANT_ID);
+  assert.ok(first > 0 && first <= 6, `the chant comes after ${first} lines`);
+  assert.ok(all.slice(0, first).every(c => c.pause <= 1), 'no long silences before the chant');
+  assert.equal(all.filter(c => c.id === OM_CHANT_ID).length, 3);
+  assert.doesNotMatch(omSession().steps.join(' '), /\bhum/i);
 });
 
 test("fixed practices from Practise carry no chosen feeling and are marked fixed", async () => {
-  const { omSession, beeSession, sleepSession } = await import("./offlineSessions");
-  for (const s of [omSession(), beeSession(), sleepSession(), sleepSession(20)]) assert.equal(s.fixed, true);
+  const { omSession, sleepSession } = await import("./offlineSessions");
+  for (const s of [omSession(), sleepSession(), sleepSession(20)]) assert.equal(s.fixed, true);
   assert.equal(offlineSession("Anxious / Overthinking").fixed, undefined);
 });
 
@@ -198,16 +191,14 @@ test('a change part-way fits the time left: no step of minutes, and no rush', as
   }
 });
 
-test('a change to the sleep wind-down adds bedtime lines only; the humming breath is left alone', async () => {
-  const { fitToTime, sleepSession, beeSession, SLEEP_PLAN_LONG } = await import('./offlineSessions.ts');
+test('a change to the sleep wind-down adds bedtime lines only', async () => {
+  const { fitToTime, sleepSession, SLEEP_PLAN_LONG } = await import('./offlineSessions.ts');
   const { LINES } = await import('./library.ts');
   const short = { ...sleepSession(), steps: sleepSession().steps.slice(0, 5) };
   const s = await fitToTime(short, 1100);
   assert.ok(s.steps.length > 5);
   const bedtime = SLEEP_PLAN_LONG.steps.flat().map(id => LINES[id].t);
   for (const step of s.steps) for (const line of step.split(/\s*\[pause \d+s\]\s*/).filter(Boolean)) assert.ok(bedtime.includes(line), line);
-  const bee = beeSession();
-  assert.equal(await fitToTime(bee, 1100), bee);
 });
 
 test('every spoken breath cue the circle follows says what the circle shows', async () => {

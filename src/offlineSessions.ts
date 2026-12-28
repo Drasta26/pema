@@ -77,7 +77,7 @@ function build(state: EmotionalState, plan: Plan, reflection = plan.reflection, 
   const s = assemble({
     detectedState: state, techniqueName: plan.name, reflection, purpose: plan.purpose, steps: plan.steps, exit: plan.exit,
     breathPacing: plan.pacing, enhancements: ENHANCEMENTS,
-  }, 16, minutes);
+  }, 16, minutes, Math.min(5, plan.steps.length));
   if (!s) throw new Error(`offline plan for ${state} is not valid`); // guarded by offlineSessions.test.ts
   return {
     id: `sess_local_${Date.now()}`, state, techniqueName: s.techniqueName, stateReflection: s.stateReflection, purpose: s.purpose,
@@ -86,36 +86,24 @@ function build(state: EmotionalState, plan: Plan, reflection = plan.reflection, 
 }
 
 // Om chanting from the Practise page: always the same approved lines, so it is built here with no AI request.
+// Owner (26 Dec): a bit of instruction first, then the actual chanting. The how-to is a few short lines, then
 // u07 "Now chant along with me." is followed by the owner's own recorded chant (withOwnChant in claudeService).
-export const OM_PLAN: Plan = { name: "Om chanting", reflection: ["r09"], purpose: "p14",
-  steps: [["s01", "s08", "s03"], ["u01", "u02"], ["u04", "u05"], ["u07"], ["u03"]], exit: ["c05", "c04"],
+export const OM_NAME = "Om chanting";
+export const OM_PLAN: Plan = { name: OM_NAME, reflection: ["r09"], purpose: "p14",
+  steps: [["s08", "u01"], ["u02", "u05"], ["u07"], ["v13"]], exit: ["c05", "c04"],
   pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
-export const OM_MINUTES = 6;
+export const OM_MINUTES = 5;
+const OM_HOW_TO_PAUSE = 1;   // the long practice pauses belong to the chant, not the how-to
 export function omSession(): MeditationSession {
   return { ...build("Neutral / Balanced", OM_PLAN, OM_PLAN.reflection, OM_MINUTES), fixed: true };
 }
 export async function omVoice(): Promise<SessionVoice | undefined> {
   try {
-    return { intro: await clipsFor([...OM_PLAN.reflection, OM_PLAN.purpose]), steps: await Promise.all(OM_PLAN.steps.map(clipsFor)), exit: await clipsFor(OM_PLAN.exit) };
-  } catch {
-    return undefined;
-  }
-}
-
-// Humming bee breath (Bhramari) from the Practise page (owner, 20 Dec): thumbs close the ears and two fingers rest
-// on the closed eyelids, then a soft hum on each breath out. Because the ears are closed, the voice gives the whole
-// instruction first and asks for five breaths at a time, so nobody has to hear a cue mid-hum. No AI request.
-export const BEE_NAME = "Humming bee breath";
-export const BEE_MINUTES = 7;
-export const BEE_PLAN: Plan = { name: BEE_NAME, reflection: ["r09"], purpose: "p16",
-  steps: [["v01", "s08"], ["v02", "v03", "v04"], ["v05", "v06", "v07"], ["v08", "v09"], ["v10"], ["v11"], ["v12"], ["b03", "v13"]],
-  exit: ["c05", "c04"], pacing: { inhale: 4, hold1: 0, exhale: 6, hold2: 0, type: "none" } };
-export function beeSession(): MeditationSession {
-  return { ...build("Neutral / Balanced", BEE_PLAN, BEE_PLAN.reflection, BEE_MINUTES), fixed: true };
-}
-export async function beeVoice(): Promise<SessionVoice | undefined> {
-  try {
-    return { intro: await clipsFor([...BEE_PLAN.reflection, BEE_PLAN.purpose]), steps: await Promise.all(BEE_PLAN.steps.map(clipsFor)), exit: await clipsFor(BEE_PLAN.exit) };
+    const brisk = (clips: VoiceClip[]) => clips.map(c => ({ ...c, pause: Math.min(c.pause, OM_HOW_TO_PAUSE) }));
+    const steps = await Promise.all(OM_PLAN.steps.map(clipsFor));
+    const after = steps.pop()!;
+    // The purpose line is on the screen but not spoken, so the chant starts sooner
+    return { intro: brisk(await clipsFor(OM_PLAN.reflection)), steps: [...steps.map(brisk), after], exit: await clipsFor(OM_PLAN.exit) };
   } catch {
     return undefined;
   }
@@ -163,11 +151,6 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
   if (minutes <= 5 || session.steps.length < 2) return session;
   // Om chanting has its own length; a sleep wind-down asked for at 10 or 20 minutes is the bedtime practice of that length
   if (session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
-  // The humming bee breath is a fixed practice too: asked for at 10 or 20 minutes, it is the seven-minute one
-  if (session.techniqueName === BEE_NAME) {
-    const voice = await beeVoice();
-    return { ...beeSession(), state: session.state, fixed: session.fixed, ...(voice ? { voice } : {}) };
-  }
   if (session.techniqueName === SLEEP_NAME) {
     const voice = await sleepVoice(minutes);
     return { ...sleepSession(minutes), state: session.state, fixed: session.fixed, ...(voice ? { voice } : {}) };
@@ -198,8 +181,8 @@ async function withBlocks(session: MeditationSession, from: string[][], count: n
 const STEP_SECONDS = 60;      // an added step is about a minute, as in the 10-minute session
 const SHORTEST_STEP = 40;     // enough to say a step's lines and leave some quiet
 export async function fitToTime(session: MeditationSession, secondsLeft: number): Promise<MeditationSession> {
-  // The chant and the humming breath have their own fixed shape
-  if (session.steps.length < 3 || session.techniqueName === BEE_NAME || session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
+  // The chant has its own fixed shape
+  if (session.steps.length < 3 || session.voice?.steps.some(st => st.some(c => c.id === OM_CHANT_ID))) return session;
   // The first step (settling in) is skipped after a change, so it takes no time
   const playing = session.steps.length - 1;
   const room = Math.max(1, Math.floor(secondsLeft / SHORTEST_STEP));
