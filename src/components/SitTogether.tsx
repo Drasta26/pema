@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, RefreshCw, Users } from 'lucide-react';
 import { unlockAudio } from '../audioUnlock';
-import { AFTER, AVATARS, BEFORE, messageText, nameOf, nextSit, OPENS_MIN, openingFor, phaseOf, sitEnd, testSit, VIDEOS, videoStart, WORDS, type Sit } from '../circle';
+import { AFTER, AVATARS, BEFORE, messageText, nameOf, nextSit, OPENS_MIN, openingClip, openingFor, phaseOf, sitEnd, testSit, VIDEOS, videoStart, WORDS, type Sit } from '../circle';
 import { call, CIRCLE_TESTS, type Seen } from '../circleClient';
 import { minutesPhrase, minutesSat, worthCounting } from '../sessionLength';
 import { clock, ringBell } from '../timer';
 import { playLine, type PlayingLine } from '../voicePlayer';
-import { lineClipId } from '../voiceClips';
 
 interface SitTogetherProps {
   // Called once when a sit ends, by itself or early: seconds actually sat and its length in minutes
@@ -19,7 +18,7 @@ const POLL_MS = 4000, QUIET_POLL_MS = 30000; // during the sit only the number o
 const SHOWN = 12;
 const some = (n: number) => Math.floor(Math.random() * n);
 const at = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-const day = (ms: number, now: number) => (new Date(ms).toDateString() === new Date(now).toDateString() ? 'Today' : 'Tomorrow');
+const day = (ms: number, now: number) => (new Date(ms).toDateString() === new Date(now).toDateString() ? 'Today' : new Date(ms).toLocaleDateString('en-GB', { weekday: 'long' }));
 
 const Face = ({ avatar, size = 'w-12 h-12 text-[24px]', mine = false }: { avatar: number; size?: string; mine?: boolean }) => (
   <span aria-hidden className={`${size} shrink-0 rounded-full flex items-center justify-center bg-white/80 shadow-sm ${mine ? 'ring-2 ring-orange-500' : ''}`}>{(AVATARS[avatar] ?? AVATARS[0])[0]}</span>
@@ -81,14 +80,14 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
     return () => { window.removeEventListener('pagehide', go); go(); };
   }, []);
 
-  // The opening: one bell, then the words in Drasta's voice once they are recorded (until then they are on screen)
+  // The opening: one bell, then the words in Drasta's voice, also shown on screen
   const opening = useRef<{ stop(): void } | null>(null);
   useEffect(() => {
     if (!sit || phase !== 'opening') return;
     const quiet = ringBell(1);
     let line: PlayingLine | null = null, gone = false;
     const t = window.setTimeout(() => {
-      lineClipId(openingFor(sit)).then(c => (gone ? null : playLine(c, () => {}))).then(l => { if (gone) l?.stop(); else line = l; }).catch(() => {});
+      playLine(openingClip(sit), () => {}).then(l => { if (gone) l?.stop(); else line = l; }).catch(() => {});
     }, 3500);
     opening.current = { stop: () => { gone = true; window.clearTimeout(t); quiet(); line?.stop(); } };
     return () => opening.current?.stop();
@@ -139,7 +138,7 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
   );
 
   if (!sit) {
-    const sits = [nextSit(30, now), nextSit(60, now), ...(CIRCLE_TESTS ? [testSit(now)] : [])];
+    const sits = [...[nextSit(30, now), nextSit(60, now)].sort((a, b) => a.start - b.start), ...(CIRCLE_TESTS ? [testSit(now)] : [])];
     return (
       <div className="h-full px-4 py-2 [@media(max-height:620px)]:py-0 flex flex-col animate-fade-in">
         {back}

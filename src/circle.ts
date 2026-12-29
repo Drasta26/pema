@@ -7,10 +7,10 @@ export const INTRO_S = 15;     // Drasta's opening words, before the video
 export const AFTER_MIN = 5;    // to share how it was, before everything is wiped
 export const MAX_SITTERS = 100;
 
-// UK times. The two lengths never overlap
-export const TIMES: { minutes: 30 | 60; at: string[] }[] = [
-  { minutes: 30, at: ["07:30", "13:00", "21:00"] },
-  { minutes: 60, at: ["06:00", "19:00"] },
+// Two sits a week, UK time (owner, 29 Dec 2026). day: 1 = Monday
+export const TIMES: { minutes: 30 | 60; day: number; at: string }[] = [
+  { minutes: 60, day: 1, at: "05:30" },
+  { minutes: 30, day: 3, at: "20:30" },
 ];
 export const VIDEOS: Record<number, string> = { 30: "uh7diEofybI", 60: "RSdBkMhAwMU" };
 export const TEST_MINUTES = 2; // a short sit, only where the server allows tests
@@ -33,9 +33,12 @@ const OPENINGS = [
   "Let's sit together in stillness for the next",
   "Let's come home to the breath for the next",
 ];
-/** The opening words: everyone in a sit hears the same ones, and they change from sit to sit. */
-export const openingFor = (sit: Sit): string =>
-  `${OPENINGS[Math.floor(sit.start / 3_600_000) % OPENINGS.length]} ${sit.minutes === 60 ? "hour" : sit.minutes === 30 ? "half an hour" : "few minutes"}.`;
+/** The opening words: everyone in a sit hears the same ones, and they change from week to week. */
+const which = (sit: Sit) => Math.floor(sit.start / (sit.minutes === TEST_MINUTES ? 60_000 : 7 * 86_400_000)) % OPENINGS.length;
+// A test sit says "half an hour", so the real words can be heard
+export const openingFor = (sit: Sit): string => `${OPENINGS[which(sit)]} ${sit.minutes === 60 ? "hour" : "half an hour"}.`;
+/** The same words in Drasta's voice (his ElevenLabs clone, recorded 29 Dec 2026): public/audio/circle-1-30.mp3 and so on. */
+export const openingClip = (sit: Sit): string => `circle-${which(sit) + 1}-${sit.minutes === 60 ? 60 : 30}`;
 
 export interface Sit { id: string; minutes: number; start: number }
 export type Phase = "early" | "gather" | "opening" | "sit" | "share" | "closed";
@@ -68,9 +71,10 @@ function ukTime(year: number, month: number, day: number, hhmm: string): number 
 /** The sit of this length that is on now or comes next. */
 export function nextSit(minutes: 30 | 60, now: number): Sit {
   const [y, m, d] = ukParts(now);
-  const at = TIMES.find(t => t.minutes === minutes)!.at;
+  const t = TIMES.find(x => x.minutes === minutes)!;
   // Once a sit has ended there is nothing left to join, so the next one is offered
-  return [-1, 0, 1, 2].flatMap(day => at.map(t => makeSit(minutes, ukTime(y, m, d + day, t)))).find(s => now < sitEnd(s))!;
+  return [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].filter(n => new Date(Date.UTC(y, m, d + n)).getUTCDay() === t.day)
+    .map(n => makeSit(minutes, ukTime(y, m, d + n, t.at))).find(s => now < sitEnd(s))!;
 }
 
 /** A test sit starts on a whole minute, 30 to 90 seconds away, so two windows land in the same one. */
@@ -84,6 +88,5 @@ export function openSit(id: unknown, now: number, tests = false): Sit | null {
   if (sit.minutes === TEST_MINUTES ? !tests : !TIMES.some(t => t.minutes === sit.minutes)) return null;
   if (["early", "closed"].includes(phaseOf(sit, now))) return null;
   if (sit.minutes === TEST_MINUTES) return sit;
-  const [y, mo, d] = ukParts(sit.start);
-  return TIMES.find(t => t.minutes === sit.minutes)!.at.some(t => ukTime(y, mo, d, t) === sit.start) ? sit : null;
+  return nextSit(sit.minutes as 30 | 60, sit.start).start === sit.start ? sit : null;
 }
