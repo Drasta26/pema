@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, Check, Users } from 'lucide-react';
 import { unlockAudio } from '../audioUnlock';
-import { AFTER, AVATARS, BEFORE, messageText, nameOf, nextSit, OPENS_MIN, openingClip, openingFor, phaseOf, sitEnd, testSit, VIDEOS, videoStart, WORDS, type Sit } from '../circle';
+import { CIRCLE_NAME, nextSit, OPENS_MIN, openingClip, openingFor, phaseOf, REACTIONS, sitEnd, testSit, VIDEOS, videoStart, type Sit } from '../circle';
 import { call, CIRCLE_TESTS, type Seen } from '../circleClient';
 import { minutesPhrase, minutesSat, worthCounting } from '../sessionLength';
 import { clock, ringBell } from '../timer';
@@ -15,30 +15,23 @@ interface SitTogetherProps {
 }
 
 const POLL_MS = 4000, QUIET_POLL_MS = 30000; // during the sit only the number of people changes
-const SHOWN = 12;
-const some = (n: number) => Math.floor(Math.random() * n);
 const at = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const day = (ms: number, now: number) => (new Date(ms).toDateString() === new Date(now).toDateString() ? 'Today' : new Date(ms).toLocaleDateString('en-GB', { weekday: 'long' }));
 
-const Face = ({ avatar, size = 'w-12 h-12 text-[24px]', mine = false }: { avatar: number; size?: string; mine?: boolean }) => (
-  <span aria-hidden className={`${size} shrink-0 rounded-full flex items-center justify-center bg-white/80 shadow-sm ${mine ? 'ring-2 ring-orange-500' : ''}`}>{(AVATARS[avatar] ?? AVATARS[0])[0]}</span>
-);
-
-// Sit together (owner, 28 Dec 2026): a waiting room with avatars and ready-made messages, Drasta's opening words, his
-// 30-minute or 1-hour video at the same point for everyone, then a few minutes to share how it was. Nothing is typed.
+// Sit together (owner, 28-29 Dec 2026): people gather at a set time, hear Drasta's opening words, sit with his video at the
+// same point for everyone, then choose an emoji about it. They see totals only: nobody is shown to, or can address, another.
 export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps) {
-  const [me, setMe] = useState(() => ({ avatar: some(AVATARS.length), word: some(WORDS.length) }));
   const [sit, setSit] = useState<Sit | null>(null);
   const [now, setNow] = useState(Date.now);
   const [seen, setSeen] = useState<Seen | null>(null);
   const [alone, setAlone] = useState(false);  // the group could not be reached: the sit still runs by the clock
-  const [note, setNote] = useState('');
+  const [mine, setMine] = useState<number | null>(null); // the emoji chosen
+  const [missed, setMissed] = useState(false);
   const [satFor, setSatFor] = useState<number | null>(null);
   const id = useRef<string | null>(null);
   const skew = useRef(0);        // the server's clock less this device's, so everyone starts together
   const began = useRef<number | null>(null);
   const counted = useRef(false);
-  const saidAt = useRef(0);
   const phase = sit ? phaseOf(sit, now) : 'early';
 
   useEffect(() => {
@@ -52,18 +45,18 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
     unlockAudio();
     setSit(s);
     try {
-      const r = await call('join', { sit: s.id, ...me });
+      const r = await call('join', { sit: s.id });
       id.current = r.id!;
       take(r);
     } catch { setAlone(true); }
   };
 
-  // Hears about the others: often while people talk, seldom during the sit
+  // Hears about the others: often while people gather, seldom during the sit
   useEffect(() => {
     if (!sit || phase === 'closed') return;
     const t = window.setInterval(async () => {
       try {
-        if (!id.current) { const r = await call('join', { sit: sit.id, ...me }); id.current = r.id!; take(r); }
+        if (!id.current) { const r = await call('join', { sit: sit.id }); id.current = r.id!; take(r); }
         else take(await call('here', { sit: sit.id, id: id.current }));
       } catch { setAlone(true); }
     }, phase === 'sit' ? QUIET_POLL_MS : POLL_MS);
@@ -122,12 +115,12 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sit, phase]);
 
-  const say = async (m: number) => {
+  const feel = async (r: number) => {
     if (!sit || !id.current) return;
-    if (Date.now() - saidAt.current < 3000) { setNote('One moment between messages.'); return; }
-    saidAt.current = Date.now();
-    setNote('');
-    try { take(await call('say', { sit: sit.id, id: id.current, m })); } catch { setNote('That did not go through. Please try again.'); }
+    const before = mine;
+    setMine(r);
+    setMissed(false);
+    try { take(await call('feel', { sit: sit.id, id: id.current, r })); } catch { setMine(before); setMissed(true); }
   };
   const exit = () => { count(now); onExit(); };
 
@@ -144,15 +137,8 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
         {back}
         <div className="flex-1 min-h-0 flex flex-col justify-evenly gap-2">
           <div className="text-center">
-            <h1 className="font-display text-[26px] [@media(max-height:620px)]:text-[22px] text-amber-950">Sit together</h1>
-            <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Meditate with others, guided by Drasta. Greet each other first, share how it was after.</p>
-          </div>
-          <div className="glass-panel rounded-2xl px-3 py-2 flex items-center gap-3">
-            <Face avatar={me.avatar} />
-            <span className="flex-1 min-w-0"><span className="block text-[12px] text-stone-500">You appear as</span><span id="my-name" className="block font-display text-[18px] max-[340px]:text-[16px] leading-tight text-stone-900">{nameOf(me.word, me.avatar)}</span></span>
-            <button type="button" onClick={() => setMe(m => ({ avatar: (m.avatar + 1 + some(AVATARS.length - 1)) % AVATARS.length, word: some(WORDS.length) }))} className="flex items-center gap-1 px-3 min-h-10 rounded-xl border border-orange-200 text-[13px] text-orange-700 bg-white/50 cursor-pointer">
-              <RefreshCw className="w-3.5 h-3.5" /> Change
-            </button>
+            <h1 className="font-display text-[26px] [@media(max-height:620px)]:text-[22px] text-amber-950">{CIRCLE_NAME}</h1>
+            <p className="text-[14px] text-stone-600 [@media(max-height:620px)]:hidden">Meditate at the same time as others, guided by Drasta.</p>
           </div>
           <div className="space-y-2">
             {sits.map(s => {
@@ -170,22 +156,21 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
               );
             })}
           </div>
-          <p className="text-[12px] text-stone-600 text-center">Nobody can type or see who you are. Messages are chosen from a list and wiped when the group closes. The video plays from YouTube.</p>
+          <p className="text-[12px] text-stone-600 text-center">Others only see how many are sitting. Nobody sees who you are, and the count is wiped when the sit closes. The video plays from YouTube.</p>
         </div>
       </div>
     );
   }
 
-  const people = seen?.people ?? [];
-  const others = Math.max(0, people.length - 1);
-  const withYou = alone && !seen ? 'You are sitting on your own just now' : others === 0 ? 'You are the first here' : `${people.length} of you here`;
+  const here = seen?.here ?? 0;
+  const together = here > 1 ? `${here} sitting together` : alone && !seen ? 'Sitting on your own just now' : 'You are the first here';
 
   if (phase === 'opening') {
     return (
       <div className="h-full px-6 flex flex-col items-center justify-center gap-6 text-center animate-fade-in">
-        <Face avatar={me.avatar} size="w-20 h-20 text-[40px]" mine />
+        <span aria-hidden className="w-20 h-20 rounded-full bg-white/80 shadow-sm flex items-center justify-center text-[40px]">🪷</span>
         <p id="opening-words" className="font-display text-[26px] leading-snug text-amber-950">{openingFor(sit)}</p>
-        <p className="text-[14px] text-stone-600">{others ? `${people.length} of you, together` : 'Settle in and close your eyes when you are ready'}</p>
+        <p className="text-[14px] text-stone-600">{here > 1 ? together : 'Settle in and close your eyes when you are ready'}</p>
       </div>
     );
   }
@@ -196,8 +181,8 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
         <Video sit={sit} now={now} />
         <div>
           <span role="timer" aria-label="Time left" className="block font-display text-[34px] text-orange-700 tabular-nums">{clock((sitEnd(sit) - now) / 1000)}</span>
-          <p className="text-[14px] text-stone-700">{people.length > 1 ? `${people.length} of you sitting together` : 'Sitting quietly'}</p>
-          <p className="text-[12px] text-stone-500 mt-1">If the video has not started, tap play. Messages open again afterwards.</p>
+          <p className="text-[14px] text-stone-700">{here > 1 ? together : 'Sitting quietly'}</p>
+          <p className="text-[12px] text-stone-500 mt-1">If the video has not started, tap play.</p>
         </div>
         <button type="button" onClick={exit} className="mx-auto px-6 min-h-11 rounded-2xl border border-stone-300/70 bg-white/40 text-[15px] text-stone-700 cursor-pointer">Leave quietly</button>
       </div>
@@ -210,53 +195,56 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
         <div className="w-16 h-16 rounded-full mood-chip-on flex items-center justify-center shadow-lg"><Check className="w-8 h-8 text-white" /></div>
         <div className="space-y-2">
           <h1 className="font-display text-[26px] text-amber-950">Thank you for sitting together</h1>
-          <p className="text-[16px] text-stone-700">The group has closed and its messages are wiped.</p>
+          <p className="text-[16px] text-stone-700">This sit has closed and its count is wiped.</p>
         </div>
         <button type="button" onClick={onExit} className="futuristic-btn w-full h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer">Back to home</button>
       </div>
     );
   }
 
-  // Before (gather) and after (share): who is here, what was said, and the messages to choose from
-  const before = phase === 'gather' || phase === 'early';
-  const words = before ? BEFORE : AFTER;
-  const said = (seen?.said ?? []).filter(s => (s.m >= 10) !== before);
+  const help = <button type="button" onClick={onHelp} className="min-h-10 pl-3 text-[13px] text-stone-600 underline underline-offset-2 cursor-pointer">Need to talk to someone?</button>;
+  if (phase !== 'share') {
+    return (
+      <div className="h-full px-4 py-1 flex flex-col animate-fade-in">
+        <div className="shrink-0 flex items-center justify-between">{back}{help}</div>
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-evenly text-center">
+          <div>
+            <p className="text-[15px] text-stone-700">Starting in</p>
+            <span role="timer" className="block font-display text-[56px] leading-tight text-orange-700 tabular-nums">{clock((sit.start - now) / 1000)}</span>
+          </div>
+          <div className="glass-panel rounded-3xl px-8 py-5">
+            <Users className="w-6 h-6 mx-auto text-orange-600" />
+            <p id="here" aria-live="polite" className="mt-1 font-display text-[22px] text-amber-950">{together}</p>
+          </div>
+          <p className="text-[15px] text-stone-700">{alone ? "Can't reach the group just now. You can still sit: it starts on time." : 'Sit comfortably. It begins by itself, with a bell.'}</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-full px-4 py-1 flex flex-col gap-2 animate-fade-in">
-      <div className="shrink-0 flex items-center justify-between">{back}
-        <button type="button" onClick={onHelp} className="min-h-10 pl-3 text-[13px] text-stone-600 underline underline-offset-2 cursor-pointer">Need to talk to someone?</button>
+    <div className="h-full px-4 py-1 flex flex-col animate-fade-in">
+      <div className="shrink-0 flex items-center justify-between">{back}{help}</div>
+      <div className="flex-1 min-h-0 flex flex-col justify-evenly text-center">
+        <div>
+          <h1 className="font-display text-[26px] text-amber-950">{satFor ? `You sat for ${minutesPhrase(satFor)}` : 'The sit has ended'}</h1>
+          <p className="text-[15px] text-stone-700">{seen ? 'How was the meditation?' : 'Well done.'}</p>
+        </div>
+        {seen && (
+          <div className="grid grid-cols-5 gap-1.5">
+            {REACTIONS.map(([emoji, label], i) => (
+              <button key={label} type="button" aria-pressed={mine === i} aria-label={`${label}, ${seen.felt[i] ?? 0}`} onClick={() => feel(i)}
+                className={`min-w-0 min-h-24 rounded-2xl border flex flex-col items-center justify-center cursor-pointer ${mine === i ? 'border-orange-500 bg-white shadow-md' : 'border-orange-100 bg-white/60'}`}>
+                <span aria-hidden className="text-[28px] leading-tight">{emoji}</span>
+                <span className="text-[11px] text-stone-600">{label}</span>
+                <span className="font-display text-[18px] text-orange-700 tabular-nums">{seen.felt[i] || '\u00a0'}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <p role="status" className="min-h-5 text-[13px] text-stone-600">{missed ? 'That did not go through. Please try again.' : mine !== null ? 'Thank you. Only the totals are shown.' : ''}</p>
       </div>
-      <div className="shrink-0 text-center">
-        <h1 className="font-display text-[22px] text-amber-950">{before ? <>Starting in <span role="timer" className="tabular-nums">{clock((sit.start - now) / 1000)}</span></> : satFor ? `You sat for ${minutesPhrase(satFor)}` : 'How was it?'}</h1>
-        <p className="flex items-center justify-center gap-1 text-[13px] text-stone-600"><Users className="w-3.5 h-3.5" /> {withYou}</p>
-      </div>
-      <div className="shrink-0 flex flex-wrap justify-center gap-1.5" aria-label="People here">
-        {(people.length ? people : [{ n: -1, ...me }]).slice(0, SHOWN).map(p => (
-          <span key={p.n} title={nameOf(p.word, p.avatar)}><Face avatar={p.avatar} size="w-9 h-9 text-[18px]" mine={p.n === seen?.me || p.n === -1} /><span className="sr-only">{nameOf(p.word, p.avatar)}</span></span>
-        ))}
-        {people.length > SHOWN && <span className="w-9 h-9 rounded-full bg-white/60 flex items-center justify-center text-[12px] text-stone-700">+{people.length - SHOWN}</span>}
-      </div>
-      {/* Newest at the bottom; older messages slip out at the top, so nothing scrolls */}
-      <div role="log" aria-live="polite" className="flex-1 min-h-0 overflow-hidden flex flex-col justify-end gap-1.5 px-1 py-0.5">
-        {alone && <p className="text-center text-[13px] text-stone-600">Can't reach the group just now. You can still sit: it starts on time.</p>}
-        {!said.length && !alone && <p className="my-auto text-center text-[14px] text-stone-500">{before ? 'Say hello while you wait' : 'Tap below to share how it was'}</p>}
-        {said.slice(-12).map(s => {
-          const mine = s.who === seen?.me;
-          return (
-            <div key={s.n} className={`shrink-0 flex items-center gap-2 ${mine ? 'flex-row-reverse' : ''}`}>
-              <Face avatar={s.avatar} size="w-7 h-7 text-[14px]" mine={mine} />
-              <span className={`rounded-2xl px-3 py-1 text-[14px] ${mine ? 'mood-chip-on text-white' : 'bg-white/80 text-stone-900'}`}>{!mine && <span className="text-[11px] text-stone-500 mr-1.5">{nameOf(s.word, s.avatar)}</span>}{messageText(s.m)}</span>
-            </div>
-          );
-        })}
-      </div>
-      <p role="status" className="shrink-0 h-4 text-center text-[12px] text-stone-600">{note}</p>
-      <div className="shrink-0 grid grid-cols-2 gap-1.5 pb-1">
-        {words.map((w, i) => (
-          <button key={w} type="button" disabled={alone && !seen} onClick={() => say(before ? i : i + 10)} className="min-h-10 px-2 rounded-xl bg-white/70 border border-orange-100 text-[13px] text-stone-900 cursor-pointer disabled:opacity-50">{w}</button>
-        ))}
-      </div>
-      {!before && <button type="button" onClick={exit} className="shrink-0 futuristic-btn w-full min-h-11 mb-1 rounded-2xl font-display text-[16px] text-white cursor-pointer">Finish</button>}
+      <button type="button" onClick={exit} className="shrink-0 futuristic-btn w-full min-h-12 mb-1 rounded-2xl font-display text-[17px] text-white cursor-pointer">Finish</button>
     </div>
   );
 }

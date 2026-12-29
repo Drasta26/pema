@@ -1,10 +1,10 @@
 // Sit together: a group meditation at set times (owner, 28 Dec 2026). Shared by the app and the small server
-// behind it (relay/circle.ts). Nobody can type anything: the avatar, the name and every message are chosen from
-// the lists below and travel as numbers, so no personal details and no free text ever reach other people.
+// behind it (relay/circle.ts). People never see or address each other (owner, 29 Dec, after the Online Safety Act
+// check): they see how many are sitting, and afterwards how many chose each emoji about the meditation. Totals only.
 export const CIRCLE_NAME = "Sit together";
 export const OPENS_MIN = 10;   // the waiting room opens this long before the start
 export const INTRO_S = 15;     // Drasta's opening words, before the video
-export const AFTER_MIN = 5;    // to share how it was, before everything is wiped
+export const AFTER_MIN = 5;    // for the emoji, before everything is wiped
 export const MAX_SITTERS = 100;
 
 // Two sits a week, UK time (owner, 29 Dec 2026). day: 1 = Monday
@@ -15,17 +15,8 @@ export const TIMES: { minutes: 30 | 60; day: number; at: string }[] = [
 export const VIDEOS: Record<number, string> = { 30: "uh7diEofybI", 60: "RSdBkMhAwMU" };
 export const TEST_MINUTES = 2; // a short sit, only where the server allows tests
 
-export const AVATARS = [
-  ["🪷", "Lotus"], ["🌙", "Moon"], ["🌊", "Ocean"], ["🌿", "Leaf"], ["🕊️", "Dove"], ["🌄", "Sunrise"],
-  ["⭐", "Star"], ["🦋", "Butterfly"], ["🐘", "Elephant"], ["🐢", "Turtle"], ["🌻", "Sunflower"], ["🏔️", "Mountain"],
-] as const;
-export const WORDS = ["Calm", "Gentle", "Quiet", "Kind", "Bright", "Warm", "Still", "Happy"];
-export const nameOf = (word: number, avatar: number) => `${WORDS[word] ?? WORDS[0]} ${(AVATARS[avatar] ?? AVATARS[0])[1]}`;
-
-export const BEFORE = ["Namaste 🙏", "Hello everyone", "Good to sit with you", "My first time here", "Ready to begin", "Have a peaceful sit"];
-export const AFTER = ["Thank you 🙏", "Feeling calm", "Feeling lighter", "My mind was busy", "It was hard today", "See you next time"];
-/** Messages travel as one number: 0-5 before the sit, 10-15 after it. */
-export const messageText = (m: number): string | undefined => (m >= 10 ? AFTER[m - 10] : BEFORE[m]);
+/** One emoji about the meditation, after it ends. It travels as its place in this list. */
+export const REACTIONS = [["🙏", "Thanks"], ["😌", "Calming"], ["✨", "Uplifting"], ["❤️", "Loved it"], ["👍", "Good"]] as const;
 
 const OPENINGS = [
   "Let's explore the inner world for the next",

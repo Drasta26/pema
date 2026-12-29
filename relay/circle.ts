@@ -1,7 +1,7 @@
-// The small server behind "Sit together" (src/circle.ts). It keeps, for one sit at a time, which avatars are
-// there and which ready-made messages were tapped, all as numbers, and wipes them when the sit closes. It never
-// stores a name, an address (IP), or any typed words: there is nowhere in PeMA to type them.
-import { AVATARS, WORDS, BEFORE, AFTER, MAX_SITTERS, openSit, phaseOf, closes, type Sit } from "../src/circle";
+// The small server behind "Sit together" (src/circle.ts). For one sit at a time it keeps a random id for each
+// person, when their app was last heard from and the emoji they chose, and wipes it all when the sit closes. It
+// answers with totals only, and never stores a name, an address (IP) or any words.
+import { REACTIONS, MAX_SITTERS, openSit, phaseOf, closes, type Sit } from "../src/circle";
 
 /** The few database calls needed, so the same code runs on Cloudflare D1 and in tests. */
 export interface Db {
@@ -9,14 +9,10 @@ export interface Db {
   run(sql: string, ...args: (string | number)[]): Promise<void>;
 }
 const TABLES = [
-  "CREATE TABLE IF NOT EXISTS sitters (n INTEGER PRIMARY KEY AUTOINCREMENT, sit TEXT NOT NULL, ends INTEGER NOT NULL, id TEXT NOT NULL, avatar INTEGER NOT NULL, word INTEGER NOT NULL, seen INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS sitters (id TEXT PRIMARY KEY, sit TEXT NOT NULL, ends INTEGER NOT NULL, seen INTEGER NOT NULL, r INTEGER)",
   "CREATE INDEX IF NOT EXISTS sitters_sit ON sitters (sit)",
-  "CREATE TABLE IF NOT EXISTS says (n INTEGER PRIMARY KEY AUTOINCREMENT, sit TEXT NOT NULL, ends INTEGER NOT NULL, who INTEGER NOT NULL, m INTEGER NOT NULL, at INTEGER NOT NULL)",
-  "CREATE INDEX IF NOT EXISTS says_sit ON says (sit)",
 ];
-const GONE_MS = 75_000;      // not heard from for this long: no longer shown as sitting
-const SAY_EVERY_MS = 3_000;
-const SAY_MAX = 20;          // messages from one person in one sit
+const GONE_MS = 75_000;      // not heard from for this long: no longer counted as sitting
 
 const whole = (v: unknown, below: number): number | null => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < below ? v as number : null);
 export interface Answer { status: number; body: Record<string, unknown> }
@@ -32,13 +28,12 @@ const setUp = (db: Db) => {
 export async function wipe(db: Db, now: number): Promise<void> {
   await setUp(db);
   await db.run("DELETE FROM sitters WHERE ends < ?", now);
-  await db.run("DELETE FROM says WHERE ends < ?", now);
 }
 
-async function view(db: Db, sit: Sit, me: number, now: number): Promise<Answer> {
-  const people = await db.all("SELECT n, avatar, word FROM sitters WHERE sit = ? AND seen > ? ORDER BY n", sit.id, now - GONE_MS);
-  const said = await db.all("SELECT s.n, s.m, p.avatar, p.word, s.who FROM says s JOIN sitters p ON p.n = s.who WHERE s.sit = ? ORDER BY s.n DESC LIMIT 30", sit.id);
-  return { status: 200, body: { now, me, people, said: said.reverse() } };
+async function view(db: Db, sit: Sit, now: number): Promise<Answer> {
+  const [{ c }] = await db.all("SELECT COUNT(*) AS c FROM sitters WHERE sit = ? AND seen > ?", sit.id, now - GONE_MS);
+  const rows = await db.all("SELECT r, COUNT(*) AS c FROM sitters WHERE sit = ? AND r IS NOT NULL GROUP BY r", sit.id);
+  return { status: 200, body: { now, here: c, felt: REACTIONS.map((_, i) => rows.find(x => x.r === i)?.c ?? 0) } };
 }
 
 export async function handleCircle(db: Db, what: string, body: any, now: number, tests = false): Promise<Answer> {
@@ -47,34 +42,28 @@ export async function handleCircle(db: Db, what: string, body: any, now: number,
   await wipe(db, now);
 
   if (what === "join") {
-    const avatar = whole(body.avatar, AVATARS.length), word = whole(body.word, WORDS.length);
-    if (avatar === null || word === null) return no(400, "bad request");
     const [{ c }] = await db.all("SELECT COUNT(*) AS c FROM sitters WHERE sit = ? AND seen > ?", sit.id, now - GONE_MS);
     if (c >= MAX_SITTERS) return no(409, "full");
     const id = crypto.randomUUID();
-    await db.run("INSERT INTO sitters (sit, ends, id, avatar, word, seen) VALUES (?, ?, ?, ?, ?, ?)", sit.id, closes(sit), id, avatar, word, now);
-    const [{ n }] = await db.all("SELECT n FROM sitters WHERE id = ?", id);
-    const v = await view(db, sit, n, now);
+    await db.run("INSERT INTO sitters (id, sit, ends, seen) VALUES (?, ?, ?, ?)", id, sit.id, closes(sit), now);
+    const v = await view(db, sit, now);
     return { ...v, body: { ...v.body, id } };
   }
 
-  // Only the person's own app knows this id; others see a plain number
-  const [who] = typeof body.id === "string" ? await db.all("SELECT n FROM sitters WHERE id = ? AND sit = ?", body.id, sit.id) : [];
+  // Only the person's own app knows this id
+  const [who] = typeof body.id === "string" ? await db.all("SELECT id FROM sitters WHERE id = ? AND sit = ?", body.id, sit.id) : [];
   if (!who) return no(403, "join first");
   if (what === "leave") {
-    await db.run("UPDATE sitters SET seen = 0 WHERE n = ?", who.n);
+    await db.run("UPDATE sitters SET seen = 0 WHERE id = ?", who.id);
     return { status: 200, body: {} };
   }
-  if (what === "say") {
-    const phase = phaseOf(sit, now);
-    const m = phase === "gather" ? whole(body.m, BEFORE.length) : phase === "share" ? whole(body.m - 10, AFTER.length) : null;
-    if (m === null) return no(400, "not now");
-    const [last] = await db.all("SELECT COUNT(*) AS c, MAX(at) AS at FROM says WHERE who = ?", who.n);
-    if (last.c >= SAY_MAX || (last.at && now - last.at < SAY_EVERY_MS)) return no(429, "slow down");
-    await db.run("INSERT INTO says (sit, ends, who, m, at) VALUES (?, ?, ?, ?, ?)", sit.id, closes(sit), who.n, phase === "share" ? m + 10 : m, now);
+  if (what === "feel") {
+    const r = phaseOf(sit, now) === "share" ? whole(body.r, REACTIONS.length) : null;
+    if (r === null) return no(400, "not now");
+    await db.run("UPDATE sitters SET r = ? WHERE id = ?", r, who.id); // one each; a new choice replaces the last
   } else if (what !== "here") return no(404, "not found");
-  await db.run("UPDATE sitters SET seen = ? WHERE n = ?", now, who.n);
-  return view(db, sit, who.n, now);
+  await db.run("UPDATE sitters SET seen = ? WHERE id = ?", now, who.id);
+  return view(db, sit, now);
 }
 
 // ---- Cloudflare Worker, with a D1 database bound as DB ----

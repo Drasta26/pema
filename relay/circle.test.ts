@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { handleCircle, wipe, type Db } from "./circle";
-import { makeSit, nextSit, openSit, phaseOf, testSit, sitEnd, closes, openingClip, openingFor, messageText, BEFORE, AFTER, TIMES } from "../src/circle";
-import { detectCrisis } from "../src/safety";
+import { makeSit, nextSit, openSit, phaseOf, testSit, sitEnd, closes, openingClip, openingFor, REACTIONS, TIMES } from "../src/circle";
 
 const fresh = (): Db => {
   const s = new DatabaseSync(":memory:");
@@ -38,48 +37,43 @@ test("only real, open sits are accepted; test sits only where allowed", () => {
   assert.equal(openSit(t.id, sit.start, true)?.id, t.id);
 });
 
-test("people see each other's avatars and ready-made messages, never each other's private id", async () => {
-  const db = fresh(), at = sit.start - 5 * MIN;
-  const a = (await handleCircle(db, "join", { sit: sit.id, avatar: 0, word: 1 }, at)).body as any;
-  const b = (await handleCircle(db, "join", { sit: sit.id, avatar: 2, word: 3 }, at + 1)).body as any;
-  assert.equal(b.people.length, 2);
-  assert.equal((await handleCircle(db, "say", { sit: sit.id, id: a.id, m: 0 }, at + 2)).status, 200);
-  const seen = await handleCircle(db, "here", { sit: sit.id, id: b.id }, at + 3);
-  assert.deepEqual((seen.body as any).said.map((s: any) => [s.m, s.avatar, s.who]), [[0, 0, a.me]]);
-  assert.ok(!JSON.stringify(seen.body).includes(a.id));
+test("people get totals only: never each other's id, or who chose what", async () => {
+  const db = fresh(), at = sit.start - 5 * MIN, later = sitEnd(sit) + MIN;
+  const a = (await handleCircle(db, "join", { sit: sit.id }, at)).body as any;
+  const b = (await handleCircle(db, "join", { sit: sit.id }, at + 1)).body as any;
+  assert.equal(b.here, 2);
+  assert.equal((await handleCircle(db, "feel", { sit: sit.id, id: a.id, r: 1 }, later)).status, 200);
+  const seen = (await handleCircle(db, "here", { sit: sit.id, id: b.id }, later + 1)).body as any;
+  assert.deepEqual(Object.keys(seen).sort(), ["felt", "here", "now"]);
+  assert.deepEqual(seen.felt, [0, 1, 0, 0, 0]);
+  assert.ok(!JSON.stringify(seen).includes(a.id));
   assert.equal((await handleCircle(db, "here", { sit: sit.id, id: "someone" }, at)).status, 403);
 });
 
-test("nothing typed can get through, messages wait their turn, and the sit itself is silent", async () => {
-  const db = fresh(), at = sit.start - 5 * MIN;
-  const a = (await handleCircle(db, "join", { sit: sit.id, avatar: 0, word: 0 }, at)).body as any;
-  const say = (m: unknown, when: number) => handleCircle(db, "say", { sit: sit.id, id: a.id, m }, when).then(r => r.status);
-  for (const m of ["hello", 6, -1, 1.5, null, 10]) assert.equal(await say(m, at), 400, String(m));
-  assert.equal(await say(1, at), 200);
-  assert.equal(await say(2, at + 1000), 429);
-  assert.equal(await say(1, sit.start + 5 * MIN), 400, "no messages during the sit");
-  assert.equal(await say(11, sitEnd(sit) + MIN), 200);
-  assert.equal(await say(1, sitEnd(sit) + 2 * MIN), 400, "before-messages stay before");
-  assert.equal((await handleCircle(db, "join", { sit: sit.id, avatar: 99, word: 0 }, at)).status, 400);
+test("only a listed emoji, only after the meditation, one each", async () => {
+  const db = fresh(), at = sit.start - 5 * MIN, later = sitEnd(sit) + MIN;
+  const a = (await handleCircle(db, "join", { sit: sit.id }, at)).body as any;
+  const feel = (r: unknown, when: number) => handleCircle(db, "feel", { sit: sit.id, id: a.id, r }, when);
+  assert.equal((await feel(0, at)).status, 400, "not in the waiting time");
+  assert.equal((await feel(0, sit.start + 5 * MIN)).status, 400, "not during the sit");
+  for (const r of ["hello", REACTIONS.length, -1, 1.5, null]) assert.equal((await feel(r, later)).status, 400, String(r));
+  await feel(0, later);
+  assert.deepEqual(((await feel(3, later + 1)).body as any).felt, [0, 0, 0, 1, 0], "a new choice replaces the last");
+  assert.equal((await handleCircle(db, "say", { sit: sit.id, id: a.id, m: 0 }, later)).status, 404, "there are no messages");
 });
 
-test("people who leave or go quiet disappear, and everything is wiped when the sit closes", async () => {
+test("people who leave or go quiet are not counted, and everything is wiped when the sit closes", async () => {
   const db = fresh(), at = sit.start - 5 * MIN;
-  const a = (await handleCircle(db, "join", { sit: sit.id, avatar: 0, word: 0 }, at)).body as any;
-  const b = (await handleCircle(db, "join", { sit: sit.id, avatar: 1, word: 0 }, at)).body as any;
-  await handleCircle(db, "say", { sit: sit.id, id: b.id, m: 0 }, at);
+  const a = (await handleCircle(db, "join", { sit: sit.id }, at)).body as any;
+  const b = (await handleCircle(db, "join", { sit: sit.id }, at)).body as any;
   await handleCircle(db, "leave", { sit: sit.id, id: b.id }, at + 1);
-  assert.equal(((await handleCircle(db, "here", { sit: sit.id, id: a.id }, at + 2)).body as any).people.length, 1);
-  const c = (await handleCircle(db, "join", { sit: sit.id, avatar: 1, word: 0 }, at + 2 * MIN)).body as any;
-  assert.equal(c.people.length, 1, "a went quiet");
+  assert.equal(((await handleCircle(db, "here", { sit: sit.id, id: a.id }, at + 2)).body as any).here, 1);
+  assert.equal(((await handleCircle(db, "join", { sit: sit.id }, at + 2 * MIN)).body as any).here, 1, "a went quiet");
   await wipe(db, closes(sit) + 1);
-  for (const t of ["sitters", "says"]) assert.equal((await db.all(`SELECT COUNT(*) AS c FROM ${t}`))[0].c, 0);
+  assert.equal((await db.all("SELECT COUNT(*) AS c FROM sitters"))[0].c, 0);
 });
 
-test("the ready-made words are complete and never trip the crisis check", () => {
-  for (const [i, t] of [...BEFORE.entries()]) assert.equal(messageText(i), t);
-  for (const [i, t] of [...AFTER.entries()]) assert.equal(messageText(i + 10), t);
-  for (const t of [...BEFORE, ...AFTER]) assert.ok(!detectCrisis(t), t);
+test("the opening words are recorded for every week and length", () => {
   for (let w = 0; w < 4; w++) for (const m of [30, 60]) {
     const s = makeSit(m, sit.start + w * 7 * 24 * 60 * MIN);
     assert.ok(existsSync(`public/audio/${openingClip(s)}.mp3`), openingFor(s));
