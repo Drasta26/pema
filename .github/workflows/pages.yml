@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx vite build
+        env:
+          VITE_CIRCLE: "on"   # shows Sit together
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

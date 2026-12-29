@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Sparkles, ChevronRight, Wind, Moon, Bell, X } from 'lucide-react';
+import { Play, Sparkles, ChevronRight, Wind, Moon, Bell, Users, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 import { markTight } from './Pages';
 
@@ -16,11 +16,12 @@ interface PractiseProps {
   onStartOm: () => void;
   onStartSleep: () => void;
   onStartTimer: () => void;
+  onStartCircle?: () => void; // absent until Sit together is live
 }
 
 // One page for every practice: the signature Mental SPA first, the 60-second reset,
 // then द्रष्टा (Drasta)'s guided videos. Nothing loads from YouTube until a video is opened.
-export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep, onStartTimer }: PractiseProps) {
+export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep, onStartTimer, onStartCircle }: PractiseProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const playing = GUIDED_VIDEOS.find(v => v.id === playingId);
 
@@ -45,12 +46,13 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
         </div>
       </button>
 
-{/* Three practices side by side: the 60-second reset, Om chanting with Drasta's own chant, and the sleep wind-down */}
-      <div className="grid grid-cols-3 gap-1.5">
+{/* The 60-second reset, Om chanting with Drasta's own chant, the sleep wind-down and, once live, Sit together, side by side */}
+      <div className={`grid gap-1.5 ${onStartCircle ? 'grid-cols-4' : 'grid-cols-3'}`}>
         {([
           { id: 'reset-card', go: onStartReset, title: '60-second reset', sub: 'Six slow breaths', bg: 'linear-gradient(135deg, #ffb547, #ff6b4a)', icon: <Wind className="w-5 h-5 text-white" /> },
           { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 5 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
           { id: 'sleep-card', go: onStartSleep, title: 'Sleep wind-down', sub: 'For bedtime, 10 min', bg: 'linear-gradient(135deg, #7a2a6e, #e8458b)', icon: <Moon className="w-5 h-5 text-white" /> },
+          ...(onStartCircle ? [{ id: 'circle-card', go: onStartCircle, title: 'Sit together', sub: 'With others', bg: 'linear-gradient(135deg, #ffb547, #e8458b)', icon: <Users className="w-5 h-5 text-white" /> }] : []),
         ]).map(c => (
           <button
             key={c.id}

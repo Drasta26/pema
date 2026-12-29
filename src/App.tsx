@@ -16,6 +16,9 @@ import ArticlesPanel from './components/ArticlesPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import SilentTimer from './components/SilentTimer';
+import SitTogether from './components/SitTogether';
+import { CIRCLE_NAME } from './circle';
+import { CIRCLE_ON } from './circleClient';
 import { markTight } from './components/Pages';
 import InstallHelp from './components/InstallHelp';
 import Preparing from './components/Preparing';
@@ -53,7 +56,7 @@ interface LocalSessionLog {
 }
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset' | 'timer'>('checkin');
+  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset' | 'timer' | 'circle'>('checkin');
   // Whole minutes actually spent in the session that has just ended (not its planned length)
   const [satMinutes, setSatMinutes] = useState(5);
   // Screen to return to if the user says they are safe and continues
@@ -434,7 +437,7 @@ export default function App() {
           {currentScreen === 'checkin' && tab === 'checkin' && isLoading && <Preparing mood={preparingMood} />}
           {currentScreen === 'checkin' && tab === 'checkin' && !isLoading && <CheckIn onSubmit={handleStartSession} isLoading={isLoading} installTip={<InstallHelp />} onQuickReset={() => { unlockAudio(); setCurrentScreen('reset'); }} />}
           {currentScreen === 'checkin' && tab === 'practise' && (
-            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartTimer={() => setCurrentScreen('timer')} />
+            <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartTimer={() => setCurrentScreen('timer')} onStartCircle={CIRCLE_ON ? () => { unlockAudio(); setCurrentScreen('circle'); } : undefined} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
             <div ref={markTight} className={`group h-full px-4 pt-3 pb-1 flex flex-col gap-2.5 data-[tight]:gap-1.5 has-[.install-tip]:gap-1.5 has-[.install-tip]:pt-1 [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
@@ -494,6 +497,16 @@ export default function App() {
               onSat={(secondsSat, planned) => { if (worthCounting(secondsSat)) recordPractice(TIMER_NAME, minutesSat(secondsSat, planned)); }}
               onExit={() => setCurrentScreen('checkin')}
             />
+          )}
+
+          {currentScreen === 'circle' && (
+            <div className={helpOpen ? 'hidden' : 'contents'}>
+              <SitTogether
+                onSat={(secondsSat, planned) => { if (worthCounting(secondsSat)) recordPractice(CIRCLE_NAME, minutesSat(secondsSat, planned)); }}
+                onExit={() => setCurrentScreen('checkin')}
+                onHelp={() => setHelpOpen(true)}
+              />
+            </div>
           )}
 
           {currentScreen === 'crisis' && (

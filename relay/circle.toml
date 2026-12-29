@@ -1,0 +1,25 @@
+# The small server behind Sit together. Deploy only with the owner's approval.
+name = "pema-circle"
+main = "circle.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://pema.bimuti.com"
+
+# Wipes anything left over, every 30 minutes
+[triggers]
+crons = ["*/30 * * * *"]
+
+# A D1 database named pema-circle, bound as DB (EU jurisdiction). The table makes itself. Request logs are off.
+[[d1_databases]]
+binding = "DB"
+database_name = "pema-circle"
+database_id = "659cad7a-8d38-41ae-b456-7264fd872f90"   # kept in the EU
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1003"
+
+  [ratelimits.simple]
+  limit = 120
+  period = 60

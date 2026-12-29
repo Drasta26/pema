@@ -16,7 +16,7 @@ export const isOwnRecording = (id: string): boolean => id in OWN_RECORDINGS;
 const clipBlobs = new Map<string, Promise<Blob | null>>();
 export function clipBlob(id: string): Promise<Blob | null> {
   if (!clipBlobs.has(id)) {
-    clipBlobs.set(id, fetch(OWN_RECORDINGS[id] ?? `${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
+    clipBlobs.set(id, fetch(OWN_RECORDINGS[id] ?? (/^circle-\d-\d\d$/.test(id) ? `/audio/${id}.mp3` : null) ?? `${SESSION_RELAY.replace(/\/$/, "")}/voice/${id}`)
       .then(r => (r.ok ? r.blob() : null))
       .catch(() => null));
   }
