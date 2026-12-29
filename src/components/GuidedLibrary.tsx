@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Headphones, Play, Sparkles, ChevronRight, Wind, Moon, Bell, Users, X } from 'lucide-react';
+import { Play, Sparkles, ChevronRight, Wind, Moon, Bell, Users, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 import { markTight } from './Pages';
 
@@ -98,7 +98,7 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
               className={`flex flex-col text-left glass-panel rounded-xl overflow-hidden cursor-pointer ${i % 2 === 0 ? 'snap-start' : ''}`}
             >
               <div className="relative h-12 flex items-center justify-center" style={{ background: TILE_GRADIENTS[i % TILE_GRADIENTS.length] }}>
-                {v.audio ? <Headphones className="w-5 h-5 text-white" /> : <Play className="w-5 h-5 text-white" />}
+                <Play className="w-5 h-5 text-white" />
                 <span className="absolute bottom-1 right-1.5 text-[11px] text-white">{v.duration}</span>
               </div>
               <span className="px-2 py-1.5 text-[13px] text-stone-800 leading-tight line-clamp-2 min-h-[2.6em]">{v.title}</span>
@@ -109,10 +109,9 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
 
       {playing && (
         <div className="absolute inset-0 z-20 flex flex-col justify-center gap-3 px-3 bg-[#2a1036]/85 backdrop-blur-sm animate-fade-in">
-          {playing.audio ? (
-            <div className="rounded-2xl p-5 mood-chip-on flex flex-col items-center gap-4">
-              <Headphones className="w-12 h-12 text-white" />
-              <audio className="w-full" src={playing.audio} controls autoPlay aria-label={playing.title} />
+          {playing.file ? (
+            <div className="rounded-2xl overflow-hidden aspect-video bg-black">
+              <video className="w-full h-full" src={playing.file} controls autoPlay playsInline aria-label={playing.title} />
             </div>
           ) : (
           <div className="rounded-2xl overflow-hidden aspect-video bg-black">
@@ -127,7 +126,7 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
           </div>
           )}
           <span className="block text-[15px] text-white text-center">{playing.title}</span>
-          <span className="block text-[12px] text-white/80 text-center">{playing.audio ? "In Drasta's voice." : 'Tap play. This video plays from YouTube.'}</span>
+          <span className="block text-[12px] text-white/80 text-center">{playing.file ? `In Drasta's voice. ${playing.credit ?? ''}`.trim() : 'Tap play. This video plays from YouTube.'}</span>
           <button
             type="button"
             onClick={() => setPlayingId(null)}
