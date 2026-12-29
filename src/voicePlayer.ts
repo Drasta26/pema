@@ -23,6 +23,7 @@ export interface PlayingLine {
 // Owner (20 Dec): pace and softness are right; the voice should be slightly deeper, and quieter, as if guiding
 // from the background.
 const VOICE_LEVEL = 0.65;       // well under full volume: a companion in the background, not a narrator
+export const SPA_LEVEL = 1.1;     // Mental SPA only (owner, 29 Dec 2026: too quiet on a phone). Its loudest line peaks at -0.5 dB here: no higher
 const SOFTEN_ABOVE_HZ = 4500;   // ease the crisp top end
 const SOFTEN_BY_DB = -2;
 const DEEPEN_CENTS = -80;       // under a semitone lower (about 4% slower). Owner, 20 Dec: -140 was too deep; this is the depth they prefer
@@ -85,8 +86,9 @@ function plainChain(ctx: AudioContext): AudioNode {
 
 /** Starts a saved line. Resolves to null when the clip does not exist (the caller moves on).
  *  from: start this many seconds into the recording (to say only its last word).
+ *  level: how loud the guiding voice is, when not the usual VOICE_LEVEL.
  *  natural: play as recorded (Ask's conversational answers), not as the background guiding voice. */
-export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean; from?: number } = {}): Promise<PlayingLine | null> {
+export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean; from?: number; level?: number } = {}): Promise<PlayingLine | null> {
   let stopped = false;
   const line: PlayingLine = { blocked: false, ended: false, seconds: 3, pause() {}, resume: async () => {}, stop() { stopped = true; } };
   const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
@@ -106,7 +108,13 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
       source = ctx.createBufferSource();
       source.buffer = buf;
       source.playbackRate.value = rate;
-      source.connect(opts.natural ? plainChain(ctx) : voiceChain(ctx));
+      const out = opts.natural ? plainChain(ctx) : voiceChain(ctx);
+      if (opts.level && !opts.natural) {
+        const lift = ctx.createGain();
+        lift.gain.value = opts.level / VOICE_LEVEL;   // the shared chain then applies VOICE_LEVEL
+        source.connect(lift);
+        lift.connect(out);
+      } else source.connect(out);
       source.onended = finish;
       startedAt = ctx.currentTime;
       source.start(0, offset);
@@ -138,7 +146,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
     // The same slightly deeper, quieter voice as the Web Audio path
     (a as any).preservesPitch = asRecorded;
     a.playbackRate = rate;
-    a.volume = opts.natural ? 1 : VOICE_LEVEL;
+    a.volume = opts.natural ? 1 : Math.min(1, opts.level ?? VOICE_LEVEL);
     const play = () => a.play().then(() => { line.blocked = false; }).catch((e: any) => {
       // Only a refusal counts; being interrupted by the next line does not
       if (e?.name === 'NotAllowedError') line.blocked = true;
