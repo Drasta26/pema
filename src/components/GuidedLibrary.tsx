@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Sparkles, ChevronRight, Wind, Moon, Bell, Users, X } from 'lucide-react';
+import { Headphones, Play, Sparkles, ChevronRight, Wind, Moon, Bell, Users, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 import { markTight } from './Pages';
 
@@ -46,11 +46,11 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
         </div>
       </button>
 
-{/* The 60-second reset, Om chanting with Drasta's own chant, the sleep wind-down and, once live, Sit together, side by side */}
+{/* The 60-second reset, Om chanting (how-to, then Drasta's video), the sleep wind-down and, once live, Sit together, side by side */}
       <div className={`grid gap-1.5 ${onStartCircle ? 'grid-cols-4' : 'grid-cols-3'}`}>
         {([
           { id: 'reset-card', go: onStartReset, title: '60-second reset', sub: 'Six slow breaths', bg: 'linear-gradient(135deg, #ffb547, #ff6b4a)', icon: <Wind className="w-5 h-5 text-white" /> },
-          { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 5 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
+          { id: 'om-card', go: onStartOm, title: 'Om chanting', sub: 'Chant along, 8 min', bg: 'linear-gradient(135deg, #e8458b, #ff6b4a)', icon: <span className="text-white text-[20px] leading-none">ॐ</span> },
           { id: 'sleep-card', go: onStartSleep, title: 'Sleep wind-down', sub: 'For bedtime, 10 min', bg: 'linear-gradient(135deg, #7a2a6e, #e8458b)', icon: <Moon className="w-5 h-5 text-white" /> },
           ...(onStartCircle ? [{ id: 'circle-card', go: onStartCircle, title: 'Sit together', sub: 'With others', bg: 'linear-gradient(135deg, #ffb547, #e8458b)', icon: <Users className="w-5 h-5 text-white" /> }] : []),
         ]).map(c => (
@@ -84,11 +84,11 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
 
       <div className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-[17px] text-stone-900">Guided by द्रष्टा (Drasta)</h2>
+          <h2 className="font-display text-[17px] text-stone-900">By द्रष्टा (Drasta)</h2>
           <span className="text-[12px] text-stone-500">Swipe<span className="max-[359px]:hidden"> for more</span> →</span>
         </div>
         {/* Four at a time (two by two), or one row of two on short screens so nothing slips under the menu; swipe sideways for more */}
-        <div className="grid grid-rows-2 group-data-[tight]:grid-rows-1 [@media(max-height:680px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="Guided videos, swipe for more">
+        <div className="grid grid-rows-2 group-data-[tight]:grid-rows-1 [@media(max-height:680px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="By Drasta, swipe for more">
           {GUIDED_VIDEOS.map((v, i) => (
             <button
               key={v.id}
@@ -98,7 +98,7 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
               className={`flex flex-col text-left glass-panel rounded-xl overflow-hidden cursor-pointer ${i % 2 === 0 ? 'snap-start' : ''}`}
             >
               <div className="relative h-12 flex items-center justify-center" style={{ background: TILE_GRADIENTS[i % TILE_GRADIENTS.length] }}>
-                <Play className="w-5 h-5 text-white" />
+                {v.audio ? <Headphones className="w-5 h-5 text-white" /> : <Play className="w-5 h-5 text-white" />}
                 <span className="absolute bottom-1 right-1.5 text-[11px] text-white">{v.duration}</span>
               </div>
               <span className="px-2 py-1.5 text-[13px] text-stone-800 leading-tight line-clamp-2 min-h-[2.6em]">{v.title}</span>
@@ -109,6 +109,12 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
 
       {playing && (
         <div className="absolute inset-0 z-20 flex flex-col justify-center gap-3 px-3 bg-[#2a1036]/85 backdrop-blur-sm animate-fade-in">
+          {playing.audio ? (
+            <div className="rounded-2xl p-5 mood-chip-on flex flex-col items-center gap-4">
+              <Headphones className="w-12 h-12 text-white" />
+              <audio className="w-full" src={playing.audio} controls autoPlay aria-label={playing.title} />
+            </div>
+          ) : (
           <div className="rounded-2xl overflow-hidden aspect-video bg-black">
             {/* YouTube's privacy-enhanced (no-cookie) player, started only when the viewer taps play */}
             <iframe
@@ -119,8 +125,9 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
               allowFullScreen
             />
           </div>
+          )}
           <span className="block text-[15px] text-white text-center">{playing.title}</span>
-          <span className="block text-[12px] text-white/80 text-center">Tap play. This video plays from YouTube.</span>
+          <span className="block text-[12px] text-white/80 text-center">{playing.audio ? "In Drasta's voice." : 'Tap play. This video plays from YouTube.'}</span>
           <button
             type="button"
             onClick={() => setPlayingId(null)}

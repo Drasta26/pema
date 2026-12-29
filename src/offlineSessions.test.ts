@@ -206,3 +206,17 @@ test('every spoken breath cue the circle follows says what the circle shows', as
   const says = { inhale: /breathe? in|breath in/i, exhale: /breathe? out|breath out|air leaving/i, hold1: /hold/i, hold2: /pause/i };
   for (const [id, phase] of Object.entries(BREATH_CUES)) assert.match(LINES[id].t, says[phase], id);
 });
+
+test('the Om how-to uses only lines already recorded in the guiding voice, and the video is not listed twice', async () => {
+  const { OM_HOW_TO, OM_VIDEO, GUIDED_VIDEOS } = await import('./content.ts');
+  const { SPA_RECORDINGS } = await import('./spaLines.ts');
+  const recorded = new Set([...Object.values(LINES).map((l: any) => (typeof l === 'string' ? l : l.t)), ...SPA_RECORDINGS]);
+  for (const l of OM_HOW_TO) assert.ok(recorded.has(l), l);
+  assert.ok(!GUIDED_VIDEOS.some(v => v.id === OM_VIDEO.id));
+});
+
+test('every listed narration has its file, so nothing unfinished is shown', async () => {
+  const { GUIDED_VIDEOS } = await import('./content.ts');
+  const { existsSync } = await import('node:fs');
+  for (const v of GUIDED_VIDEOS) if (v.audio) assert.ok(existsSync(`public${v.audio}`), v.audio);
+});
