@@ -37,17 +37,19 @@ export const OM_HOW_TO: string[] = [
 ];
 
 export interface GuidedVideo {
-  id: string;     // YouTube id, or a short name for a recording
-  audio?: string; // a recording kept in public/audio, played in the app itself
+  id: string;      // YouTube id, or a short name for a film kept here
+  file?: string;   // a film kept in public/video, played in PeMA itself
+  credit?: string; // whose work it is based on
   title: string;
   duration: string;
   tag: string;
 }
 
-// Drasta's own narrations (owner, 29 Dec 2026). The Abhidhamma one waits for its file and for its text rights to be
-// confirmed; to show it, add public/audio/abhidhamma-main-ideas.mp3 and this line:
-// { id: 'abhidhamma', audio: '/audio/abhidhamma-main-ideas.mp3', title: 'Abhidhamma: the main ideas', duration: '16 min', tag: 'Listen' },
-export const LISTENING: GuidedVideo[] = [];
+// Drasta's own films, kept in public/video and played in PeMA itself (owner, 29 Dec 2026)
+export const OWN_FILMS: GuidedVideo[] = [
+  { id: 'abhidhamma', file: '/video/abhidhamma-main-ideas.mp4', title: 'Abhidhamma: the main ideas', duration: '16 min', tag: 'Learn',
+    credit: 'A spoken retelling, based on the work of Bhikkhu Bodhi.' },
+];
 
 export const GUIDED_VIDEOS: GuidedVideo[] = [
   { id: 'QKld0vGIPAA', title: '5 steps of Mental SPA', duration: '3:57', tag: 'Signature' },
@@ -55,7 +57,7 @@ export const GUIDED_VIDEOS: GuidedVideo[] = [
   { id: 'I64mcXJCnlw', title: '15-minute beginners meditation', duration: '15 min', tag: 'Beginners' },
   { id: 'uh7diEofybI', title: '30-minute beginners meditation', duration: '30 min', tag: 'Beginners' },
   { id: 'RSdBkMhAwMU', title: '1-hour beginners meditation', duration: '1 hour', tag: 'Deep practice' },
-  ...LISTENING,
+  ...OWN_FILMS,
   { id: 'aPw0E6F7d7w', title: 'Buddham Sharanam Gachami chanting', duration: '6:32', tag: 'Calm' },
   { id: 'Ql0_96S9FhE', title: 'The wishing game story', duration: '2:13', tag: 'Joy' },
   { id: 'r0uqqfPKuGI', title: 'Guided meditation for kids', duration: '5 min', tag: 'Kids' },

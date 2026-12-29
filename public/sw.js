@@ -67,6 +67,8 @@ self.addEventListener('fetch', event => {
 
   // Same-origin files: cache first, then network (and keep a copy)
   if (url.origin !== self.location.origin) return;
+  // Films come straight from the network: phones ask for them in pieces, and they are too big to keep
+  if (url.pathname.startsWith('/video/')) return;
   event.respondWith(
     caches.match(request).then(cached => cached || fetch(request).then(res => {
       if (res.ok) {
