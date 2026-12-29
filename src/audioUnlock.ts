@@ -4,6 +4,8 @@
 // and "unlocks" both during the first tap (Begin, or any session button). Later lines reuse them.
 
 let voiceEl: HTMLAudioElement | null = null;
+let filmEl: HTMLVideoElement | null = null;
+let filmUnlocked = false;
 let ctx: AudioContext | null = null;
 let unlocked = false;
 let silentUrl: string | null = null;
@@ -34,6 +36,17 @@ export function voiceElement(): HTMLAudioElement {
   return voiceEl;
 }
 
+/** The one video element for a film that must start by itself after spoken words (Om chanting). */
+export function filmElement(): HTMLVideoElement {
+  if (!filmEl) {
+    filmEl = document.createElement('video');
+    filmEl.preload = 'auto';
+    filmEl.playsInline = true;
+    filmEl.setAttribute('playsinline', '');
+  }
+  return filmEl;
+}
+
 /** The one audio context used for the background hum, or null where the browser has none. */
 export function audioContext(): AudioContext | null {
   if (!ctx) {
@@ -51,6 +64,17 @@ export function unlockAudio(): void {
   // iPhone: treat PeMA's sound as playback, so the voice is heard even with the ring switch on silent
   try { const s = (navigator as any).audioSession; if (s && s.type !== 'playback') s.type = 'playback'; } catch { /* not supported */ }
   audioContext();
+  // A film started later, without a tap, is allowed only on an element that a tap has already played
+  if (!filmUnlocked) {
+    try {
+      const f = filmElement();
+      // Never touch a film that is already loaded
+      if (!f.src || f.src === silentUrl) {
+        f.src = silence();
+        f.play().then(() => { filmUnlocked = true; }).catch(() => {});
+      }
+    } catch { /* no video on this device */ }
+  }
   if (unlocked) return;
   try {
     const el = voiceElement();

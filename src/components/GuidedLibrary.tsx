@@ -87,15 +87,15 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
           <h2 className="font-display text-[17px] text-stone-900">By द्रष्टा (Drasta)</h2>
           <span className="text-[12px] text-stone-500">Swipe<span className="max-[359px]:hidden"> for more</span> →</span>
         </div>
-        {/* Four at a time (two by two), or one row of two on short screens so nothing slips under the menu; swipe sideways for more */}
-        <div className="grid grid-rows-2 group-data-[tight]:grid-rows-1 [@media(max-height:680px)]:grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="By Drasta, swipe for more">
+        {/* One row (owner, 29 Dec 2026); swipe sideways for more */}
+        <div className="grid grid-rows-1 grid-flow-col auto-cols-[calc(50%-4px)] gap-2 overflow-x-auto snap-x snap-mandatory scroller-none" aria-label="By Drasta, swipe for more">
           {GUIDED_VIDEOS.map((v, i) => (
             <button
               key={v.id}
               type="button"
               onClick={() => setPlayingId(v.id)}
               aria-label={`${v.title}, ${v.duration}`}
-              className={`flex flex-col text-left glass-panel rounded-xl overflow-hidden cursor-pointer ${i % 2 === 0 ? 'snap-start' : ''}`}
+              className={`flex flex-col text-left glass-panel rounded-xl overflow-hidden cursor-pointer snap-start`}
             >
               <div className="relative h-12 flex items-center justify-center" style={{ background: TILE_GRADIENTS[i % TILE_GRADIENTS.length] }}>
                 <Play className="w-5 h-5 text-white" />
