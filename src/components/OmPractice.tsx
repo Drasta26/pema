@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { OM_HOW_TO, OM_VIDEO } from '../content';
 import { lineClipId } from '../voiceClips';
+import { filmElement } from '../audioUnlock';
 import { playLine, type PlayingLine } from '../voicePlayer';
 
 interface OmPracticeProps {
@@ -11,12 +12,13 @@ interface OmPracticeProps {
   held?: boolean;
 }
 
-const YOUTUBE = 'https://www.youtube-nocookie.com';
 const GAP_MS = 1000;          // between two lines of the how-to
 const SILENT_LINE_MS = 4500;  // how long a line stays when its recording cannot be fetched
-const NUDGE_MS = 4000;        // some phones will not start a video by themselves: say so after this long
+const NUDGE_MS = 6000;        // if the film has still not started (a very slow connection, or a refusal), say what to do
 
-// Om chanting (owner, 29 Dec 2026): how to sit and how to chant, in Drasta's voice, then his "OM chanting" video by itself.
+// Om chanting (owner, 29 Dec 2026): how to sit and how to chant, in Drasta's voice, then his "OM chanting" film by itself.
+// The film is PeMA's own file, not YouTube's player: phones refuse to start YouTube's sound without a tap on the player.
+// The element was unlocked by the tap that opened the practice (audioUnlock), and the film loads during the how-to.
 export default function OmPractice({ onEnd, onSupport, held = false }: OmPracticeProps) {
   const [step, setStep] = useState(0);          // the how-to line now said; OM_HOW_TO.length means the video
   const [started, setStarted] = useState(false);
@@ -24,10 +26,9 @@ export default function OmPractice({ onEnd, onSupport, held = false }: OmPractic
   const chanting = step >= OM_HOW_TO.length;
   const sat = useRef(0);
   const ended = useRef(false);
-  const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
 
   const end = () => { if (!ended.current) { ended.current = true; onEnd(sat.current); } };
-  const tell = (msg: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(msg), YOUTUBE);
 
   // Time actually spent, once the video plays or the how-to is being said
   useEffect(() => {
@@ -48,25 +49,35 @@ export default function OmPractice({ onEnd, onSupport, held = false }: OmPractic
     return () => { gone = true; window.clearTimeout(timer); line?.stop(); };
   }, [step, chanting, held]);
 
-  // The player says when it starts and when it has finished (no YouTube script is loaded for this)
+  // Load the film while the how-to is said
+  useEffect(() => {
+    const film = filmElement();
+    film.controls = true;
+    film.src = OM_VIDEO.file;
+    film.load();
+    return () => { film.pause(); film.removeAttribute('src'); film.load(); film.remove(); };
+  }, []);
+
+  // Then show it and start it, with no tap needed
   useEffect(() => {
     if (!chanting) return;
-    const hear = (e: MessageEvent) => {
-      if (e.origin !== YOUTUBE || e.source !== frame.current?.contentWindow) return;
-      let d: any;
-      try { d = JSON.parse(e.data); } catch { return; }
-      const state = d?.event === 'onStateChange' ? d.info : d?.info?.playerState;
-      if (state === 1) { setStarted(true); setNudge(false); }
-      if (state === 0) end();
-    };
-    window.addEventListener('message', hear);
+    const film = filmElement();
+    film.className = 'w-full h-full';
+    film.setAttribute('aria-label', 'OM chanting by Drasta');
+    box.current?.appendChild(film);
+    const playing = () => { setStarted(true); setNudge(false); };
+    film.addEventListener('playing', playing);
+    film.addEventListener('ended', end);
+    if (!held) film.play().catch(e => { if (e?.name === 'NotAllowedError') setNudge(true); });
     const t = window.setTimeout(() => setNudge(true), NUDGE_MS);
-    return () => { window.removeEventListener('message', hear); window.clearTimeout(t); };
+    return () => { film.removeEventListener('playing', playing); film.removeEventListener('ended', end); window.clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chanting]);
 
+  // Waits while the helplines are open, and carries on afterwards
   useEffect(() => {
-    if (chanting && started) tell({ event: 'command', func: held ? 'pauseVideo' : 'playVideo', args: [] });
+    if (!chanting) return;
+    if (held) filmElement().pause(); else filmElement().play().catch(() => setNudge(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held]);
 
@@ -98,20 +109,9 @@ export default function OmPractice({ onEnd, onSupport, held = false }: OmPractic
       ) : (
         <div className="flex-1 min-h-0 flex flex-col justify-evenly text-center">
           <h1 className="font-display text-[22px] text-amber-950">Chant along with Drasta</h1>
-          <div className="rounded-2xl overflow-hidden aspect-video bg-black shadow-lg">
-            {/* YouTube's no-cookie player; it loads only now */}
-            <iframe
-              ref={frame}
-              className="w-full h-full"
-              src={`${YOUTUBE}/embed/${OM_VIDEO.id}?rel=0&playsinline=1&autoplay=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
-              title="OM chanting by Drasta"
-              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-              onLoad={() => tell({ event: 'listening', id: 'om', channel: 'widget' })}
-            />
-          </div>
+          <div ref={box} className="rounded-2xl overflow-hidden aspect-video bg-black shadow-lg" />
           <p role="status" className="min-h-6 text-[16px] text-stone-800">{nudge && !started ? 'Tap play on the video to begin.' : 'Breathe in, and chant Om as you breathe out.'}</p>
-          <p className="text-[13px] text-stone-600">You can also chant silently. The video plays from YouTube.</p>
+          <p className="text-[13px] text-stone-600">You can also chant silently.</p>
           <button type="button" onClick={end} className="futuristic-btn w-full min-h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer">Finish</button>
         </div>
       )}

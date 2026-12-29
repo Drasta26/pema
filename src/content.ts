@@ -27,7 +27,7 @@ export const MENTAL_SPA_STEPS: SpaStep[] = [
 
 // Om chanting is one practice (owner, 29 Dec 2026): this how-to, then his own video. Each line is already recorded
 // in the guiding voice, so the words must stay exactly as they are (tested).
-export const OM_VIDEO = { id: 'hkJk7LDytE4', minutes: 8 }; // 7:47
+export const OM_VIDEO = { id: 'hkJk7LDytE4', file: '/video/om-chanting.mp4', minutes: 8 }; // 7:47; played from PeMA itself, so it can start without a tap
 export const OM_HOW_TO: string[] = [
   'Sit comfortably in your favourite position, with your back and neck straight but not too stiff.',
   'You can open your eyes or stop at any time.',

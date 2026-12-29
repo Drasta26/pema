@@ -213,6 +213,7 @@ test('the Om how-to uses only lines already recorded in the guiding voice, and t
   const recorded = new Set([...Object.values(LINES).map((l: any) => (typeof l === 'string' ? l : l.t)), ...SPA_RECORDINGS]);
   for (const l of OM_HOW_TO) assert.ok(recorded.has(l), l);
   assert.ok(!GUIDED_VIDEOS.some(v => v.id === OM_VIDEO.id));
+  assert.ok((await import('node:fs')).existsSync(`public${OM_VIDEO.file}`));
 });
 
 test('every listed film has its file, so nothing unfinished is shown', async () => {
