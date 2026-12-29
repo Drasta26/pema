@@ -25,6 +25,17 @@ export const MENTAL_SPA_STEPS: SpaStep[] = [
   { title: 'Embrace compassion', audio: '/audio/spa-5.mp3', guidance: 'Place a hand on your heart. Silently wish: may I be at peace, may I be happy. Then wish the same for someone you care about.', seconds: 60 },
 ];
 
+// Om chanting is one practice (owner, 29 Dec 2026): this how-to, then his own video. Each line is already recorded
+// in the guiding voice, so the words must stay exactly as they are (tested).
+export const OM_VIDEO = { id: 'hkJk7LDytE4', minutes: 8 }; // 7:47
+export const OM_HOW_TO: string[] = [
+  'Sit comfortably in your favourite position, with your back and neck straight but not too stiff.',
+  'You can open your eyes or stop at any time.',
+  'Breathe in gently through your nose.',
+  'As you breathe out, make a long, soft sound: Om.',
+  'Now chant along with me.',
+];
+
 export interface GuidedVideo {
   id: string;
   title: string;
@@ -38,7 +49,6 @@ export const GUIDED_VIDEOS: GuidedVideo[] = [
   { id: 'I64mcXJCnlw', title: '15-minute beginners meditation', duration: '15 min', tag: 'Beginners' },
   { id: 'uh7diEofybI', title: '30-minute beginners meditation', duration: '30 min', tag: 'Beginners' },
   { id: 'RSdBkMhAwMU', title: '1-hour beginners meditation', duration: '1 hour', tag: 'Deep practice' },
-  { id: 'hkJk7LDytE4', title: 'OM chanting', duration: '7:47', tag: 'Calm' },
   { id: 'aPw0E6F7d7w', title: 'Buddham Sharanam Gachami chanting', duration: '6:32', tag: 'Calm' },
   { id: 'Ql0_96S9FhE', title: 'The wishing game story', duration: '2:13', tag: 'Joy' },
   { id: 'r0uqqfPKuGI', title: 'Guided meditation for kids', duration: '5 min', tag: 'Kids' },

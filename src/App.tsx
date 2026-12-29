@@ -17,6 +17,8 @@ import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import SilentTimer from './components/SilentTimer';
 import SitTogether from './components/SitTogether';
+import OmPractice from './components/OmPractice';
+import { OM_VIDEO } from './content';
 import { CIRCLE_NAME } from './circle';
 import { CIRCLE_ON } from './circleClient';
 import { markTight } from './components/Pages';
@@ -56,7 +58,7 @@ interface LocalSessionLog {
 }
 
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset' | 'timer' | 'circle'>('checkin');
+  const [currentScreen, setCurrentScreen] = useState<'checkin' | 'player' | 'exit' | 'sleepEnd' | 'crisis' | 'spa' | 'reset' | 'timer' | 'circle' | 'om'>('checkin');
   // Whole minutes actually spent in the session that has just ended (not its planned length)
   const [satMinutes, setSatMinutes] = useState(5);
   // Screen to return to if the user says they are safe and continues
@@ -150,6 +152,14 @@ export default function App() {
     setCurrentScreen('crisis');
   };
 
+  // Om chanting, however it was chosen, is the how-to and then Drasta's video. Offline there is no video, so the
+  // practice with his recorded chant plays instead
+  const openSession = (s: MeditationSession) => {
+    const video = s.techniqueName === 'Om chanting' && navigator.onLine;
+    setSession(video ? { ...s, durationText: `Duration: ${OM_VIDEO.minutes} minutes` } : s);
+    setCurrentScreen(video ? 'om' : 'player');
+  };
+
   const handleStartSession = async (data: { description: string; explicitState?: EmotionalState; minutes?: 5 | 10 | 20 }) => {
     // Still inside the Begin tap: let the session's voice and hum play later on phones
     unlockAudio();
@@ -168,8 +178,7 @@ export default function App() {
         explicitState: data.explicitState,
         minutes: data.minutes
       }));
-      setSession(sessionObj);
-      setCurrentScreen('player');
+      openSession(sessionObj);
     } catch (err: any) {
       if (err?.name === 'CrisisSignal') { showCrisisSupport('checkin'); return; }
       setErrorMessage(err.message || "An unexpected error occurred. Please try launching again.");
@@ -185,8 +194,7 @@ export default function App() {
     setErrorMessage(null);
     try {
       const { generateOmSession } = await loadClaude();
-      setSession(stripPauseMarkers(await generateOmSession()));
-      setCurrentScreen('player');
+      openSession(stripPauseMarkers(await generateOmSession()));
     } catch (err: any) {
       setErrorMessage(err.message || "An unexpected error occurred. Please try again.");
     }
@@ -542,6 +550,10 @@ export default function App() {
               onExitSession={handleSessionEnd}
               onSupport={() => setHelpOpen(true)}
             />
+          )}
+
+          {currentScreen === 'om' && session && (
+            <OmPractice held={helpOpen} onEnd={handleSessionEnd} onSupport={() => setHelpOpen(true)} />
           )}
 
           {currentScreen === 'exit' && session && (
