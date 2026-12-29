@@ -214,3 +214,9 @@ test('the Om how-to uses only lines already recorded in the guiding voice, and t
   for (const l of OM_HOW_TO) assert.ok(recorded.has(l), l);
   assert.ok(!GUIDED_VIDEOS.some(v => v.id === OM_VIDEO.id));
 });
+
+test('every listed narration has its file, so nothing unfinished is shown', async () => {
+  const { GUIDED_VIDEOS } = await import('./content.ts');
+  const { existsSync } = await import('node:fs');
+  for (const v of GUIDED_VIDEOS) if (v.audio) assert.ok(existsSync(`public${v.audio}`), v.audio);
+});
