@@ -6,20 +6,20 @@ compatibility_date = "2026-11-01"
 [vars]
 ALLOWED_ORIGINS = "https://pema.bimuti.com"
 
-# Wipes anything left over, every night
+# Wipes anything left over, every 30 minutes
 [triggers]
-crons = ["0 2 * * *"]
+crons = ["*/30 * * * *"]
 
-# A D1 database named pema-circle, bound as DB. The table makes itself. Add the id once it is created.
+# A D1 database named pema-circle, bound as DB (EU jurisdiction). The table makes itself. Request logs are off.
 [[d1_databases]]
 binding = "DB"
 database_name = "pema-circle"
-database_id = "ADD-WHEN-CREATED"
+database_id = "659cad7a-8d38-41ae-b456-7264fd872f90"   # kept in the EU
 
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "1003"
 
   [ratelimits.simple]
-  limit = 60
+  limit = 120
   period = 60

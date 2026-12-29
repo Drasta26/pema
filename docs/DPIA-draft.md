@@ -12,7 +12,7 @@ A free web app for 5-minute guided mindfulness sessions. No accounts. Run person
 | Session history: date, practice, chosen feeling, end feeling, thumbs up/down, journal note | The user's browser (`localStorage`) only | Nobody | Export, restore and delete-all in Your data |
 | Chosen feeling and free text typed at check-in or mid-session | Not stored | PeMA relay (Cloudflare Worker) → Anthropic API, to choose library lines | Relay code does not log content; Cloudflare request logs are off per `relay/README.md` (unverified live). Anthropic retention: under its commercial terms (to verify). |
 | Text that matches crisis patterns (`src/safety.ts`) | Not stored | Nobody (blocked on device and again in the relay) | Support contacts shown instead |
-| Sit together (group sits, added 29 Dec 2026): random id, time last heard from, one emoji | `pema-circle` Cloudflare Worker, D1 database, wiped once the sit closes (within a day at most) | Cloudflare; YouTube plays the video. Other people see totals only | No names, avatars, words or IP addresses stored. Online Safety Act position not checked by a lawyer |
+| Sit together (group sits, added 29 Dec 2026): random id, time last heard from, one emoji | `pema-circle` Cloudflare Worker, D1 database, kept in the EU, wiped within an hour of the sit ending; request logs off | Cloudflare; YouTube plays the video. Other people see totals only | No names, avatars, words or IP addresses stored. Online Safety Act position not checked by a lawyer |
 | IP address | Not stored by PeMA | Cloudflare (rate limit), GitHub Pages (hosting), YouTube (only when a video is played) | Standard hosting logs of those providers |
 | Feedback email, Ko-fi support | The user's email app; Ko-fi | Owner | Only if the user chooses |
 

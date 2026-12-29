@@ -1,5 +1,5 @@
 // The small server behind "Sit together" (src/circle.ts). For one sit at a time it keeps a random id for each
-// person, when their app was last heard from and the emoji they chose, and wipes it all once the sit has closed (with the next request, or the daily timer). It
+// person, when their app was last heard from and the emoji they chose, and wipes it all once the sit has closed (with the next request, or the 30-minute timer). It
 // answers with totals only, and never stores a name, an address (IP) or any words.
 import { REACTIONS, MAX_SITTERS, openSit, phaseOf, closes, type Sit } from "../src/circle";
 
