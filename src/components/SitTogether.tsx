@@ -156,7 +156,7 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
               );
             })}
           </div>
-          <p className="text-[12px] text-stone-600 text-center">Others only see how many are sitting. Nobody sees who you are, and the count is wiped when the sit closes. The video plays from YouTube.</p>
+          <p className="text-[12px] text-stone-600 text-center">Others only see how many are sitting. Nobody sees who you are, and the count is wiped afterwards. The video plays from YouTube.</p>
         </div>
       </div>
     );
@@ -195,7 +195,7 @@ export default function SitTogether({ onSat, onExit, onHelp }: SitTogetherProps)
         <div className="w-16 h-16 rounded-full mood-chip-on flex items-center justify-center shadow-lg"><Check className="w-8 h-8 text-white" /></div>
         <div className="space-y-2">
           <h1 className="font-display text-[26px] text-amber-950">Thank you for sitting together</h1>
-          <p className="text-[16px] text-stone-700">This sit has closed and its count is wiped.</p>
+          <p className="text-[16px] text-stone-700">This sit has closed. See you next time.</p>
         </div>
         <button type="button" onClick={onExit} className="futuristic-btn w-full h-12 rounded-2xl font-display text-[17px] text-white cursor-pointer">Back to home</button>
       </div>

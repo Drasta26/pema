@@ -25,7 +25,7 @@ function stampServiceWorker(): Plugin {
 // where Vite needs inline scripts for live reload.
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
-  "font-src 'self' data:", "media-src 'self' blob:", "connect-src 'self' https://pema-relay.rentuk.workers.dev",
+  "font-src 'self' data:", "media-src 'self' blob:", "connect-src 'self' https://pema-relay.rentuk.workers.dev https://pema-circle.rentuk.workers.dev",
   "frame-src https://www.youtube-nocookie.com", "worker-src 'self'", "manifest-src 'self'", "object-src 'none'",
   "base-uri 'self'", "form-action 'none'",
 ].join('; ');

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { handleCircle, wipe, type Db } from "./circle";
+import worker, { handleCircle, wipe, type Db } from "./circle";
 import { makeSit, nextSit, openSit, phaseOf, testSit, sitEnd, closes, openingClip, openingFor, REACTIONS, TIMES } from "../src/circle";
 
 const fresh = (): Db => {
@@ -81,4 +81,18 @@ test("the opening words are recorded for every week and length", () => {
   assert.match(openingFor(sit), /half an hour\.$/);
   assert.match(openingFor(nextSit(60, sit.start)), /next hour\.$/);
   assert.equal(phaseOf(sit, sit.start + 5000), "opening");
+});
+
+test("the Cloudflare side answers PeMA's own address only", async () => {
+  const s = new DatabaseSync(":memory:");
+  const DB = { prepare: (q: string) => ({ bind: (...a: any[]) => ({ all: async () => ({ results: s.prepare(q).all(...a) }), run: async () => { s.prepare(q).run(...a); } }) }) };
+  const ask = (origin: string, method = "POST") => worker.fetch(new Request("https://x.dev/join", { method, headers: { origin }, body: method === "POST" ? JSON.stringify({ sit: testSit(Date.now()).id }) : undefined }), { DB, TESTS: "on" });
+  assert.equal((await ask("https://elsewhere.com")).status, 403);
+  assert.equal((await ask("https://pema.bimuti.com", "OPTIONS")).status, 204);
+  const ok = await ask("https://pema.bimuti.com");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get("access-control-allow-origin"), "https://pema.bimuti.com");
+  assert.equal(((await ok.json()) as any).here, 1);
+  const real = await worker.fetch(new Request("https://x.dev/join", { method: "POST", headers: { origin: "https://pema.bimuti.com" }, body: JSON.stringify({ sit: testSit(Date.now()).id }) }), { DB });
+  assert.equal(real.status, 404, "no test sits on the real server");
 });

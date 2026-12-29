@@ -1,5 +1,5 @@
 // The small server behind "Sit together" (src/circle.ts). For one sit at a time it keeps a random id for each
-// person, when their app was last heard from and the emoji they chose, and wipes it all when the sit closes. It
+// person, when their app was last heard from and the emoji they chose, and wipes it all once the sit has closed (with the next request, or the daily timer). It
 // answers with totals only, and never stores a name, an address (IP) or any words.
 import { REACTIONS, MAX_SITTERS, openSit, phaseOf, closes, type Sit } from "../src/circle";
 
@@ -79,7 +79,7 @@ function d1(DB: any): Db {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = req.headers.get("origin") ?? "";
-    const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map(s => s.trim()).filter(o => o.startsWith("https://")).includes(origin);
+    const allowed = (env.ALLOWED_ORIGINS || "https://pema.bimuti.com").split(",").map(s => s.trim()).filter(o => o.startsWith("https://")).includes(origin);
     const headers = { "content-type": "application/json", "cache-control": "no-store", vary: "origin", ...(allowed ? { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type", "access-control-allow-methods": "POST" } : {}) };
     const send = (a: Answer) => new Response(JSON.stringify(a.body), { status: a.status, headers });
     if (!allowed) return send(no(403, "forbidden"));
