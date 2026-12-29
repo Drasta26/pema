@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Pause, Play, SkipForward, Volume2, VolumeX } from 'lu
 import { MENTAL_SPA_OPENING, MENTAL_SPA_STEPS } from '../content';
 import { SPA_LINES, SPA_OPENING_LINES, SPA_OPENING_STAND_INS } from '../spaLines';
 import { clipBlob, lineClipId } from '../voiceClips';
-import { playLine, type PlayingLine } from '../voicePlayer';
+import { SPA_LEVEL, playLine, type PlayingLine } from '../voicePlayer';
 
 // The narration in the current session voice: one saved clip per sentence, fetched from the relay.
 // Resolves to null when any clip is missing (offline, or not recorded yet): the older bundled recording plays instead.
@@ -86,7 +86,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
     const mine = turn.current;
     if (voiceOn) {
       lineClipId(CLOSING_LINE)
-        .then(id => playLine(id, () => {}))
+        .then(id => playLine(id, () => {}, { level: SPA_LEVEL }))
         .then(line => { if (!line) return; if (mine !== turn.current) line.stop(); else lineRef.current = line; })
         .catch(() => {});
     }
@@ -115,7 +115,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
       }
       const say = async (n: number) => {
         if (mine !== turn.current || n >= lines.length) return;
-        const line = await playLine(lines[n], () => setTimeout(() => say(n + 1), SENTENCE_GAP_MS));
+        const line = await playLine(lines[n], () => setTimeout(() => say(n + 1), SENTENCE_GAP_MS), { level: SPA_LEVEL });
         if (mine !== turn.current) { line?.stop(); return; }
         lineRef.current = line;
         if (!line) { say(n + 1); return; }
