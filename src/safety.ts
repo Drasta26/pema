@@ -120,9 +120,9 @@ const CRISIS_NEPALI: RegExp[] = [
   /\b(bachna|bachnu|baachna|jiuna|jiunu)\s+(man|mann|mon)\s+(chaina|chhaina|xaina|lagdaina|lagena)\b/, /\b(bachna|baachna|jiuna)\s+(chahanna|chahanna|chahanxaina|chahanchhaina)\b/,
   /\b(jiunu|bachnu|baachnu|jiwan)\s*ko\s+(kunai\s+)?artha\s+(chaina|chhaina|xaina)\b/,
   /\baa?fu\s?lai\s+(maar|mar|chot)/, /\baa?fno\s+(jyan|jiu)\s+(lin|falna|phalna)/, /\b(bish|bikh)\s+(khan|khau|khanchu|khanchhu|khaera)\b/, /\bjhundi(era|yera|nu|nchu)\b/,
-  /\bmalai\s+(\w+\s+)?(kutchha|kutcha|kutxa|kutyo|pitchha|pitcha|pitxa)\b/,
+  /\bmalai\s+(\w+\s+){0,3}(kutchha|kutcha|kutxa|kutyo|pitchha|pitcha|pitxa)\b/,
   /मर्(न|ने|नु)\s*(मन|चाह)/, /(बाच्न|बांच्न|जिउन|जिउनु)\s*(मन\s*(छैन|लाग्दैन)|चाहन्न|चाहन्नँ|चाहन्नं|चाहदिन|चाहंदिन)/,
-  /(जिउनुको|बाच्नुको|बांच्नुको|जीवनको)\s*(कुनै\s*)?अर्थ\s*छैन/, /आफूलाई\s*(मार|चोट)/, /आफ्नो\s*ज्यान\s*(लिन|फाल)/, /विष\s*खा/, /झुन्डि|झुण्डि/, /मलाई\s*(कुट्छ|कुट्यो|पिट्छ|पिट्यो)/,
+  /(जिउनुको|बाच्नुको|बांच्नुको|जीवनको)\s*(कुनै\s*)?अर्थ\s*छैन/, /आफूलाई\s*(मार|चोट)/, /आफ्नो\s*ज्यान\s*(लिन|फाल)/, /विष\s*खा/, /झुन्डि|झुण्डि/, /मलाई\s*(\S+\s+){0,3}(कुट्छ|कुट्यो|पिट्छ|पिट्यो)/,
 ];
 
 export function detectCrisis(text: string | null | undefined): boolean {
