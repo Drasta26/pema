@@ -92,6 +92,14 @@ export const BUDDHIST_ANSWERS = [
   { question: "What is the difference between samatha and vipassana?", answer: "They're two sides of practice. Samatha is calming: resting your attention on one thing, like the breath, until the mind settles. Vipassana is insight: seeing that experience keeps changing, that clinging to it brings unease, and that it isn't really \"me\" or \"mine\". A calm mind helps you see clearly." },
 ];
 
+// The AI reworded an approved answer on the live site, so a plainly asked question gets the exact words
+export function buddhistAnswer(question: string): string | null {
+  const q = question.trim().toLowerCase().replace(/’/g, "'");
+  if (/^(what is|what's|whats|explain|tell me about)\s+(impermanence|anicca)(\s*\(anicca\))?[\s?.!]*$/.test(q)) return BUDDHIST_ANSWERS[0].answer;
+  if (/samatha/.test(q) && /vipassana/.test(q) && /differen|\bvs\b|versus/.test(q)) return BUDDHIST_ANSWERS[1].answer;
+  return null;
+}
+
 // privateNotes: Drasta's private background (talks, blog posts), kept only on the relay (KV key ask:private-notes),
 // never in this public code (owner's choice, 20 Dec 2026). The app never shows it.
 export function askSources(privateNotes = ""): string {
