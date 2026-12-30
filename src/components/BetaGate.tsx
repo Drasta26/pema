@@ -41,7 +41,7 @@ export default function BetaGate({ children }: { children: ReactNode }) {
           <form onSubmit={submit} noValidate>
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-orange-200 bg-amber-100 text-3xl" aria-hidden="true">🧘</div>
             <h1 className="mt-2 font-display text-2xl font-semibold text-stone-900">PeMA beta</h1>
-            <p id="beta-help" className="mt-1 text-[15px] text-stone-600">Enter the entry code.</p>
+            <p id="beta-help" className="mt-1 text-[15px] text-stone-600">Enter the entry code or today's code.</p>
             <input
               value={code}
               onChange={e => { setCode(e.target.value); setMessage(''); }}
