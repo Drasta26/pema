@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Pause, Play, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { MENTAL_SPA_OPENING, MENTAL_SPA_STEPS } from '../content';
+import { LINES, RESET_LINES } from '../library';
+import { ringBell } from '../timer';
 import { SPA_LINES, SPA_OPENING_LINES, SPA_OPENING_STAND_INS } from '../spaLines';
 import { clipBlob, lineClipId } from '../voiceClips';
 import { SPA_LEVEL, playLine, type PlayingLine } from '../voicePlayer';
@@ -24,10 +26,15 @@ const openingClips = () => Promise.all(SPA_OPENING_LINES.map(async (text, i) => 
 // Settling in first (index 0), then the five steps
 const PARTS: { title: string; guidance: string; seconds: number; audio?: string }[] = [MENTAL_SPA_OPENING, ...MENTAL_SPA_STEPS];
 const SENTENCE_GAP_MS = 1400;
-// The closing moment: "Well done" stays this long while the closing words are said, then the app returns by itself
-const DONE_MS = 6000;
-// Said at the end, in the session voice (an approved library line that is already recorded)
-const CLOSING_LINE = 'Notice how you feel now.';
+// The ending (owner, 30 Dec 2026): the silent timer's bell, so people know it is over, then a gentle way back.
+// Every line is an approved library line already recorded in the session voice.
+export const CLOSING_LINES: string[] = [RESET_LINES.end, LINES.c01.t, LINES.g07.t, LINES.h04.t, LINES.c04.t];
+const BELL_MS = 5000;           // the bell is heard on its own before the words
+const CLOSING_GAP_MS = 2200;    // between the closing lines
+const REST_MS = 8000;           // quiet after the last line, then the app returns by itself
+const UNHEARD_MS = 4000;        // the time a line is given when it cannot be played
+const SILENT_MS = 25000;        // voice off: the bell, then time to read the words
+const LONGEST_END_MS = 60000;   // returns by then whatever happens to the sound
 
 interface MentalSpaProps {
   onExit: () => void;
@@ -78,20 +85,30 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
     return () => clearTimeout(timer);
   }, [isPlaying, remaining, done]);
 
-  // The ending: a short closing moment with a spoken line, then back by itself
+  // The ending: the bell, the closing words one at a time, a short rest, then back by itself
   useEffect(() => {
     if (!done) return;
     audioRef.current?.pause();
     stopLines();
     const mine = turn.current;
-    if (voiceOn) {
-      lineClipId(CLOSING_LINE)
-        .then(id => playLine(id, () => {}, { level: SPA_LEVEL }))
-        .then(line => { if (!line) return; if (mine !== turn.current) line.stop(); else lineRef.current = line; })
-        .catch(() => {});
-    }
-    const t = window.setTimeout(() => onComplete(sat.current), DONE_MS);
-    return () => window.clearTimeout(t);
+    const silenceBell = ringBell(1);
+    const timers: number[] = [];
+    const later = (fn: () => void, ms: number) => { timers.push(window.setTimeout(fn, ms)); };
+    let left = false;
+    const leave = () => { if (left) return; left = true; onComplete(sat.current); };
+    const say = async (n: number) => {
+      if (mine !== turn.current) return;
+      if (n >= CLOSING_LINES.length) { later(leave, REST_MS); return; }
+      const line = await lineClipId(CLOSING_LINES[n])
+        .then(id => playLine(id, () => later(() => say(n + 1), CLOSING_GAP_MS), { level: SPA_LEVEL }))
+        .catch(() => null);
+      if (mine !== turn.current) { line?.stop(); return; }
+      lineRef.current = line;
+      if (!line) later(() => say(n + 1), UNHEARD_MS);
+    };
+    if (voiceOn) later(() => say(0), BELL_MS);
+    later(leave, voiceOn ? LONGEST_END_MS : SILENT_MS);
+    return () => { timers.forEach(t => window.clearTimeout(t)); silenceBell(); stopLines(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done]);
 
@@ -162,7 +179,8 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
           <Check className="w-8 h-8 text-white" />
         </div>
         <h1 className="font-display text-[26px] text-amber-950">Well done</h1>
-        <p className="text-[16px] text-stone-700">You have finished the Mental SPA. Notice how you feel now.</p>
+        <p className="text-[16px] text-stone-700">You have finished the Mental SPA.</p>
+        <p className="text-[15px] leading-relaxed text-stone-600">{CLOSING_LINES.slice(1).join(' ')}</p>
         <button type="button" onClick={() => onComplete(sat.current)} className="px-5 min-h-11 rounded-2xl border border-orange-200 bg-white/80 text-[14px] text-orange-700 cursor-pointer">
           Back to home
         </button>
