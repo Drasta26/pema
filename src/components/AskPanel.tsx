@@ -10,6 +10,7 @@ import { playLine, type PlayingLine } from '../voicePlayer';
 import { agreeToSpeech, listen, speechAgreed, speechSupported, type Listening } from '../speech';
 
 const KEY = 'pema.ask';
+const VOICE_UNAVAILABLE = "Sorry, my voice isn't available just now. You can still read the answer.";
 
 // Ask Drasta: questions about PeMA and Drasta's articles only. Typed questions get text, with Drasta's voice on tap.
 // Owner (20 Dec): people can also just talk. A spoken question gets a short, natural spoken answer in Drasta's
@@ -58,9 +59,10 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
   // Plays an answer in Drasta's natural, conversational voice. then: what to do when it finishes.
   const speak = async (voiceId: string, then?: () => void) => {
     setVoice('loading');
-    const id = await askVoice(voiceId);
+    const id = await askVoice(voiceId).catch(() => null);
     const line = id ? await playLine(id, () => { playing.current = null; setVoice('idle'); then?.(); }, { natural: true }) : null;
-    if (!line) { setVoice('idle'); return false; }
+    // It used to fail with nothing on screen (test, 30 Dec 2026)
+    if (!line) { setVoice('idle'); setNote(VOICE_UNAVAILABLE); return false; }
     playing.current = line;
     setVoice(line.blocked ? 'idle' : 'playing');
     return !line.blocked;
@@ -83,7 +85,7 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
       turns.current = [...turns.current, { q, a: a.answer.slice(0, ASK_HISTORY_ANSWER_CHARS) }].slice(-ASK_HISTORY_TURNS);
       // After Drasta has answered, listen again so the person can simply carry on talking
       const ok = await speak(a.voiceId, () => { if (talkingRef.current && nowLeft > 0) startListening(true); else setTalking(false); });
-      if (!ok) setNote('Tap Hear Drasta to hear the answer, or the microphone to say more.');
+      if (!ok) setNote(n => n || 'Tap Hear Drasta to hear the answer, or the microphone to say more.');
     } catch (err: any) {
       if (err?.name === 'CrisisSignal') { endTalk(); onCrisis(); return; }
       setTalking(false);
@@ -125,6 +127,7 @@ export default function AskPanel({ onCrisis }: { onCrisis: () => void }) {
     if (!result?.voiceId) return;
     if (voice !== 'idle') { stopVoice(); return; }
     unlockAudio();
+    setNote('');
     await speak(result.voiceId);
   };
 

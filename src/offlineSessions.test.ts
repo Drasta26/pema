@@ -66,8 +66,13 @@ test('the sleep wind-down is ten minutes of approved lines and never asks for op
 });
 
 test('10- and 20-minute sessions keep the personal session and add quiet blocks before its last step', async () => {
-  const { lengthen, offlineSession, OFFLINE_PLANS, EXTRA_BLOCKS } = await import('./offlineSessions.ts');
-  assert.ok(EXTRA_BLOCKS.flat().every(id => LINES[id]), 'extra blocks name real lines');
+  const { lengthen, offlineSession, OFFLINE_PLANS, extraBlocks } = await import('./offlineSessions.ts');
+  for (const state of Object.keys(OFFLINE_PLANS)) for (const m of [10, 20] as const)
+    assert.ok(extraBlocks(state, m).every(b => b.ids.every(id => LINES[id])), 'extra blocks name real lines');
+  // One flow: breath, then body, then noticing, then stillness. Kindness only for low mood
+  const calm = extraBlocks('Calm / Content', 20).filter(b => !b.spare).map(b => b.ids[0]);
+  assert.deepEqual(calm, ['b03', 'b05', 'y01', 'y04', 'y07', 'o01', 'o02', 'o05', 'q01', 'q02', 'q04']);
+  assert.ok(extraBlocks('Sad / Low mood', 20).some(b => b.ids[0] === 'l01'));
   for (const state of Object.keys(OFFLINE_PLANS) as EmotionalState[]) {
     const five = offlineSession(state);
     assert.equal(await lengthen(five, 5), five);

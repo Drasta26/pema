@@ -113,8 +113,20 @@ const CRISIS_HINDI: RegExp[] = [
   /\bkhud\s+ko\s+(maar|mar|nuksan|chot|kaat)/, /\b(zeher|zehar|zahar|jahar)\s+kha/, /\b(phansi|faansi|fansi|phaansi)\b/, /\bmujhe\s+(marta|maarta|marti|maarti|pitta|peetta|peet\w*|maarte)\b/, /\b(marta|maarta|peetta|pitta)\s+hai\s+mujhe\b/,
 ];
 
+// Nepali, typed in English letters or in Devanagari (owner approved, 30 Dec 2026; "mero marne man lagyo" was not
+// caught on the device). Not yet checked by a clinician.
+const CRISIS_NEPALI: RegExp[] = [
+  /\b(marna|marne|marnu)\s+(man|mann|mon)\s+(lag|laag)/, /\b(marna|marnu)\s+(chah|chaah)a?n?(chu|chhu|xu)\b/,
+  /\b(bachna|bachnu|baachna|jiuna|jiunu)\s+(man|mann|mon)\s+(chaina|chhaina|xaina|lagdaina|lagena)\b/, /\b(bachna|baachna|jiuna)\s+(chahanna|chahanna|chahanxaina|chahanchhaina)\b/,
+  /\b(jiunu|bachnu|baachnu|jiwan)\s*ko\s+(kunai\s+)?artha\s+(chaina|chhaina|xaina)\b/,
+  /\baa?fu\s?lai\s+(maar|mar|chot)/, /\baa?fno\s+(jyan|jiu)\s+(lin|falna|phalna)/, /\b(bish|bikh)\s+(khan|khau|khanchu|khanchhu|khaera)\b/, /\bjhundi(era|yera|nu|nchu)\b/,
+  /\bmalai\s+(\w+\s+)?(kutchha|kutcha|kutxa|kutyo|pitchha|pitcha|pitxa)\b/,
+  /मर्(न|ने|नु)\s*(मन|चाह)/, /(बाच्न|बांच्न|जिउन|जिउनु)\s*(मन\s*(छैन|लाग्दैन)|चाहन्न|चाहन्नँ|चाहन्नं|चाहदिन|चाहंदिन)/,
+  /(जिउनुको|बाच्नुको|बांच्नुको|जीवनको)\s*(कुनै\s*)?अर्थ\s*छैन/, /आफूलाई\s*(मार|चोट)/, /आफ्नो\s*ज्यान\s*(लिन|फाल)/, /विष\s*खा/, /झुन्डि|झुण्डि/, /मलाई\s*(कुट्छ|कुट्यो|पिट्छ|पिट्यो)/,
+];
+
 export function detectCrisis(text: string | null | undefined): boolean {
   if (!text) return false;
   const normalised = text.normalize('NFC').toLowerCase().replace(/[’‘`]/g, "'").replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').replace(/\s+/g, ' ');
-  return CRISIS_PATTERNS.some(p => p.test(normalised)) || CRISIS_HINDI.some(p => p.test(normalised));
+  return CRISIS_PATTERNS.some(p => p.test(normalised)) || CRISIS_HINDI.some(p => p.test(normalised)) || CRISIS_NEPALI.some(p => p.test(normalised));
 }

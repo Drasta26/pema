@@ -136,14 +136,29 @@ export async function sleepVoice(minutes: number = SLEEP_MINUTES): Promise<Sessi
 }
 
 // Longer sessions (owner, 20 Dec: 10 and 20 minutes, in Drasta's voice). The personalised five-minute session stays
-// as the core; these quiet blocks from the same approved library are added before its last step, in this order:
-// natural breath, body scan, noticing, counting breaths, kindness, rest. Lines the session already used are left out.
+// as the core; quiet blocks from the same approved library are added before its last step.
+// Rebuilt 30 Dec 2026 (they felt like a patchwork): one flow, breath, then body, then open noticing, then stillness.
+// Kindness comes in only for low mood, and resting heavy only for tiredness.
 export type SessionMinutes = 5 | 10 | 20;
-export const EXTRA_BLOCKS: string[][] = [
-  ["b03", "b04"], ["y01", "y02", "y03"], ["y04", "y05", "y06"], ["y07", "y08", "y09"], ["o01", "o02", "o03"],
-  ["n01", "n02", "n03"], ["n04", "n05"], ["o04", "o06"], ["l01", "l02", "l03"], ["l04", "l05"], ["t04", "t05"],
-  ["g07", "g08"], ["o05"], ["b05"],
-];
+interface Block { ids: string[]; spare?: boolean }
+const block = (...ids: string[]): Block => ({ ids });
+const spare = (...ids: string[]): Block => ({ ids, spare: true });   // used only when the core already said a block
+const BREATH = block("b03", "b04");
+const BODY = [block("y01", "y02", "y03"), block("y04", "y05", "y06"), block("y07", "y08", "y09")];
+
+export function extraBlocks(state: string, minutes: 10 | 20): Block[] {
+  const own = state === "Sad / Low mood" ? [block("l01", "l02", "l03"), block("l04", "l05")]
+    : state === "Tired / Burnout" ? [block("t04", "t05")] : [];
+  if (minutes === 10) return [BREATH, spare("b05", "b06"), ...BODY, spare("s06", "s07"), spare("o01", "o03"),
+    ...(own.length ? own.slice(0, 1) : [block("o05", "o06")])];
+  return [
+    BREATH, block("b05", "b06"),
+    ...BODY,
+    ...own,
+    block("o01", "o03"), block("o02", "b07"), spare("o04"), spare("g07", "g08"), spare("s06", "s07"), spare("b01", "b02"), spare("s04", "s05"),
+    block("o05", "o06"), ...[block("q01"), block("q02", "q03"), block("q04")].slice(own.length),
+  ];
+}
 const EXTRA_COUNT: Record<SessionMinutes, number> = { 5: 0, 10: 5, 20: 11 };
 const withPause = (id: string) => `${LINES[id].t} [pause ${LINES[id].p}s]`;
 
@@ -155,13 +170,17 @@ export async function lengthen(session: MeditationSession, minutes: SessionMinut
     const voice = await sleepVoice(minutes);
     return { ...sleepSession(minutes), state: session.state, fixed: session.fixed, ...(voice ? { voice } : {}) };
   }
-  return { ...(await withBlocks(session, EXTRA_BLOCKS, EXTRA_COUNT[minutes])), durationText: `Duration: ${minutes} minutes` };
+  return { ...(await withBlocks(session, extraBlocks(session.state, minutes as 10 | 20), EXTRA_COUNT[minutes])), durationText: `Duration: ${minutes} minutes` };
 }
 
 // Adds up to `count` quiet blocks before the last step, leaving out lines the session already says
-async function withBlocks(session: MeditationSession, from: string[][], count: number): Promise<MeditationSession> {
+async function withBlocks(session: MeditationSession, from: Block[], count: number): Promise<MeditationSession> {
   const said = [session.stateReflection, session.exitInstructions, ...session.steps].join(" ");
-  const blocks = from.map(b => b.filter(id => !said.includes(LINES[id].t))).filter(b => b.length > 0).slice(0, Math.max(0, count));
+  const left = from.map(b => ({ ...b, ids: b.ids.filter(id => !said.includes(LINES[id].t)) })).filter(b => b.ids.length > 0);
+  // Spares give way first; after that the flow is shortened by dropping from the middle, keeping the stillness at the end
+  while (left.length > Math.max(0, count) && left.some(b => b.spare)) left.splice(left.map(b => !!b.spare).lastIndexOf(true), 1);
+  while (left.length > Math.max(0, count)) left.splice(Math.max(0, left.length - 2), 1);
+  const blocks = left.map(b => b.ids);
   if (!blocks.length) return session;
   const last = session.steps.length - 1;
   const steps = [...session.steps.slice(0, last), ...blocks.map(b => b.map(withPause).join(" ")), session.steps[last]];
@@ -191,7 +210,7 @@ export async function fitToTime(session: MeditationSession, secondsLeft: number)
     return { ...session, steps: keep(session.steps), voice: session.voice && { ...session.voice, steps: keep(session.voice.steps) } };
   }
   // At bedtime only bedtime lines are added
-  const from = session.techniqueName === SLEEP_NAME ? SLEEP_PLAN_LONG.steps.slice(1, -1) : EXTRA_BLOCKS;
+  const from = session.techniqueName === SLEEP_NAME ? SLEEP_PLAN_LONG.steps.slice(1, -1).map(ids => block(...ids)) : extraBlocks(session.state, 20);
   return withBlocks(session, from, Math.round(secondsLeft / STEP_SECONDS) - playing);
 }
 
