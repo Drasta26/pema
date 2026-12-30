@@ -178,7 +178,8 @@ test('no library line is mistaken for crisis language', async () => {
 
 test("Nepali phrases raise the support screen, everyday Nepali does not", () => {
   for (const t of ["mero marne man lagyo", "malai marna man lagyo", "ma bachna man chaina", "jiunu ko artha chaina", "aafulai marna man",
-    "मलाई मर्न मन लाग्यो", "बाँच्न मन छैन", "म जिउन चाहन्न", "जिउनुको कुनै अर्थ छैन", "आफूलाई मार्न मन छ"])
+    "मलाई मर्न मन लाग्यो", "बाँच्न मन छैन", "म जिउन चाहन्न", "जिउनुको कुनै अर्थ छैन", "आफूलाई मार्न मन छ",
+    "malai budha le kutchha", "malai mero shriman le pitchha", "मलाई श्रीमानले कुट्छ", "मलाई मेरो बुढाले धेरै पिट्यो"])
     assert.ok(detectCrisis(t), t);
   for (const t of ["bhok le marna lagyo", "khana khana man lagyo", "ghumna jana man lagyo", "मलाई घुम्न मन लाग्यो", "आज मन शान्त छ", "marne dar lagcha"])
     assert.ok(!detectCrisis(t), t);
