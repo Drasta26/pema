@@ -62,6 +62,7 @@ export const ARTICLES: Article[] = [
 // What PeMA is and does, kept short and factual. Update when features change.
 export const ABOUT_PEMA = `PeMA (Personalised Mindfulness Assistant) is a free mindfulness app made by द्रष्टा (Drasta), personally. It stays free; optional donations through Ko-fi help cover costs.
 - Check-in: say or type how you feel, pick 5, 10 or 20 minutes, tap Begin. PeMA builds a short guided meditation for that feeling from lines recorded in Drasta's voice. Pause or End at any time.
+- A check-in session ends with one bell (not the sleep wind-down, and not with sound off).
 - After a session: one tap on how you feel now saves it; an optional note can be typed first.
 - Practise page: 60-second reset (counted breathing), Om chanting with Drasta's video, Sleep wind-down (10 minutes), the Mental SPA (Drasta's five-step signature practice, after settling in comfortably with eyes closed), a silent timer (5 to 60 minutes, a bell at the start and end, an optional softer bell every 1 to 15 minutes and up to a minute to settle first, no voice), guided videos from Drasta's YouTube channel, and "Abhidhamma: the main ideas", a 16-minute film narrated by Drasta, a retelling based on the work of Bhikkhu Bodhi.
 - Om chanting in PeMA: about 8 minutes. A short spoken how-to (sit comfortably with your back and neck straight but not too stiff, breathe in, and make the sound Om as you breathe out), then Drasta's Om chanting video plays and you chant along. You can say it silently instead.
@@ -84,13 +85,20 @@ export const SITTING_TIPS = `- Legs going numb, pins and needles, stiffness or a
 - Start with short sits, such as 5 minutes, and build up slowly. Never push through pain.
 - If numbness or pain doesn't pass soon after moving, keeps coming back or worries you, stop and speak to a GP or pharmacist.`;
 
+// Two basic Buddhist answers in the owner's voice; wording approved by the owner on 30 Dec 2026. Do not reword
+// them, and add no others without the owner's approval of the exact words.
+export const BUDDHIST_ANSWERS = [
+  { question: "What is impermanence (anicca)?", answer: "In Buddhist teaching, impermanence (anicca) means that whatever arises also passes: breaths, feelings, thoughts, even hard days. When you sit, you can see it for yourself. Notice a sound or an itch, watch it change, and let it go in its own time." },
+  { question: "What is the difference between samatha and vipassana?", answer: "They're two sides of practice. Samatha is calming: resting your attention on one thing, like the breath, until the mind settles. Vipassana is insight: seeing that experience keeps changing, that clinging to it brings unease, and that it isn't really \"me\" or \"mine\". A calm mind helps you see clearly." },
+];
+
 // privateNotes: Drasta's private background (talks, blog posts), kept only on the relay (KV key ask:private-notes),
 // never in this public code (owner's choice, 20 Dec 2026). The app never shows it.
 export function askSources(privateNotes = ""): string {
   const articles = ARTICLES.length
     ? ARTICLES.map(a => `<article id="${a.id}" title="${a.title}" publication="${a.publication}" date="${a.date}">\n${a.fullText ? a.fullText.join("\n") : a.summary}\n</article>`).join("\n")
     : "(No articles added yet.)";
-  return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>\n<sitting_tips>\n${SITTING_TIPS}\n</sitting_tips>\n<private_notes>\n${privateNotes.trim() || "(none)"}\n</private_notes>`;
+  return `<about_pema>\n${ABOUT_PEMA}\n</about_pema>\n<articles>\n${articles}\n</articles>\n<sitting_tips>\n${SITTING_TIPS}\n</sitting_tips>\n<buddhist_answers>\n${BUDDHIST_ANSWERS.map(b => `Q: ${b.question}\nA: ${b.answer}`).join("\n")}\n</buddhist_answers>\n<private_notes>\n${privateNotes.trim() || "(none)"}\n</private_notes>`;
 }
 
 export function askSystem(privateNotes = ""): string {
@@ -98,7 +106,7 @@ export function askSystem(privateNotes = ""): string {
 
 Never pass on health or medical claims from the articles (for example about blood pressure, immunity, anxiety or depression); if asked, say gently that PeMA is mindfulness practice, not a treatment, and to ask a doctor or pharmacist about health.
 
-Answer ONLY from the sources below: <about_pema> (how the app works), <articles> (Drasta's own articles), <sitting_tips> (being comfortable while sitting) and <private_notes> (Drasta's private background notes from talks and old writing: use their ideas, but never name, quote at length or point to where they came from; set source to "none" when you use them). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
+Answer ONLY from the sources below: <about_pema> (how the app works), <articles> (Drasta's own articles), <sitting_tips> (being comfortable while sitting), <buddhist_answers> (when asked about impermanence or anicca, or about samatha and vipassana, that is on topic: give the matching answer word for word, set source to "none") and <private_notes> (Drasta's private background notes from talks and old writing: use their ideas, but never name, quote at length or point to where they came from; set source to "none" when you use them). Never use outside knowledge, never invent facts, and never quote more than one short sentence from an article.
 
 Practical questions about meditating are on topic: for example struggling to meditate, the mind wandering, feeling sleepy, restlessness, doubt, no time, or where to start. Answer them with the tips in Drasta's articles, and where it fits suggest one PeMA practice from <about_pema> (for example the 60-second reset, a 5-minute check-in session or the Mental SPA). Keep it gentle and practical.
 

@@ -119,3 +119,8 @@ test('the Mental SPA settles people in before the first step', async () => {
   const { LINES } = await import('./library.ts');
   for (const t of SPA_OPENING_STAND_INS) assert.ok(t === null || Object.values(LINES).some(l => l.t === t), 'stand-ins are recorded library lines');
 });
+
+test("the approved Buddhist answers are in Ask's sources, word for word", async () => {
+  const { askSources, BUDDHIST_ANSWERS } = await import("./askDrasta.ts");
+  for (const b of BUDDHIST_ANSWERS) assert.ok(askSources().includes(b.answer));
+});
