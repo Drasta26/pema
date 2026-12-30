@@ -124,3 +124,11 @@ test("the approved Buddhist answers are in Ask's sources, word for word", async 
   const { askSources, BUDDHIST_ANSWERS } = await import("./askDrasta.ts");
   for (const b of BUDDHIST_ANSWERS) assert.ok(askSources().includes(b.answer));
 });
+
+test("a plainly asked Buddhist question gets the approved words; other questions do not", async () => {
+  const { buddhistAnswer, BUDDHIST_ANSWERS } = await import("./askDrasta.ts");
+  for (const q of ["What is impermanence?", "what is anicca", "Explain impermanence."]) assert.equal(buddhistAnswer(q), BUDDHIST_ANSWERS[0].answer, q);
+  assert.equal(buddhistAnswer("What is the difference between samatha and vipassana?"), BUDDHIST_ANSWERS[1].answer);
+  for (const q of ["What is impermanence doing to my marriage?", "Where should I start?", "Is samatha enough?"]) assert.equal(buddhistAnswer(q), null, q);
+});
+

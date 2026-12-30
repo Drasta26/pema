@@ -6,7 +6,7 @@ import { LIBRARY_SCHEMA, LIBRARY_START_SYSTEM, LIBRARY_ADAPT_SYSTEM, assemble, L
 import { detectCrisis } from "../src/safety";
 import { SPA_RECORDINGS } from "../src/spaLines";
 import { takeMark } from "../src/retakes";
-import { askSystem, ASK_SCHEMA, ASK_REFUSAL, ASK_MEDICAL, ASK_BUSY, ASK_DAILY_TOTAL, ARTICLES, checkQuestion, checkHistory } from "../src/askDrasta";
+import { askSystem, ASK_SCHEMA, ASK_REFUSAL, buddhistAnswer, ASK_MEDICAL, ASK_BUSY, ASK_DAILY_TOTAL, ARTICLES, checkQuestion, checkHistory } from "../src/askDrasta";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const MODEL = "claude-sonnet-5-5";
@@ -257,9 +257,10 @@ export async function ask(env: Env, input: unknown, origin: string): Promise<Res
   if (out?.risk === true) return reply(422, { crisis: true }, origin);
   // Medicines and health questions get a pointer to a pharmacist, GP or NHS 111 instead of the general refusal
   if (out?.medical === true) return reply(200, { answer: ASK_MEDICAL, refused: true }, origin);
-  const answer = typeof out?.answer === "string" ? out.answer.trim().slice(0, 700) : "";
-  if (out?.on_topic !== true || !answer || detectCrisis(answer)) return reply(200, { answer: ASK_REFUSAL, refused: true }, origin);
-  const article = ARTICLES.find(a => a.id === out.source);
+  const fixed = buddhistAnswer(question);
+  const answer = fixed ?? (typeof out?.answer === "string" ? out.answer.trim().slice(0, 700) : "");
+  if ((!fixed && out?.on_topic !== true) || !answer || detectCrisis(answer)) return reply(200, { answer: ASK_REFUSAL, refused: true }, origin);
+  const article = fixed ? undefined : ARTICLES.find(a => a.id === out.source);
   // Keep the answer's words so the voice button can speak exactly this answer, and nothing anyone sends in
   let voiceId: string | undefined;
   if (env.ELEVENLABS_API_KEY && env.VOICE_ID && env.VOICE_CACHE) {
