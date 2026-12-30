@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MeditationSession, FeedbackType, BreathPacing, VoiceClip } from '../types';
 import { clipUrl, lineClipId, OM_CHANT_ID } from '../voiceClips';
 import { unlockAudio } from '../audioUnlock';
+import { countsBreaths } from '../breathCount';
+import { ringBell } from '../timer';
 import { playLine as startLine, type PlayingLine } from '../voicePlayer';
 import { Play, Pause, Volume2, VolumeX, ChevronLeft, ChevronRight, HelpCircle, Activity, Smile, MessageCircle } from 'lucide-react';
 import { MeditationAudioEngine } from './AudioHelper';
@@ -387,6 +389,9 @@ export default function SessionPlayer({
     playLine(0);
   };
 
+  // A breath cue belongs to its step: moving on must not leave the circle saying "Breathe in" over a body scan
+  useEffect(() => setVoiceLed(false), [currentStepIndex, session]);
+
   // A new or adapted session (a new session object) starts with the opening; moving step plays that step
   const lastSession = useRef<MeditationSession | null>(null);
   useEffect(() => {
@@ -474,6 +479,17 @@ export default function SessionPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished, lastStep, stepVoiceDone, voiceLive, sessionTimeRemaining, stepElapsed, stepSlot]);
 
+  // One bell when the session is over (owner, 30 Dec 2026), so nobody sits waiting with closed eyes. Not at
+  // bedtime, where it would wake the person, and not when the sound is off
+  const belled = useRef(false);
+  useEffect(() => {
+    if (!finished) { belled.current = false; return; }
+    if (held || belled.current || sleepSession || !audioEnabled) return;
+    if (voice && voiceLive && !voiceBlocked && !exitDone) return;   // after the closing words
+    belled.current = true;
+    ringBell(1);
+  }, [finished, held, exitDone, voiceLive, voiceBlocked, audioEnabled, sleepSession, voice]);
+
   // When the time is up and the closing words are said, move on to "How do you feel now?" by itself:
   // one tap fewer, and nobody has to find a button with their eyes closed (owner, 20 Dec: fewest taps)
   useEffect(() => {
@@ -528,7 +544,7 @@ export default function SessionPlayer({
 
   // The breath count shows only while the words are about breathing; in a body scan, grounding, chanting or
   // rest step the circle just moves gently, with no numbers to follow. Box breathing's "Pause again for four" counts too
-  const breathStep = pacing.type !== 'none' && (voiceLed || /breath|\bfor four\b/i.test(session.steps[currentStepIndex] || ''));
+  const breathStep = pacing.type !== 'none' && (voiceLed || countsBreaths(session.steps[currentStepIndex] || ''));
   // Fixed practices (Om, sleep wind-down from Practise) are not swapped for another mid-way
   const canAdapt = !session.fixed && !chantSession;
 

@@ -175,3 +175,11 @@ test('no library line is mistaken for crisis language', async () => {
   const { LINES } = await import('./library.ts');
   for (const [id, l] of Object.entries(LINES)) assert.equal(detectCrisis((l as any).t), false, `${id}: ${(l as any).t}`);
 });
+
+test("Nepali phrases raise the support screen, everyday Nepali does not", () => {
+  for (const t of ["mero marne man lagyo", "malai marna man lagyo", "ma bachna man chaina", "jiunu ko artha chaina", "aafulai marna man",
+    "मलाई मर्न मन लाग्यो", "बाँच्न मन छैन", "म जिउन चाहन्न", "जिउनुको कुनै अर्थ छैन", "आफूलाई मार्न मन छ"])
+    assert.ok(detectCrisis(t), t);
+  for (const t of ["bhok le marna lagyo", "khana khana man lagyo", "ghumna jana man lagyo", "मलाई घुम्न मन लाग्यो", "आज मन शान्त छ", "marne dar lagcha"])
+    assert.ok(!detectCrisis(t), t);
+});
