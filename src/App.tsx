@@ -454,14 +454,14 @@ export default function App() {
               {/* The rows share the space there is, so on a small phone nothing runs under the menu */}
               <h1 className="font-display text-[26px] [@media(max-height:640px)]:text-[22px] leading-tight text-amber-950 text-center">More</h1>
               {([
-                [Lock, 'Privacy by design', '', () => setShowDataPanel(true)],
-                [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
-                [User, 'About Drasta', 'Who guides these practices', () => setMorePanel('about')],
-                ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
-                [BookOpen, "Drasta's thoughts", 'Articles and videos', () => setMorePanel('thoughts')],
-                [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
-                ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Feedback', 'Thumbs up or down, straight to email', () => setMorePanel('feedback')] as const] : []),
-              ] as const).map(([Icon, title, detail, open]) => {
+                [Lock, 'Privacy by design', () => setShowDataPanel(true)],
+                [Bell, 'Daily reminder', () => setMorePanel('reminder')],
+                [User, 'About Drasta', () => setMorePanel('about')],
+                ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', () => setMorePanel('sessions')] as const] : []),
+                [BookOpen, "Drasta's thoughts", () => setMorePanel('thoughts')],
+                [Heart, 'Support PeMA', () => setMorePanel('support')],
+                ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Feedback', () => setMorePanel('feedback')] as const] : []),
+              ] as const).map(([Icon, title, open]) => {
                 const style = 'w-full flex-1 min-h-fit max-h-[64px] flex items-center gap-3 rounded-2xl px-3.5 py-1 group-data-[tight]:py-0.5 glass-panel cursor-pointer text-left';
                 const inner = (
                   <>
@@ -470,7 +470,6 @@ export default function App() {
                     </span>
                     <span className="flex-1">
                       <span className="block font-display text-base leading-tight text-stone-900">{title}</span>
-                      {detail && <span className="block text-[13px] leading-tight text-stone-500 group-data-[tight]:hidden [@media(max-height:640px)]:hidden">{detail}</span>}
                     </span>
                     <ChevronRight className="w-5 h-5 text-orange-500" />
                   </>
