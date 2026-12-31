@@ -43,7 +43,7 @@ export default function YourDataPanel({ historyCount, onExport, onRestore, onDel
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-orange-600" />
           <h2 className="flex-1 font-display text-base leading-tight text-stone-900">Privacy by design
-            <span className="block font-sans text-[13px] font-normal text-stone-500">Your app. Your data. Your choice.</span>
+            <span className="block font-sans text-[15.6px] font-normal text-stone-500">Your app. Your data. Your choice.</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Close Privacy by design" className="p-3 -m-2 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer">
             <X className="w-4 h-4" />

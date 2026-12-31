@@ -43,7 +43,7 @@ interface MentalSpaProps {
   onComplete: (secondsSat: number) => void;
 }
 
-// द्रष्टा (Drasta)'s signature five-step practice, one minute per step, after a short settling in.
+// द्रष्टा (Drasta)'s five-step practice, one minute per step, after a short settling in.
 export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
   const [index, setIndex] = useState(0);
   const [remaining, setRemaining] = useState(PARTS[0].seconds);
