@@ -20,7 +20,7 @@ interface PractiseProps {
   onStartCircle?: () => void; // absent until Sit together is live
 }
 
-// One page for every practice: the signature Mental SPA first, the 60-second reset,
+// One page for every practice: the Mental SPA first, the 60-second reset,
 // then द्रष्टा (Drasta)'s guided videos. Nothing loads from YouTube until a video is opened.
 export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartSleep, onStartTimer, onStartCircle }: PractiseProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
         <div className="flex items-center justify-between gap-3">
           <div>
             <span className="flex items-center gap-1.5 text-[12px] text-white/90">
-              <Sparkles className="w-3.5 h-3.5" /> Signature · 5 minutes <span className="max-[359px]:hidden">· in Drasta's voice</span>
+              <Sparkles className="w-3.5 h-3.5" /> 5 minutes <span className="max-[359px]:hidden">· in Drasta's voice</span>
             </span>
             <span className="block font-display text-[20px] text-white mt-0.5">The Mental SPA</span>
             <span className="block text-[13px] text-white/90">Five gentle steps for peace, joy and love</span>

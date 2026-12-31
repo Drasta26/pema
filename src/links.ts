@@ -10,9 +10,6 @@ export const SUPPORT_URL = 'https://ko-fi.com/drasta_uk';
 // Where people can get PeMA once it is hosted (also used on share cards)
 export const APP_URL = 'https://pema.bimuti.com';
 
-// Owner's channels
-export const ABOUT_URL = 'https://bimuti.com/about.html';
-
 export const SOCIALS: { label: string; url: string }[] = [
   { label: 'YouTube: The Mental SPA', url: 'https://www.youtube.com/channel/UCbLa2XhoMqmEwrzOhIhz-cg' },
 ];

@@ -8,7 +8,7 @@ import CrisisSupport from './components/CrisisSupport';
 import Practise from './components/GuidedLibrary';
 import FeedbackPanel from './components/FeedbackPanel';
 import SupportPanel from './components/SupportPanel';
-import { ABOUT_URL, FEEDBACK_EMAIL, SESSIONS } from './links';
+import { FEEDBACK_EMAIL, SESSIONS } from './links';
 import { sessionsOn } from './sessions';
 import SessionsPanel from './components/SessionsPanel';
 import AskPanel from './components/AskPanel';
@@ -23,6 +23,7 @@ import { CIRCLE_NAME } from './circle';
 import { CIRCLE_ON } from './circleClient';
 import { markTight } from './components/Pages';
 import InstallHelp from './components/InstallHelp';
+import AboutPanel from './components/AboutPanel';
 import Preparing from './components/Preparing';
 import Journey from './components/Journey';
 import ShareButton from './components/ShareButton';
@@ -75,7 +76,7 @@ export default function App() {
   const [history, setHistory] = useState<LocalSessionLog[]>([]);
   const [streak, setStreak] = useState(0);
   const [showDataPanel, setShowDataPanel] = useState(false);
-  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | 'thoughts' | null>(null);
+  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | 'thoughts' | 'about' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
   const [tab, setTab] = useState<'checkin' | 'practise' | 'ask' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
@@ -428,6 +429,7 @@ export default function App() {
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'thoughts' && <ThoughtsPanel onClose={() => setMorePanel(null)} />}
+          {morePanel === 'about' && <AboutPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'sessions' && <SessionsPanel onClose={() => setMorePanel(null)} />}
           {showDataPanel && (
             <YourDataPanel
@@ -448,15 +450,15 @@ export default function App() {
             <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartTimer={() => setCurrentScreen('timer')} onStartCircle={CIRCLE_ON ? () => { unlockAudio(); setCurrentScreen('circle'); } : undefined} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
-            <div ref={markTight} className={`group h-full overflow-y-auto px-4 pt-3 pb-1 flex flex-col gap-2 data-[tight]:gap-1.5 has-[.install-tip]:gap-1.5 has-[.install-tip]:pt-1 [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
-              {/* The rows share the space there is, so with the "Add to your home screen" card or on a small phone nothing runs under the menu */}
+            <div ref={markTight} className={`group h-full overflow-y-auto px-4 pt-3 pb-1 flex flex-col gap-2 data-[tight]:gap-1.5 [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
+              {/* The rows share the space there is, so on a small phone nothing runs under the menu */}
               <h1 className="font-display text-[26px] [@media(max-height:640px)]:text-[22px] leading-tight text-amber-950 text-center">More</h1>
               {([
-                [Lock, 'Privacy by design', 'Your app. Your data. Your choice.', () => setShowDataPanel(true)],
-                [BookOpen, "Drasta's thoughts", 'Articles and videos', () => setMorePanel('thoughts')],
-                ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
-                [User, 'About Drasta', 'On bimuti.com', ABOUT_URL],
+                [Lock, 'Privacy by design', '', () => setShowDataPanel(true)],
                 [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
+                [User, 'About Drasta', 'Who guides these practices', () => setMorePanel('about')],
+                ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
+                [BookOpen, "Drasta's thoughts", 'Articles and videos', () => setMorePanel('thoughts')],
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
                 ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Feedback', 'Thumbs up or down, straight to email', () => setMorePanel('feedback')] as const] : []),
               ] as const).map(([Icon, title, detail, open]) => {
@@ -468,17 +470,13 @@ export default function App() {
                     </span>
                     <span className="flex-1">
                       <span className="block font-display text-base leading-tight text-stone-900">{title}</span>
-                      {/* The tagline under Privacy by design stays on every screen (owner, 31 Dec) */}
-                      <span className={`block text-[13px] leading-tight text-stone-500 ${title === 'Privacy by design' ? '' : 'group-has-[.install-tip]:hidden group-data-[tight]:hidden [@media(max-height:640px)]:hidden'}`}>{detail}</span>
+                      {detail && <span className="block text-[13px] leading-tight text-stone-500 group-data-[tight]:hidden [@media(max-height:640px)]:hidden">{detail}</span>}
                     </span>
                     <ChevronRight className="w-5 h-5 text-orange-500" />
                   </>
                 );
-                return typeof open === 'string'
-                  ? <a key={title} href={open} target="_blank" rel="noopener noreferrer" className={style}>{inner}</a>
-                  : <button key={title} type="button" onClick={open} className={style}>{inner}</button>;
+                return <button key={title} type="button" onClick={open} className={style}>{inner}</button>;
               })}
-              <InstallHelp />
             </div>
           )}
 
@@ -612,7 +610,7 @@ export default function App() {
             It takes its own space, so it can never sit over the page (it used to float and overlapped on phones). */}
         {currentScreen === 'checkin' && tab !== 'more' && (
           <div className="shrink-0 flex justify-center pt-1 pointer-events-none [@media(max-height:640px)]:hidden">
-            <p className="tagline-pill text-[11px] leading-none text-amber-900 px-3 py-1 rounded-full">Your app. Your data. Your choice.</p>
+            <p className="tagline-pill text-[13.2px] leading-none text-amber-900 px-[14.4px] py-[5px] rounded-full">Your app. Your data. Your choice.</p>
           </div>
         )}
 
