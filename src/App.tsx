@@ -8,11 +8,11 @@ import CrisisSupport from './components/CrisisSupport';
 import Practise from './components/GuidedLibrary';
 import FeedbackPanel from './components/FeedbackPanel';
 import SupportPanel from './components/SupportPanel';
-import { FEEDBACK_EMAIL, SESSIONS } from './links';
+import { ABOUT_URL, FEEDBACK_EMAIL, SESSIONS } from './links';
 import { sessionsOn } from './sessions';
 import SessionsPanel from './components/SessionsPanel';
 import AskPanel from './components/AskPanel';
-import ArticlesPanel from './components/ArticlesPanel';
+import ThoughtsPanel from './components/ThoughtsPanel';
 import MentalSpa from './components/MentalSpa';
 import QuickReset from './components/QuickReset';
 import SilentTimer from './components/SilentTimer';
@@ -42,7 +42,7 @@ import { registerServiceWorker } from './pwa';
 import { detectCrisis } from './safety';
 import { unlockAudio } from './audioUnlock';
 import { parseBackup, mergeHistory } from './backup';
-import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, BookOpen, CalendarHeart } from 'lucide-react';
+import { Calendar, ShieldCheck, Award, Info, Lock, RefreshCw, PlayCircle, ChevronRight, Heart, MessageCircle, Bell, BookOpen, CalendarHeart, User } from 'lucide-react';
 import { LotusIcon, SitIcon, AskIcon, StonesIcon, TilesIcon } from './components/NavIcons';
 
 interface LocalSessionLog {
@@ -75,7 +75,7 @@ export default function App() {
   const [history, setHistory] = useState<LocalSessionLog[]>([]);
   const [streak, setStreak] = useState(0);
   const [showDataPanel, setShowDataPanel] = useState(false);
-  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | 'articles' | null>(null);
+  const [morePanel, setMorePanel] = useState<'feedback' | 'support' | 'reminder' | 'sessions' | 'thoughts' | null>(null);
   // Pages on the home screen, chosen from the bottom menu; each fits without scrolling
   const [tab, setTab] = useState<'checkin' | 'practise' | 'ask' | 'history' | 'more'>('checkin');
   // Set when a new version of the app has been downloaded and is ready
@@ -427,7 +427,7 @@ export default function App() {
           {morePanel === 'feedback' && <FeedbackPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'support' && <SupportPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'reminder' && <ReminderPanel onClose={() => setMorePanel(null)} />}
-          {morePanel === 'articles' && <ArticlesPanel onClose={() => setMorePanel(null)} />}
+          {morePanel === 'thoughts' && <ThoughtsPanel onClose={() => setMorePanel(null)} />}
           {morePanel === 'sessions' && <SessionsPanel onClose={() => setMorePanel(null)} />}
           {showDataPanel && (
             <YourDataPanel
@@ -448,33 +448,36 @@ export default function App() {
             <Practise onStartSpa={() => { unlockAudio(); setCurrentScreen('spa'); }} onStartReset={() => { unlockAudio(); setCurrentScreen('reset'); }} onStartOm={handleStartOm} onStartSleep={handleStartSleep} onStartTimer={() => setCurrentScreen('timer')} onStartCircle={CIRCLE_ON ? () => { unlockAudio(); setCurrentScreen('circle'); } : undefined} />
           )}
           {currentScreen === 'checkin' && tab === 'more' && (
-            <div ref={markTight} className={`group h-full px-4 pt-3 pb-1 flex flex-col gap-2.5 data-[tight]:gap-1.5 has-[.install-tip]:gap-1.5 has-[.install-tip]:pt-1 [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
+            <div ref={markTight} className={`group h-full overflow-y-auto px-4 pt-3 pb-1 flex flex-col gap-2 data-[tight]:gap-1.5 has-[.install-tip]:gap-1.5 has-[.install-tip]:pt-1 [@media(max-height:640px)]:gap-1.5 [@media(max-height:640px)]:pt-1 animate-fade-in ${showDataPanel || morePanel ? 'invisible' : ''}`}>
               {/* The rows share the space there is, so with the "Add to your home screen" card or on a small phone nothing runs under the menu */}
               <h1 className="font-display text-[26px] [@media(max-height:640px)]:text-[22px] leading-tight text-amber-950 text-center">More</h1>
               {([
-                [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
+                [Lock, 'Privacy by design', 'Your app. Your data. Your choice.', () => setShowDataPanel(true)],
+                [BookOpen, "Drasta's thoughts", 'Articles and videos', () => setMorePanel('thoughts')],
                 ...(sessionsOn(SESSIONS) ? [[CalendarHeart, 'Sessions with Drasta', 'One-to-one time and trainings', () => setMorePanel('sessions')] as const] : []),
+                [User, 'About Drasta', 'On bimuti.com', ABOUT_URL],
+                [Bell, 'Daily reminder', 'A gentle nudge from your own calendar', () => setMorePanel('reminder')],
                 [Heart, 'Support PeMA', 'Fund it, share it, follow along', () => setMorePanel('support')],
-                ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Send feedback', 'Thumbs up or down, straight to email', () => setMorePanel('feedback')] as const] : []),
-                [Lock, 'Your data', 'Private on this device. Export, restore or delete', () => setShowDataPanel(true)],
-                [BookOpen, 'Articles', "Drasta's writing on meditation", () => setMorePanel('articles')],
-              ] as const).map(([Icon, title, detail, open]) => (
-                <button
-                  key={title}
-                  type="button"
-                  onClick={open}
-                  className="w-full flex-1 max-h-[74px] flex items-center gap-3 rounded-2xl px-3.5 py-1.5 group-data-[tight]:py-1 glass-panel cursor-pointer text-left"
-                >
-                  <span className="w-10 h-10 group-data-[tight]:w-8 group-data-[tight]:h-8 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
-                    <Icon className="w-5 h-5 text-white" />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-display text-base text-stone-900">{title}</span>
-                    <span className="block text-[13px] text-stone-500 group-has-[.install-tip]:hidden group-data-[tight]:hidden [@media(max-height:640px)]:hidden">{detail}</span>
-                  </span>
-                  <ChevronRight className="w-5 h-5 text-orange-500" />
-                </button>
-              ))}
+                ...(FEEDBACK_EMAIL ? [[MessageCircle, 'Feedback', 'Thumbs up or down, straight to email', () => setMorePanel('feedback')] as const] : []),
+              ] as const).map(([Icon, title, detail, open]) => {
+                const style = 'w-full flex-1 min-h-fit max-h-[64px] flex items-center gap-3 rounded-2xl px-3.5 py-1 group-data-[tight]:py-0.5 glass-panel cursor-pointer text-left';
+                const inner = (
+                  <>
+                    <span className="w-9 h-9 group-data-[tight]:w-7 group-data-[tight]:h-7 shrink-0 rounded-full flex items-center justify-center" style={{ background: 'linear-gradient(135deg, #ffb547, #ff6b4a)' }}>
+                      <Icon className="w-5 h-5 group-data-[tight]:w-4 group-data-[tight]:h-4 text-white" />
+                    </span>
+                    <span className="flex-1">
+                      <span className="block font-display text-base leading-tight text-stone-900">{title}</span>
+                      {/* The tagline under Privacy by design stays on every screen (owner, 31 Dec) */}
+                      <span className={`block text-[13px] leading-tight text-stone-500 ${title === 'Privacy by design' ? '' : 'group-has-[.install-tip]:hidden group-data-[tight]:hidden [@media(max-height:640px)]:hidden'}`}>{detail}</span>
+                    </span>
+                    <ChevronRight className="w-5 h-5 text-orange-500" />
+                  </>
+                );
+                return typeof open === 'string'
+                  ? <a key={title} href={open} target="_blank" rel="noopener noreferrer" className={style}>{inner}</a>
+                  : <button key={title} type="button" onClick={open} className={style}>{inner}</button>;
+              })}
               <InstallHelp />
             </div>
           )}

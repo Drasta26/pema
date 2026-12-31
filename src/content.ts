@@ -45,20 +45,23 @@ export interface GuidedVideo {
   tag: string;
 }
 
-// Drasta's own films, kept in public/video and played in PeMA itself (owner, 29 Dec 2026)
-export const OWN_FILMS: GuidedVideo[] = [
-  { id: 'abhidhamma', file: '/video/abhidhamma-main-ideas.mp4', title: 'Abhidhamma: the main ideas', duration: '16 min', tag: 'Learn',
-    credit: 'A spoken retelling, based on the work of Bhikkhu Bodhi.' },
-];
-
+// Videos on Practise. Others sit under More > Drasta's thoughts (owner, 31 Dec 2026).
 export const GUIDED_VIDEOS: GuidedVideo[] = [
   { id: 'QKld0vGIPAA', title: '5 steps of Mental SPA', duration: '3:57', tag: 'Signature' },
-  { id: 'qGNa4T07nWQ', title: 'Tired from work? Chill and meditate', duration: '0:51', tag: 'Tired' },
   { id: 'I64mcXJCnlw', title: '15-minute beginners meditation', duration: '15 min', tag: 'Beginners' },
   { id: 'uh7diEofybI', title: '30-minute beginners meditation', duration: '30 min', tag: 'Beginners' },
   { id: 'RSdBkMhAwMU', title: '1-hour beginners meditation', duration: '1 hour', tag: 'Deep practice' },
-  ...OWN_FILMS,
-  { id: 'aPw0E6F7d7w', title: 'Buddham Sharanam Gachami chanting', duration: '6:32', tag: 'Calm' },
-  { id: 'Ql0_96S9FhE', title: 'The wishing game story', duration: '2:13', tag: 'Joy' },
   { id: 'r0uqqfPKuGI', title: 'Guided meditation for kids', duration: '5 min', tag: 'Kids' },
+];
+
+// The word that opens the Abhidhamma film (owner, 31 Dec 2026). A light gate, checked on the device.
+export const FILM_CODE = 'buddha';
+
+export const THOUGHT_VIDEOS: (GuidedVideo & { locked?: boolean })[] = [
+  { id: 'Ql0_96S9FhE', title: 'The wishing game story', duration: '2:13', tag: 'Joy' },
+  { id: 'aPw0E6F7d7w', title: 'Buddham Sharanam Gachami chanting', duration: '6:32', tag: 'Calm' },
+  { id: 'qGNa4T07nWQ', title: 'Tired from work? Chill and meditate', duration: '0:51', tag: 'Tired' },
+  // Drasta's own film, kept in public/video and played in PeMA itself
+  { id: 'abhidhamma', file: '/video/abhidhamma-main-ideas.mp4', title: 'Abhidhamma: the main ideas', duration: '16 min', tag: 'Learn',
+    credit: 'A spoken retelling, based on the work of Bhikkhu Bodhi.', locked: true },
 ];

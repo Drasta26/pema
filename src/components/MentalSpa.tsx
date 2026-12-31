@@ -27,7 +27,8 @@ const openingClips = () => Promise.all(SPA_OPENING_LINES.map(async (text, i) => 
 const PARTS: { title: string; guidance: string; seconds: number; audio?: string }[] = [MENTAL_SPA_OPENING, ...MENTAL_SPA_STEPS];
 const SENTENCE_GAP_MS = 1400;
 // The ending (owner, 30 Dec 2026): the silent timer's bell, so people know it is over, then a gentle way back.
-// Every line is an approved library line already recorded in the session voice.
+// Every line is an approved library line already recorded in the session voice. Of the first only "Well done." is
+// said (owner, 31 Dec 2026).
 export const CLOSING_LINES: string[] = [RESET_LINES.end, LINES.c01.t, LINES.g07.t, LINES.h04.t, LINES.c04.t];
 const BELL_MS = 5000;           // the bell is heard on its own before the words
 const CLOSING_GAP_MS = 2200;    // between the closing lines
@@ -100,7 +101,7 @@ export default function MentalSpa({ onExit, onComplete }: MentalSpaProps) {
       if (mine !== turn.current) return;
       if (n >= CLOSING_LINES.length) { later(leave, REST_MS); return; }
       const line = await lineClipId(CLOSING_LINES[n])
-        .then(id => playLine(id, () => later(() => say(n + 1), CLOSING_GAP_MS), { level: SPA_LEVEL }))
+        .then(id => playLine(id, () => later(() => say(n + 1), CLOSING_GAP_MS), { level: SPA_LEVEL, firstSentence: n === 0 }))
         .catch(() => null);
       if (mine !== turn.current) { line?.stop(); return; }
       lineRef.current = line;

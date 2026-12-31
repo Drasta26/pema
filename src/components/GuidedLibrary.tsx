@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Play, Sparkles, ChevronRight, Wind, Moon, Bell, Users, X } from 'lucide-react';
 import { GUIDED_VIDEOS } from '../content';
 import { markTight } from './Pages';
+import VideoPlayer from './VideoPlayer';
 
 const TILE_GRADIENTS = [
   'linear-gradient(135deg, #ff6b4a, #e8458b)',
@@ -109,24 +110,9 @@ export default function Practise({ onStartSpa, onStartReset, onStartOm, onStartS
 
       {playing && (
         <div className="absolute inset-0 z-20 flex flex-col justify-center gap-3 px-3 bg-[#2a1036]/85 backdrop-blur-sm animate-fade-in">
-          {playing.file ? (
-            <div className="rounded-2xl overflow-hidden aspect-video bg-black">
-              <video className="w-full h-full" src={playing.file} controls autoPlay playsInline aria-label={playing.title} />
-            </div>
-          ) : (
-          <div className="rounded-2xl overflow-hidden aspect-video bg-black">
-            {/* YouTube's privacy-enhanced (no-cookie) player, started only when the viewer taps play */}
-            <iframe
-              className="w-full h-full"
-              src={`https://www.youtube-nocookie.com/embed/${playing.id}?rel=0&playsinline=1&autoplay=1`}
-              title={playing.title}
-              allow="encrypted-media; picture-in-picture; fullscreen"
-              allowFullScreen
-            />
-          </div>
-          )}
+          <VideoPlayer video={playing} />
           <span className="block text-[15px] text-white text-center">{playing.title}</span>
-          <span className="block text-[12px] text-white/80 text-center">{playing.file ? `In Drasta's voice. ${playing.credit ?? ''}`.trim() : 'Tap play. This video plays from YouTube.'}</span>
+          <span className="block text-[12px] text-white/80 text-center">{playing.file ? `In Drasta's voice. ${playing.credit ?? ''}`.trim() : 'Plays from YouTube. Tap play if it does not start.'}</span>
           <button
             type="button"
             onClick={() => setPlayingId(null)}

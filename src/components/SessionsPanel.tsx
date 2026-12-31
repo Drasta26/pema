@@ -10,7 +10,7 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
   const offers = ([
     ['one-to-one', 'One-to-one session', 'Time with Drasta, online: guided practice and your questions.', SESSIONS.oneToOnePrice, SESSIONS.oneToOneFree],
     ['training', 'Mindfulness at work, conferences or team away day', 'Drasta comes to your team or event, in person or online. Shaped around what you need.', SESSIONS.trainingPrice, ''],
-  ] as const).filter(o => o[3].trim());
+  ] as const).filter(o => o[0] === 'training' || o[3].trim());
 
   return (
     <div ref={markTight} className="group h-full px-4 pt-3 [@media(max-height:780px)]:pt-1">
@@ -29,10 +29,10 @@ export default function SessionsPanel({ onClose }: { onClose: () => void }) {
             <p className="text-[13px] text-stone-600 [@media(max-height:780px)]:hidden">{detail}</p>
             {free && <p className="text-[14px] text-orange-700">{free}</p>}
             {/* When space is short, a one-line price sits beside its button */}
-            <div className={`space-y-1.5 [@media(max-height:780px)]:space-y-1 ${free ? '' : 'group-data-[tight]:flex group-data-[tight]:items-center group-data-[tight]:justify-between group-data-[tight]:space-y-0'}`}>
-              <p className={free ? 'text-[13px] text-stone-700' : 'text-[14px] text-orange-700'}>{price}</p>
+            <div className={`space-y-1.5 [@media(max-height:780px)]:space-y-1 ${free || !price ? '' : 'group-data-[tight]:flex group-data-[tight]:items-center group-data-[tight]:justify-between group-data-[tight]:space-y-0'}`}>
+              {price && <p className={free ? 'text-[13px] text-stone-700' : 'text-[14px] text-orange-700'}>{price}</p>}
               {SESSIONS.email && (
-                <button type="button" onClick={() => ask(kind)} className={`${free ? 'w-full' : 'w-full group-data-[tight]:w-auto'} h-11 group-data-[tight]:h-10 px-4 whitespace-nowrap rounded-2xl border border-orange-200 bg-white/80 flex items-center justify-center gap-2 text-[15px] text-orange-700 cursor-pointer`}>
+                <button type="button" onClick={() => ask(kind)} className={`${free || !price ? 'w-full' : 'w-full group-data-[tight]:w-auto'} h-11 group-data-[tight]:h-10 px-4 whitespace-nowrap rounded-2xl border border-orange-200 bg-white/80 flex items-center justify-center gap-2 text-[15px] text-orange-700 cursor-pointer`}>
                   <Mail className={`w-4 h-4 ${free ? '' : 'group-data-[tight]:max-[359px]:hidden'}`} /> Ask by email
                 </button>
               )}
