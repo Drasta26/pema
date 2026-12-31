@@ -27,7 +27,7 @@ export default function YourDataPanel({ historyCount, onExport, onRestore, onDel
       <div className="h-full px-4 pt-3 [@media(max-height:620px)]:pt-1">
         <div className="glass-panel h-full flex flex-col gap-2 rounded-2xl p-4 [@media(max-height:620px)]:p-3">
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setShowPrivacy(false)} aria-label="Back to your data" className="p-3 -m-3 rounded-full text-stone-500 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
+            <button type="button" onClick={() => setShowPrivacy(false)} aria-label="Back to Privacy by design" className="p-3 -m-3 rounded-full text-stone-500 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
             <h2 className="flex-1 font-display text-base text-stone-900">Privacy notice</h2>
             <button type="button" onClick={onClose} aria-label="Close privacy notice" className="p-3 -m-2 rounded-full text-stone-500 cursor-pointer"><X className="w-4 h-4" /></button>
           </div>
@@ -42,14 +42,16 @@ export default function YourDataPanel({ historyCount, onExport, onRestore, onDel
       <div className="glass-panel rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-orange-600" />
-          <h2 className="flex-1 font-display text-base text-stone-900">Your data</h2>
-          <button type="button" onClick={onClose} aria-label="Close your data" className="p-3 -m-2 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer">
+          <h2 className="flex-1 font-display text-base leading-tight text-stone-900">Privacy by design
+            <span className="block font-sans text-[13px] font-normal text-stone-500">Your app. Your data. Your choice.</span>
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Close Privacy by design" className="p-3 -m-2 rounded-full text-stone-500 hover:text-stone-800 cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <p className={`text-xs text-stone-700 leading-relaxed ${confirming ? '[@media(max-height:620px)]:hidden' : ''}`}>
-          Your history is stored only on this device. There are no accounts and no tracking. To personalise a session, your check-in passes through PeMA's relay to Anthropic's AI, which chooses lines Drasta has already recorded. PeMA never stores or logs your check-in. Guided videos play from YouTube only when you tap play.{' '}
+          Your history is stored only on this device. There are no accounts and no tracking. To personalise a session, your check-in passes through PeMA's relay to Anthropic's AI, which chooses lines Drasta has already recorded. PeMA never stores or logs your check-in.{' '}
           <button type="button" onClick={() => setShowPrivacy(true)} className="py-3 -my-3 underline underline-offset-2 text-orange-800 cursor-pointer">Read the privacy notice</button>
         </p>
 

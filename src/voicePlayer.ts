@@ -84,11 +84,31 @@ function plainChain(ctx: AudioContext): AudioNode {
   return level;
 }
 
+/** Where the first sentence of a recording ends: the middle of the first real pause after the voice has started.
+ *  Null when there is no such pause. */
+export function firstSentenceEnd(samples: Float32Array, sampleRate: number): number | null {
+  const step = Math.round(sampleRate / 100);   // 10 ms
+  let peak = 0;
+  for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  const quiet = peak * 0.04;
+  let spoken = 0, silent = 0;
+  for (let at = 0; at + step <= samples.length; at += step) {
+    let loud = false;
+    for (let i = at; i < at + step && !loud; i++) loud = Math.abs(samples[i]) > quiet;
+    if (loud) {
+      if (spoken >= 20 && silent >= 25) return (at - (silent * step) / 2) / sampleRate;
+      spoken++; silent = 0;
+    } else silent++;
+  }
+  return null;
+}
+
 /** Starts a saved line. Resolves to null when the clip does not exist (the caller moves on).
  *  from: start this many seconds into the recording (to say only its last word).
  *  level: how loud the guiding voice is, when not the usual VOICE_LEVEL.
+ *  firstSentence: stop at the first pause, to say only "Well done." from "Well done. You can come back..."
  *  natural: play as recorded (Ask's conversational answers), not as the background guiding voice. */
-export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean; from?: number; level?: number } = {}): Promise<PlayingLine | null> {
+export async function playLine(id: string, onEnded: () => void, opts: { natural?: boolean; from?: number; level?: number; firstSentence?: boolean } = {}): Promise<PlayingLine | null> {
   let stopped = false;
   const line: PlayingLine = { blocked: false, ended: false, seconds: 3, pause() {}, resume: async () => {}, stop() { stopped = true; } };
   const finish = () => { if (stopped || line.ended) return; line.ended = true; onEnded(); };
@@ -102,6 +122,9 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
     const ctx = await awakeContext();
     const buf = ctx ? await buffer(ctx, id) : null;
     if (!ctx || !buf || stopped) return false;
+    // Without a clear pause the line is left unsaid, so the unwanted words are never heard
+    const end = opts.firstSentence ? firstSentenceEnd(buf.getChannelData(0), buf.sampleRate) : buf.duration;
+    if (end === null) return false;
     let source: AudioBufferSourceNode | null = null;
     let startedAt = 0, offset = opts.from ?? 0;
     const start = () => {
@@ -117,7 +140,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
       } else source.connect(out);
       source.onended = finish;
       startedAt = ctx.currentTime;
-      source.start(0, offset);
+      source.start(0, offset, Math.max(0, end - offset));
     };
     const halt = () => {
       if (!source) return;
@@ -126,7 +149,7 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
       source = null;
     };
     line.blocked = false;
-    line.seconds = (buf.duration - offset) / rate;
+    line.seconds = (end - offset) / rate;
     line.pause = () => { if (source) { offset += (ctx.currentTime - startedAt) * rate; halt(); } };
     line.resume = async () => { if (!source && !line.ended && !stopped) { await awakeContext(); start(); } };
     line.stop = () => { stopped = true; halt(); };
@@ -164,6 +187,6 @@ export async function playLine(id: string, onEnded: () => void, opts: { natural?
   };
 
   if (await viaContext()) return line;
-  if (await viaElement()) return line;
+  if (!opts.firstSentence && await viaElement()) return line;
   return null;
 }

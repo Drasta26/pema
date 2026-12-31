@@ -15,7 +15,7 @@ export default function PrivacyNotice({ onDone }: { onDone: () => void }) {
       <p key="5b" className={item}><strong>If you might be in danger.</strong> When your words suggest this, PeMA shows people you can contact instead of a session. Words on PeMA's own list of warning phrases are never sent anywhere.</p>,
       <p key="6" className={item}><strong>Other connections.</strong> Drasta's voice lines come from the relay and are the same for everyone. Guided videos load from YouTube's no-cookie player only when you tap play or join a group sit. If you speak your check-in, your phone's browser turns your voice into words, and on some phones it sends the sound to Apple or Google to do so; PeMA never receives the sound. Feedback opens your own email app. Support goes through Ko-fi. Cloudflare, which delivers this site, counts visits on its own servers. We use the totals only and never try to find out who visited.</p>,
       <p key="7" className={item}><strong>Your choice.</strong> Personalised sessions are optional: the 60-second reset, the silent timer, the Mental SPA and offline sessions send nothing.</p>,
-      <p key="8" className={item}><strong>Your rights.</strong> Export, restore or delete everything in Your data. Removing PeMA from your device removes it all.</p>,
+      <p key="8" className={item}><strong>Your rights.</strong> Export, restore or delete everything in Privacy by design. Removing PeMA from your device removes it all.</p>,
       <p key="9" className="text-[12px] text-stone-500">PeMA is a relaxation tool, not a health service. Updated 29 December 2026.</p>,
     ]} />
   );

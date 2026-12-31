@@ -105,7 +105,7 @@ test('articles are credited to LNBDS, and Ask knows they are under More', async 
   const { ARTICLES, ABOUT_PEMA } = await import('./askDrasta.ts');
   for (const id of ['mind-spa', 'five-thieves']) assert.equal(ARTICLES.find(a => a.id === id)!.publication, 'LNBDS');
   assert.ok(ARTICLES.every(a => a.fullText || a.url), 'every article can be opened');
-  assert.match(ABOUT_PEMA, /More page: Articles/);
+  assert.match(ABOUT_PEMA, /More page: Privacy by design.*Drasta.s thoughts \(articles/);
 });
 
 test('the Mental SPA settles people in before the first step', async () => {
